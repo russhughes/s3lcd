@@ -1,0 +1,57 @@
+"""Display geometry shared by the game and host artwork generator."""
+
+BUTTONS = ("Undo", "Hint", "Restart", "New Deal")
+
+
+class Layout:
+    def __init__(self, archive, pitch, origin, face, *, button_menu=None,
+                 title=None, counter=None, toggle=None, touch_buttons=None, highlight=None):
+        if (button_menu is None) == (touch_buttons is None):
+            raise ValueError("Choose a physical button menu or touchscreen buttons")
+        self.archive = archive
+        self.dx, self.dy = pitch
+        self.x, self.y = origin
+        self.w, self.h = face
+        # Button displays scale the menu from the 170-pixel design.
+        self.button_menu = button_menu
+        # Touch displays use rectangles for both painting and hit testing.
+        self.title = title
+        self.counter = counter
+        self.toggle = toggle
+        self.touch_buttons = touch_buttons
+        self.highlight = highlight
+
+    def origin(self, position):
+        """Tile coordinates use half steps for overlapping layers."""
+        x, y, _ = position
+        return self.x + x*self.dx//2, self.y + y*self.dy//2
+
+    def button_rect(self, name):
+        x, y, w, h, columns, step_x, step_y = self.touch_buttons
+        row, col = divmod(BUTTONS.index(name), columns)
+        return x + col*step_x, y + row*step_y, w, h
+
+
+# Button grid: x, y, width, height, columns, horizontal and vertical pitch.
+# The face excludes the tile shadow. Pitch includes the full sprite.
+DISPLAYS = {
+    (480, 480): Layout(
+        "ui.bin", (76, 86), (12, 64), (70, 78),
+        title=(12, 4, 164, 54), counter=(176, 4, 130, 54),
+        toggle=(324, 6, 144, 50), touch_buttons=(11, 415, 110, 56, 4, 116, 0),
+        highlight=(2, 6)),
+    (480, 222): Layout(
+        "ui480x222.bin", (56, 55), (144, 1), (52, 50),
+        title=(4, 1, 136, 45), counter=(4, 46, 136, 23),
+        toggle=(6, 69, 132, 44), touch_buttons=(4, 113, 66, 52, 2, 70, 55),
+        highlight=(1, 4)),
+    (320, 170): Layout("ui320.bin", (40, 42), (78, 1), (37, 38), button_menu=(0, 170)),
+    (536, 240): Layout("ui536.bin", (60, 60), (160, 0), (57, 56), button_menu=(25, 240)),
+}
+
+
+def for_display(display):
+    size = display.width(), display.height()
+    if size not in DISPLAYS:
+        raise ValueError("Unsupported Mahjong display: %d x %d" % size)
+    return DISPLAYS[size]

@@ -1,0 +1,165 @@
+# Mini Mahjong for s3lcd
+
+![Diamond layout on the 480 × 480 Guition display](board.png)
+
+Match 16 pairs on the [Guition ESP32-4848S040C_I](../../boards/ESP32_4848S040C_I/), the [LilyGO T-Display-S3](#t-display-s3), the [T-Display-S3 AMOLED](#t-display-s3-amoled) or the [T-Display-S3 Pro](#t-display-s3-pro).
+This port of [Mini Mahjong for the LilyGO T5 4.7](https://github.com/russhughes/lilygo_t547)
+keeps the six layouts, eight tile designs, solvable deals and save format of the original.
+
+## Play
+
+Select two matching **free** tiles. Both must be uncovered and have an open
+left or right side on their own layer. Select a tile again to deselect
+it. On the touchscreen, gold marks your selection and aqua marks the hint pair.
+
+On both button layouts, a thick black border blinks around the current
+tile. The tile face stays visible. Gold with a checkmark marks your
+selection and purple marks a hint. Blinking pauses in the menu.
+
+| Control | Action |
+| --- | --- |
+| Undo | Restore the most recently removed pair, even after a win. |
+| Hint | Highlight a playable pair. If the board says **No moves**, try Undo. |
+| Restart | Restore the current deal with all tiles in place. |
+| New Deal | Shuffle the tiles and advance to the next layout. |
+| Shade base | Darken the bottom layer to distinguish raised tiles. |
+
+On the touchscreen, confirm Restart or New Deal on the other button.
+Tap anywhere else to cancel. The game automatically saves completed moves,
+the deal and the shading preference in alternating `save0.json` and `save1.json` files in
+`/mahjong`. The next launch resumes the latest valid save.
+
+## T-Display-S3 Pro
+
+![Diamond layout with touch controls on the 480 × 222 Pro](board480x222.png)
+
+The 480 × 222 landscape layout places touch controls to the left of the
+tiles. Tap a tile to select it. Use **Shade base** to distinguish layers.
+The [Pro configuration](../configs/t-display-s3-pro/) uses the CST226SE
+touchscreen in rotation 1.
+
+With s3lcd firmware installed, run this from the repository root.
+
+```sh
+python3 utils/examples.py --board t-display-s3-pro --port /dev/ttyACM0 --run mahjong
+```
+
+The installer copies the display and touch drivers, game modules and
+`ui480x222.bin`. Saved games stay in `/mahjong`.
+
+## T-Display-S3
+
+![320 × 170 layout with a blinking black border on a free tile](board320.png)
+
+The game uses both front buttons and all 32 tiles. In landscape mode
+the first button uses GPIO 0 and the second uses GPIO 14.
+
+| Action | Result |
+| --- | --- |
+| First button | Move to the previous free tile. |
+| Second button | Move to the next free tile. |
+| Tap both together | Select or deselect a tile, or choose a menu item. |
+| Hold both for 0.7 seconds | Open or close the menu. |
+
+The cursor visits free tiles from left to right, top to bottom, and wraps
+at either end of the list.
+
+In the menu, the first button moves up and the second moves down.
+Tap both to choose. **Shade**
+toggles the bottom layer shading. Restart and New Deal start on Cancel.
+Move to Confirm and tap both to proceed.
+
+Use the [16 MiB octal PSRAM image](../../firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin).
+From the repository root, install the configuration, game and compact
+artwork. Skip the directory creation on updates.
+
+```sh
+mpremote connect /dev/ttyACM0 fs cp examples/configs/t-display-s3/tft_config.py examples/configs/t-display-s3/tft_buttons.py :
+mpremote connect /dev/ttyACM0 fs mkdir :mahjong
+mpremote connect /dev/ttyACM0 fs cp examples/mahjong/game.py examples/mahjong/layouts.py examples/mahjong/saves.py \
+    examples/mahjong/screen.py examples/mahjong/play.py examples/mahjong/compact.py \
+    examples/mahjong/ui320.bin :mahjong/
+mpremote connect /dev/ttyACM0 run examples/mahjong/play.py
+```
+
+## T-Display-S3 AMOLED
+
+![536 × 240 layout](board536.png)
+
+The 1.91-inch RM67162 model uses quad SPI. Install the
+[16 MiB octal PSRAM firmware](../../firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin)
+with `quad_pins` support. The two-button layout uses GPIO 0 and GPIO 21
+with the same controls as the LCD version. On touch models GPIO 21 may
+be the touch interrupt. Use a separate active-low button in that case.
+
+Skip the directory creation on updates.
+
+```sh
+mpremote connect /dev/ttyACM0 fs cp examples/configs/t-display-s3-amoled/tft_config.py examples/configs/t-display-s3-amoled/tft_buttons.py :
+mpremote connect /dev/ttyACM0 fs mkdir :mahjong
+mpremote connect /dev/ttyACM0 fs cp examples/mahjong/game.py examples/mahjong/layouts.py examples/mahjong/saves.py \
+    examples/mahjong/screen.py examples/mahjong/play.py examples/mahjong/compact.py \
+    examples/mahjong/ui536.bin :mahjong/
+mpremote connect /dev/ttyACM0 run examples/mahjong/play.py
+```
+
+## Guition ESP32-4848S040C_I
+
+Use the [Guition firmware](../../firmware/ESP32_4848S040C_I/firmware.bin)
+with `s3lcd`, `tft_config` and `gt911`. The game needs no separate fonts.
+Run the following commands from the repository root, replacing
+`/dev/ttyUSB0` if necessary. Skip the directory creation on updates.
+
+```sh
+mpremote connect /dev/ttyUSB0 fs mkdir :mahjong
+mpremote connect /dev/ttyUSB0 fs cp examples/mahjong/game.py examples/mahjong/layouts.py examples/mahjong/saves.py \
+    examples/mahjong/screen.py examples/mahjong/play.py examples/mahjong/ui.bin :mahjong/
+mpremote connect /dev/ttyUSB0 run examples/mahjong/play.py
+```
+
+Press Ctrl-C to stop. To start the installed copy after a reset, run
+
+```sh
+mpremote connect /dev/ttyUSB0 exec "import sys; sys.path.insert(0,'/mahjong'); import play; play.run()"
+```
+
+## Testing
+
+Use `play.run(trace=True)` to log button actions or touch coordinates.
+Use `play.run(autoplay=True)` to solve all six layouts using the board's
+normal game actions without loading or changing your saves. For example,
+to run the T-Display-S3 test after installation, use
+
+```sh
+mpremote connect /dev/ttyACM0 exec "import sys; sys.path.insert(0,'/mahjong'); import play; play.run(autoplay=True)"
+```
+
+## Display and artwork
+
+The Guition uses rotation 0 for both display and touch. It calls `show()`
+once per visible change and uses RGB dirty tracking to preserve unchanged
+areas across buffer swaps. Tile selection redraws only the affected free
+tiles. A match redraws the stack from the bottom up.
+
+[layouts.py](layouts.py) defines the pixel geometry and artwork file for
+each display. The installer, artwork generator and game use the same table.
+The six tile arrangements and blocking rules live in [game.py](game.py).
+Tile positions use half-grid units so raised tiles can overlap two rows.
+
+| Screen | Tile spacing | Input | RGB565 archive |
+| --- | --- | --- | --- |
+| 480 × 480 | 76 × 86 | Touch | `ui.bin` |
+| 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
+| 320 × 170 | 40 × 42 | Buttons | `ui320.bin` |
+| 536 × 240 | 60 × 60 | Buttons | `ui536.bin` |
+
+To regenerate the compressed archives
+after editing [the vector designs](tiles.py) or [the layout artwork](artwork.py),
+install Pillow on the host and run `python3 examples/mahjong/artwork.py`.
+The generator uses the repository's [Noto fonts](../../fonts/truetype/LICENSE_OFL.txt).
+Each board only needs its own artwork file.
+
+## License
+
+Copyright © 2026 Russ Hughes. The game and original artwork are available
+under the [MIT License](LICENSE).
