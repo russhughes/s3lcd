@@ -52,7 +52,7 @@ listed modules.
 | Board | Resolution | Interface type | Max tested clock | Full-screen `show()` FPS | `scroll()` + `show()` FPS | `scroll_dma()` + `show()` FPS | `show_scroll_dma()` FPS | Flash / PSRAM (MiB) | Firmware | Additional files |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
 | [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320 × 170 | I80 | — | — | — | — | — | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
-| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320 × 240 | SPI | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320 × 240 | SPI | 40 MHz | 30.35 | 26.70 | 26.75 | 29.64 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320 × 240 | SPI | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480 × 480 | RGB | 12 MHz | 45.38 | 29.31 | 30.41 | 30.42 | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
 | [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320 × 170 | I80 | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
@@ -223,6 +223,12 @@ See the [example catalog](examples/README.md) for more programs.
 have their own instructions for controls, supported screens and assets.
 
 ## Board-specific notes
+
+### Espressif ESP32-S3-BOX and BOX-Lite
+
+The tested BOX displayed the color bars correctly at 40 MHz. At 80 MHz
+the SPI transfers completed, but the screen stayed white. The BOX-Lite
+has not been tested at these speeds.
 
 ### LilyGO T-Display-S3 AMOLED
 
