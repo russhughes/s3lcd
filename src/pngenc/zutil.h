@@ -13,6 +13,12 @@
 #ifndef ZUTIL_H
 #define ZUTIL_H
 
+/* s3lcd uses zlib streams for PNG. Omit the unused gzip wrapper and its
+   CRC tables from this bundled encoder only. */
+#ifndef NO_GZIP
+#  define NO_GZIP
+#endif
+
 #ifdef HAVE_HIDDEN
 #  define ZLIB_INTERNAL __attribute__((visibility ("hidden")))
 #else
