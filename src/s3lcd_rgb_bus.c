@@ -126,9 +126,7 @@ void s3lcd_rgb_buffers_deinit(s3lcd_rgb_buffers_t *buffers) {
 
 // Submitting a panel-owned buffer bypasses ESP-IDF's copy and rotation.
 static void copy_rotated(uint16_t *dst, const uint16_t *src, int w, int h, unsigned r) {
-    if (r == 0) {
-        memcpy(dst, src, w * h * sizeof(*src));
-    } else if (r == 2) {
+    if (r == 2) {
         for (int i = 0; i < w * h; ++i) {
             dst[w * h - 1 - i] = src[i];
         }
@@ -170,7 +168,8 @@ static esp_err_t wait_for_back_buffer(s3lcd_rgb_buffers_t *buffers) {
     return ESP_OK;
 }
 
-esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t panel,
+esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, s3lcd_copy_t *copy,
+    esp_lcd_panel_handle_t panel,
     const uint16_t *pixels, int width, int height, unsigned rotation) {
     void *back = buffers->fb[buffers->back];
     bool direct = pixels == back;
@@ -179,7 +178,11 @@ esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t
         if (ready != ESP_OK) {
             return ready;
         }
-        copy_rotated(back, pixels, width, height, rotation);
+        if (rotation) {
+            copy_rotated(back, pixels, width, height, rotation);
+        } else if (!s3lcd_copy(copy, back, pixels, (size_t)width * height * sizeof(*pixels))) {
+            return ESP_ERR_TIMEOUT;
+        }
     }
     int physical_w = rotation & 1 ? height : width;
     int physical_h = rotation & 1 ? width : height;

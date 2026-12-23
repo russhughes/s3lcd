@@ -12,6 +12,7 @@ target_compile_definitions(usermod_s3lcd INTERFACE ESP_PLATFORM)
 # Add our source files to the lib
 target_sources(usermod_s3lcd INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/s3lcd.c
+    ${CMAKE_CURRENT_LIST_DIR}/s3lcd_copy.c
     ${CMAKE_CURRENT_LIST_DIR}/s3lcd_i80_bus.c
     ${CMAKE_CURRENT_LIST_DIR}/s3lcd_spi_bus.c
     ${CMAKE_CURRENT_LIST_DIR}/s3lcd_rgb_bus.c

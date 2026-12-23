@@ -574,7 +574,14 @@ static void blit_rgb565(s3lcd_obj_t *self, const mp_buffer_info_t *buf, int x, i
     pixel_clip_t c;
     if (alpha && clip_pixels(&c, self->width, self->height, x, y, width, height)) {
         MARK_DIRTY(self, c.x, c.y, c.w, c.h);
-        copy_pixels(self->frame_buffer, self->width, buf->buf, width, &c, alpha);
+        if (alpha == 255 && c.w == width && c.w == self->width) {
+            if (!s3lcd_copy(&self->copy, self->frame_buffer + c.y * width,
+                (const uint8_t *)buf->buf + (size_t)c.sy * width * 2, (size_t)c.h * width * 2)) {
+                mp_raise_OSError(MP_ETIMEDOUT);
+            }
+        } else {
+            copy_pixels(self->frame_buffer, self->width, buf->buf, width, &c, alpha);
+        }
     }
 }
 
@@ -1282,6 +1289,61 @@ static mp_obj_t s3lcd_scroll(size_t n_args, const mp_obj_t *args) {
 }
 
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_obj, 3, 4, s3lcd_scroll);
+
+#if S3LCD_HAS_RGB
+///
+/// .scroll_dma(xstep, ystep {, fill})
+/// Shift the drawing buffer using a reusable second surface when available.
+/// On zero-copy RGB, shift the last displayed frame instead. Draw new content
+/// after this call, then call show(). Omit fill to preserve exposed pixels.
+///
+static mp_obj_t s3lcd_scroll_dma(size_t n_args, const mp_obj_t *args) {
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    int dx = mp_obj_get_int(args[1]);
+    int dy = mp_obj_get_int(args[2]);
+    OPTIONAL_ARG(3, int, mp_obj_get_int, fill, 0)
+    int w = self->width, h = self->height;
+    s3lcd_rgb_bus_obj_t *rgb = mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)
+        ? MP_OBJ_TO_PTR(self->bus) : NULL;
+    if (rgb && rgb->zero_copy) {
+        if (rgb->dirty_tracking || self->rotation) {
+            mp_raise_ValueError(MP_ERROR_TEXT("direct scroll_dma requires rotation 0 without dirty_tracking"));
+        }
+        s3lcd_rgb_buffers_t *buffers = &self->bus_handle.rgb;
+        if (!buffers->safe_after_us) {
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("scroll_dma requires a displayed frame"));
+        }
+        if (!scroll_from_front(self->frame_buffer, buffers->fb[buffers->back ^ 1],
+            w, h, dx, dy, n_args > 3, fill, s3lcd_copy, &self->copy)) {
+            self->frame_buffer = NULL;
+            mp_raise_OSError(MP_ETIMEDOUT);
+        }
+        return mp_const_none;
+    }
+
+    // Buffered buses own the drawing surface. Preserve pending edits and
+    // avoid a second allocation for small, disjoint or unavailable copies.
+    if ((!dx && !dy) || dx <= -w || dx >= w || dy <= -h || dy >= h
+        || !s3lcd_copy_prepare(&self->copy, self->frame_buffer, (size_t)w * (h - abs(dy)) * 2)) {
+        return s3lcd_scroll(n_args, args);
+    }
+    if (!self->scroll_buffer) {
+        self->scroll_buffer = m_malloc_maybe(self->frame_buffer_size);
+        if (!self->scroll_buffer) {
+            return s3lcd_scroll(n_args, args);
+        }
+    }
+    if (!scroll_from_front(self->scroll_buffer, self->frame_buffer, w, h, dx, dy,
+        n_args > 3, fill, s3lcd_copy, &self->copy)) {
+        mp_raise_OSError(MP_ETIMEDOUT);
+    }
+    uint16_t *old = self->frame_buffer;
+    self->frame_buffer = self->scroll_buffer;
+    self->scroll_buffer = old;
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_dma_obj, 3, 4, s3lcd_scroll_dma);
+#endif
 
 //
 // Keep the panel driver's DCS commands intact and frame them for the
@@ -2714,7 +2776,7 @@ static mp_obj_t s3lcd_show(size_t n_args, const mp_obj_t *args) {
         }
         esp_err_t err;
         if (self->bus_handle.rgb.vsync) {
-            err = s3lcd_rgb_present(&self->bus_handle.rgb, self->panel_handle,
+            err = s3lcd_rgb_present(&self->bus_handle.rgb, &self->copy, self->panel_handle,
                 self->frame_buffer, self->width, self->height, self->rotation % 4);
             s3lcd_rgb_bus_obj_t *bus = MP_OBJ_TO_PTR(self->bus);
             if (bus->zero_copy) {
@@ -2751,6 +2813,11 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_obj, 1, 1, s3lcd_show);
 static mp_obj_t s3lcd_deinit(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
 
+    if (s3lcd_copy_deinit(&self->copy) != ESP_OK) {
+        mp_raise_OSError(MP_EBUSY);
+    }
+    m_free(self->scroll_buffer);
+    self->scroll_buffer = NULL;
 #if S3LCD_HAS_RGB
     if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
         if (self->panel_handle) {
@@ -2849,6 +2916,9 @@ static const mp_rom_map_elem_t s3lcd_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_vscrdef), MP_ROM_PTR(&s3lcd_vscrdef_obj)},
     {MP_ROM_QSTR(MP_QSTR_vscsad), MP_ROM_PTR(&s3lcd_vscsad_obj)},
     {MP_ROM_QSTR(MP_QSTR_scroll), MP_ROM_PTR(&s3lcd_scroll_obj)},
+#if S3LCD_HAS_RGB
+    {MP_ROM_QSTR(MP_QSTR_scroll_dma), MP_ROM_PTR(&s3lcd_scroll_dma_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR_jpg), MP_ROM_PTR(&s3lcd_jpg_obj)},
     {MP_ROM_QSTR(MP_QSTR_jpg_decode), MP_ROM_PTR(&s3lcd_jpg_decode_obj)},
     {MP_ROM_QSTR(MP_QSTR_png), MP_ROM_PTR(&s3lcd_png_obj)},
@@ -2967,15 +3037,11 @@ mp_obj_t s3lcd_make_new(const mp_obj_type_t *type,
     }
 
     // create new object
-    s3lcd_obj_t *self;
 #if S3LCD_HAS_RGB
-    if (mp_obj_is_type(args[ARG_bus].u_obj, &s3lcd_rgb_bus_type)) {
-        self = mp_obj_malloc_with_finaliser(s3lcd_obj_t, type);
-    } else
+    s3lcd_obj_t *self = mp_obj_malloc_with_finaliser(s3lcd_obj_t, type);
+#else
+    s3lcd_obj_t *self = m_new_obj(s3lcd_obj_t);
 #endif
-    {
-        self = m_new_obj(s3lcd_obj_t);
-    }
     memset(self, 0, sizeof(*self));
     self->base.type = &s3lcd_type;
     self->bus = args[ARG_bus].u_obj;

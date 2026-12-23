@@ -115,6 +115,53 @@ static bool scroll_pixels(uint16_t *fb, int width, int height, int dx, int dy,
     return true;
 }
 
+// The two surfaces must be distinct. The callback must complete the copy
+// before returning true. On timeout, leave the destination untouched by the CPU.
+typedef bool (*scroll_copy_fn)(void *context, void *dst, const void *src, size_t bytes);
+
+static inline void scroll_edge(uint16_t *dst, const uint16_t *front, size_t count,
+    bool paint, uint16_t fill) {
+    if (paint) {
+        for (size_t i = 0; i < count; i++) {
+            dst[i] = fill;
+        }
+    } else {
+        memcpy(dst, front, count * sizeof(*dst));
+    }
+}
+
+static inline bool scroll_from_front(uint16_t *dst, const uint16_t *front,
+    int width, int height, int dx, int dy, bool paint, uint16_t fill,
+    scroll_copy_fn copy, void *context) {
+    pixel_clip_t c;
+    size_t size = (size_t)width * height;
+    if (!clip_pixels(&c, width, height, dx, dy, width, height)) {
+        scroll_edge(dst, front, size, paint, fill);
+        return true;
+    }
+
+    // One linear translation covers all overlapping rows. The exposed
+    // columns between rows contain wrapped pixels until the edge pass.
+    size_t first = c.y * width + c.x;
+    size_t from = c.sy * width + c.sx;
+    size_t count = (c.h - 1) * width + c.w;
+    if (!copy(context, dst + first, front + from, count * sizeof(*dst))) {
+        return false;
+    }
+
+    if (dy) {
+        size_t start = dy > 0 ? 0 : (size_t)c.h * width;
+        scroll_edge(dst + start, front + start, size - (size_t)c.h * width, paint, fill);
+    }
+    if (dx) {
+        size_t start = c.y * width + (dx > 0 ? 0 : c.w);
+        for (int row = 0; row < c.h; row++, start += width) {
+            scroll_edge(dst + start, front + start, width - c.w, paint, fill);
+        }
+    }
+    return true;
+}
+
 // Font and sprite data are packed MSB first, without row padding.
 static inline uint8_t packed_pixel(const uint8_t *data, size_t bit, int bpp) {
     uint8_t value = 0;

@@ -6,6 +6,7 @@
 #include "mpfile.h"
 #include "s3lcd_rgb_bus.h"
 #include "s3lcd_dma.h"
+#include "s3lcd_copy.h"
 
 //
 // Default Values for T-Display-S3 170x320 ST7796
@@ -97,6 +98,8 @@ typedef struct _s3lcd_obj_t {
     uint8_t color_space;
     bool inversion_mode;
     mp_file_t *fp;                          // file object
+    s3lcd_copy_t copy;
+    uint16_t *scroll_buffer;
     size_t frame_buffer_size;               // frame buffer size in bytes
     uint16_t *frame_buffer;                 // frame buffer
 #if S3LCD_HAS_RGB

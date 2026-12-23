@@ -18,6 +18,8 @@ typedef struct {
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
+#include "s3lcd_copy.h"
+
 typedef struct {
     void *fb[2];
     QueueHandle_t vsync;
@@ -29,7 +31,8 @@ typedef struct {
 esp_err_t s3lcd_rgb_buffers_init(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t panel,
     const esp_lcd_rgb_timing_t *timing);
 void s3lcd_rgb_buffers_deinit(s3lcd_rgb_buffers_t *buffers);
-esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t panel,
+esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, s3lcd_copy_t *copy,
+    esp_lcd_panel_handle_t panel,
     const uint16_t *pixels, int width, int height, unsigned rotation);
 
 extern const mp_obj_type_t s3lcd_rgb_bus_type;
