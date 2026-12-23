@@ -20,7 +20,7 @@ This driver is a work in progress. Check your board revision before flashing.
   - [ESPLCD constructor](#esplcd-constructor) · [Custom initialization](#custom-initialization) · [Custom rotations](#custom-rotations)
   - [Display control](#display-control) · [Drawing primitives](#drawing-primitives) · [Polygons](#polygons)
   - [Text and fonts](#text-and-fonts) · [Images and bitmaps](#images-and-bitmaps) · [JPEG](#jpeg-drawing-and-decoding) · [PNG](#png-drawing-and-screenshots)
-  - [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Hardware scrolling](#hardware-scrolling) · [Helper functions](#helper-functions)
+  - [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Show and scroll](#show-and-scroll) · [Hardware scrolling](#hardware-scrolling) · [Helper functions](#helper-functions)
 - [Building the firmware](#building-the-firmware) · [Acknowledgments](#acknowledgments)
 
 ## Features
@@ -49,32 +49,40 @@ CoreS3 also requires `m5cores3.py`. Add button and touch modules when
 your application uses them. The dedicated Guition image includes both
 listed modules.
 
-| Board | Resolution | Interface type | Max tested clock | Flash / PSRAM (MiB) | Firmware | Additional files |
-| --- | --- | --- | ---: | --- | --- | --- |
-| [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320 × 170 | I80 | — | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
-| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320 × 240 | SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
-| [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320 × 240 | SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
-| [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480 × 480 | RGB | 12 MHz | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
-| [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320 × 170 | I80 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
-| [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536 × 240 | QSPI | 80 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
-| [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480 × 222 | SPI | 80 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
-| [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160 × 80 | SPI | 40 MHz | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
-| [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320 × 170 | SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py) |
-| [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320 × 240 | I80 | 20 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
-| [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128 × 128 | SPI | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
-| [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128 × 128 | SPI | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
-| [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320 × 40 | SPI | 40 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
-| [LilyGO T-Track](https://lilygo.cc/products/t-track) | 294 × 126 | SPI | 40 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-track/tft_config.py)<br>[tft_buttons.py](examples/configs/t-track/tft_buttons.py) (trackball) |
-| [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128 × 128 | SPI | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
-| [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320 × 240 | SPI | — | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
-| [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240 × 240 | SPI | 80 MHz | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
-| [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480 × 320 | I80 | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
+| Board | Resolution | Interface type | Max tested clock | Full-screen `show()` FPS | `scroll()` + `show()` FPS | `scroll_dma()` + `show()` FPS | `show_scroll_dma()` FPS | Flash / PSRAM (MiB) | Firmware | Additional files |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320 × 170 | I80 | — | — | — | — | — | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
+| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320 × 240 | SPI | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320 × 240 | SPI | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480 × 480 | RGB | 12 MHz | 43.38 | 29.38 | 30.42 | — | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
+| [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320 × 170 | I80 | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
+| [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536 × 240 | QSPI | 80 MHz | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
+| [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480 × 222 | SPI | 80 MHz | 42.49 | 33.60 | 33.89 | 40.99 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
+| [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160 × 80 | SPI | 40 MHz | — | — | — | — | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
+| [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320 × 170 | SPI | — | — | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py) |
+| [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320 × 240 | I80 | 20 MHz | 92.95 | 64.28 | 66.69 | 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
+| [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128 × 128 | SPI | — | — | — | — | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128 × 128 | SPI | — | — | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320 × 40 | SPI | 40 MHz | 164.47 | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
+| [LilyGO T-Track](https://lilygo.cc/products/t-track) | 294 × 126 | SPI | 40 MHz | 57.50 | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-track/tft_config.py)<br>[tft_buttons.py](examples/configs/t-track/tft_buttons.py) (trackball) |
+| [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128 × 128 | SPI | — | — | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
+| [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320 × 240 | SPI | — | — | — | — | — | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
+| [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240 × 240 | SPI | 80 MHz | — | — | — | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
+| [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480 × 320 | I80 | — | — | — | — | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
 
 **Max tested clock** is the highest clock setting we verified with a working
 display on that board. It refers to the RGB pixel clock or the SPI, QSPI
 or I80 bus clock. A dash (—) means we have no confirmed result. Reliable
 speeds can vary between units. Start with the board's `tft_config.py`
 setting, which is 40 MHz for most SPI displays.
+
+The FPS columns measure full-screen updates at the listed clock and
+resolution. The first times `show()` alone. The next two time a one-pixel
+left shift with black fill followed by `show()`. The last times
+[`show_scroll_dma()`](#show-and-scroll), which presents the current frame
+while preparing the next shift. The Guition results use buffered RGB mode.
+The panel may refresh at a different rate. To repeat the
+[benchmark](examples/scroll_dma.py), set the listed clock in `tft_config.py` first.
 
 The [AMOLED guide](examples/configs/t-display-s3-amoled/README.md) covers
 display power and brightness. The [Guition guide](boards/ESP32_4848S040C_I/README.md)
@@ -254,7 +262,8 @@ shifts per scrolling method. Both scrolling columns include `show()`.
 | 40 MHz | 22.17 FPS | 19.50 FPS | 19.61 FPS |
 | 80 MHz | 42.06 FPS | 33.38 FPS | 33.72 FPS |
 
-For scrolling on this board, start with [`scroll()`](#software-scrolling).
+For continuous scrolling, [`show_scroll_dma()`](#show-and-scroll) reached
+41.13 FPS at 80 MHz. If memory is tight, use [`scroll()`](#software-scrolling).
 In the [72-frame benchmark](examples/scroll_dma.py) at 222 × 480, a one-pixel
 left shift took 6.18 ms with `scroll()` and 5.95 ms with `scroll_dma()`.
 Sending the frame over SPI took about 47 ms. Including `show()`, the two
@@ -410,7 +419,7 @@ and pass it to [ESPLCD](#esplcd-constructor).
 | Draw pixels, lines or shapes | [Drawing primitives](#drawing-primitives) · [Polygons](#polygons) |
 | Measure and draw a label | [Fixed-width](#fixed-width-bitmap-text) · [Proportional](#proportional-and-monospaced-bitmap-text) · [Vector](#hershey-vector-text) |
 | Draw a sprite or photograph | [RGB565](#raw-rgb565-pixels) · [Bitmap](#bitmap-tuples-and-modules) · [JPEG](#jpeg-drawing-and-decoding) · [PNG](#png-drawing-and-screenshots) |
-| Move an image | [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Hardware scrolling](#hardware-scrolling) |
+| Move an image | [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Show and scroll](#show-and-scroll) · [Hardware scrolling](#hardware-scrolling) |
 | Pack colors or expand a one-bit image | [Helper functions](#helper-functions) |
 
 **Reading the signatures.** Braces enclose optional arguments. Omit
@@ -691,7 +700,9 @@ display object. Reinitializing an SPI or I80 object raises `ValueError`.
 
 Present the current framebuffer. Group all drawing for one frame before
 calling `show()`. For example, draw the background, tiles and selection
-border, then present them together.
+border, then present them together. For continuous scrolling,
+[`show_scroll_dma()`](#show-and-scroll) can prepare the next frame during
+the transfer.
 
 - **SPI, QSPI and I80** send the entire frame in blocks and wait for the
   last transfer to finish. Completion means the controller received the
@@ -1065,7 +1076,8 @@ display.pixel(x, display.height() // 2, s3lcd.GREEN)
 display.show()
 ```
 
-See [how the two methods compare](#dma-scrolling) before choosing one.
+Compare [DMA scrolling](#dma-scrolling) and [showing while scrolling](#show-and-scroll)
+when choosing how to update a moving image.
 
 ### DMA scrolling
 
@@ -1141,11 +1153,61 @@ or ESP-IDF confirms the channel is idle, then raises `OSError`. A permanently
 stalled channel may require a hardware reset. After a direct RGB timeout,
 call `deinit()` and create a new display.
 
-Run [scroll_dma.py](examples/scroll_dma.py) to compare buffered shift time,
-frame rate including `show()` and extra heap use on your board.
+Run [scroll_dma.py](examples/scroll_dma.py) to measure full-screen `show()`
+FPS, then compare shift time, FPS including `show()` and extra heap use
+for both scrolling methods. It also reports the combined frame rate for
+[`show_scroll_dma()`](#show-and-scroll). The script defaults to landscape on rectangular
+displays. Use `scroll_dma.main(rotation=0)` to repeat the portrait test on
+the T-Display-S3 Pro.
 
 See the [Guition scrolling example](examples/configs/esp32-4848s040c_i/test_scroll_dma.py)
 and [measured frame rates](boards/ESP32_4848S040C_I/README.md#software-scrolling).
+
+### Show and scroll
+
+`show_scroll_dma(xstep, ystep {, fill})` **shows the current frame first**
+and prepares a shifted copy for the next frame. It has the same effect as
+`show()` followed by [`scroll_dma(xstep, ystep, fill)`](#dma-scrolling).
+Both operations finish before the method returns `None`.
+
+Use it when you know the next shift as you present the current frame.
+Draw new pixels after the call. The next call presents those edits.
+Call `show()` once at the end to display the final frame.
+
+```python
+display.fill(s3lcd.BLACK)
+x = display.width() - 1
+for y in range(display.height()):
+    display.show_scroll_dma(-1, 0, s3lcd.BLACK)
+    display.pixel(x, y, s3lcd.CYAN)
+display.show()
+```
+
+Omit `fill` to preserve the exposed pixels. A zero shift still presents
+the frame. To display the shifted image immediately, use `scroll_dma()`,
+draw any new content and then call `show()` instead.
+
+- **SPI, QSPI and I80** can transmit the current image while GDMA reads
+  that same image into the second framebuffer. The method reuses the
+  buffer allocated by `scroll_dma()`. If acceleration is unavailable,
+  the driver performs the operations sequentially.
+- **RGB** performs the operations sequentially. Zero-copy RGB requires
+  rotation 0 with dirty tracking disabled. The combined call can present
+  the first frame itself.
+
+**Measured frame rates** with a one-pixel left shift and black fill.
+To isolate the benefit of overlap, we compared `show()` followed by
+`scroll_dma()` with the combined call on the same firmware. These results
+average two runs of 72 frames per method, separate from the single runs
+in the [supported devices table](#supported-devices). Both timings exclude
+the final `show()` after the loop.
+
+| Board | Clock | Sequential FPS | `show_scroll_dma()` FPS | Gain |
+| --- | ---: | ---: | ---: | ---: |
+| [T-Display-S3 Pro](#lilygo-t-display-s3-pro) · 480 × 222 | 40 MHz SPI | 19.70 | 21.91 | 11.2% |
+| T-Display-S3 Pro | 80 MHz SPI | 33.99 | 41.13 | 21.0% |
+| [T-HMI](#lilygo-t-hmi) · 320 × 240 | 10 MHz I80 | 44.14 | 50.85 | 15.2% |
+| T-HMI | 20 MHz I80 | 66.80 | 80.40 | 20.3% |
 
 ### Hardware scrolling
 
