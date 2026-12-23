@@ -166,6 +166,12 @@ Includes hints, undo, automatic saves and a scripted test of every layout.
     Asteroids style game demo using polygons.
 
 
+## [scroll_dma.py](scroll_dma.py)
+
+Compare in-place and DMA scrolling on a buffered display. The example reports
+shift time, frame rate including `show()`, and extra MicroPython heap use.
+Use the default buffered configuration for your board.
+
 ## scroll.py
 
     Smoothly scroll all characters of a font up the display.
