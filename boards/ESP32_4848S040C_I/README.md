@@ -54,9 +54,10 @@ mpremote connect /dev/ttyUSB0 run examples/configs/esp32-4848s040c_i/test_buffer
 
 To test a quarter turn, set `rotation=1` or `rotation=3` in the final
 `main()` call. On a 240 MHz Guition with a 12 MHz pixel clock, this test
-averaged about 22.8 updates per second in all four orientations with double
-buffering enabled. This measures drawing and `show()` together. The panel
-itself refreshes at about 45.6 Hz.
+averaged 45.5 updates per second at rotation 0 and 22.8 at rotations
+1, 2 and 3 over 72 frames with double buffering enabled. Rotation 0 uses
+GDMA for the copy to the panel buffer. Other orientations use CPU rotation.
+The test includes drawing and `show()`. The panel refreshes at about 45.6 Hz.
 
 ## Zero-copy drawing
 
@@ -113,6 +114,37 @@ Run `main(dirty_tracking=True)` in `test_buffers.py` to move the bar using
 a single previous position. This reached 45.6 updates per second on the
 Guition. A full-screen fill followed by a tracked swap measured 15.2 updates
 per second. Leave tracking off when redrawing the entire screen every frame.
+
+## Software scrolling
+
+For continuous scrolling, use `tft_config.config(zero_copy=True)` at
+rotation 0 with dirty tracking off. Draw and present the first frame,
+then call [`scroll_dma()`](../../README.md#dma-scrolling) **before**
+drawing each new frame's content. It reads the last displayed image and
+overwrites the drawing buffer.
+
+The Guition sustained 45.6 frames per second in tests of 144 consecutive
+one-pixel shifts left, right, up, down and diagonally up-left, including
+`show()`. The first DMA call used about 3.4 KiB of internal RAM. Run
+the [scrolling graph](../../examples/configs/esp32-4848s040c_i/test_scroll_dma.py)
+to measure scrolling with new content drawn every frame.
+
+```sh
+mpremote connect /dev/ttyUSB0 run examples/configs/esp32-4848s040c_i/test_scroll_dma.py
+```
+
+With the default buffered `tft_config.config()`, both methods shift the
+current drawing buffer. They preserve edits made since the last `show()`.
+The [buffered benchmark](../../examples/scroll_dma.py) measured 72 one-pixel
+shifts left with black fill at rotation 0 and a 12 MHz pixel clock.
+
+| Method | Shift time | FPS including `show()` | Extra framebuffer |
+| --- | ---: | ---: | ---: |
+| [`scroll()`](../../README.md#software-scrolling) | 16.83 ms | 29.4 | None |
+| `scroll_dma()` | 16.30 ms | 30.4 | 450 KiB |
+
+Use `scroll()` when memory is tight. In dirty-tracked mode, use `scroll()`
+and expect a full buffer copy after each swap because every tile is dirty.
 
 ## Hardware
 

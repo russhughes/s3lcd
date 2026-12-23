@@ -4,6 +4,15 @@ These images include all 40 Python modules in [`modules/`](../modules/).
 Fonts and helpers such as `vga1_8x8`, `NotoSans_32`, and `sdcard` can be
 imported directly without copying files to the device.
 
+**Upgrading an existing program?** Read the [API compatibility notes](../README.md#api-compatibility-notes)
+before flashing. These builds change alpha blending, explicit scroll fills,
+negative outline rotations and buffer validation. They also support omitted
+colors on `clear()`, `fill()`, `pixel()`, `line()` and `fill_rect()`.
+
+[DMA scrolling](../README.md#dma-scrolling) is available on SPI, QSPI,
+I80 and RGB displays. Large opaque full-width RGB565 copies use DMA
+automatically when resources are available.
+
 ## Guition ESP32-4848S040C_I
 
 [firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,

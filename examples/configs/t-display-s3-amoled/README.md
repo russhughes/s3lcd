@@ -80,6 +80,23 @@ The RM67162 uses D0 for command headers and all four lines for pixel data.
 Set `dc=-1` because GPIO 7 carries D1. The configuration uses
 `swap_color_bytes=True` for RGB565 pixels and `inversion_mode=False`.
 
+## QSPI clock and performance
+
+The tested 1.91-inch board displayed the color bars, text, border and fine
+lines correctly at both 40 and 80 MHz. To try 80 MHz, change
+`pclk=40_000_000` to `pclk=80_000_000` in [tft_config.py](tft_config.py)
+and copy it to the board. Restore the 40 MHz default if you see artifacts
+or the display stops updating.
+
+At 536 × 240, we timed 64 full-screen transfers and 72 one-pixel left
+shifts per scrolling method. Both scrolling columns include `show()`.
+These rates measure completed transfers. The panel refreshes independently.
+
+| QSPI clock | `show()` alone | `scroll()` | `scroll_dma()` |
+| --- | ---: | ---: | ---: |
+| 40 MHz | 64.74 FPS | 43.59 FPS | 44.48 FPS |
+| 80 MHz | 111.80 FPS | 60.87 FPS | 62.70 FPS |
+
 ## Brightness and shutdown
 
 The configuration follows the [LilyGO factory QSPI startup sequence](https://github.com/Xinyuan-LilyGO/T-Display-S3-AMOLED/blob/main/examples/factory/rm67162.cpp)

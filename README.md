@@ -15,11 +15,12 @@ This driver is a work in progress. Check your board revision before flashing.
 
 - [Features](#features) · [Supported devices](#supported-devices)
 - [Getting started](#getting-started) · [Examples](#examples) · [Board-specific notes](#board-specific-notes)
-- [Driver API](#driver-api)
+- [Driver API](#driver-api) · [API compatibility notes](#api-compatibility-notes)
   - [Bus configuration](#bus-configuration) · [SPI](#spi_bus) · [I80](#i80_bus) · [RGB](#rgb_bus)
   - [ESPLCD constructor](#esplcd-constructor) · [Custom initialization](#custom-initialization) · [Custom rotations](#custom-rotations)
-  - [Display control](#display-control) · [Drawing primitives](#drawing-primitives) · [Text and fonts](#text-and-fonts) · [Images and bitmaps](#images-and-bitmaps)
-  - [Software scrolling](#software-scrolling) · [Hardware scrolling](#hardware-scrolling) · [Helper functions](#helper-functions)
+  - [Display control](#display-control) · [Drawing primitives](#drawing-primitives) · [Polygons](#polygons)
+  - [Text and fonts](#text-and-fonts) · [Images and bitmaps](#images-and-bitmaps) · [JPEG](#jpeg-drawing-and-decoding) · [PNG](#png-drawing-and-screenshots)
+  - [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Hardware scrolling](#hardware-scrolling) · [Helper functions](#helper-functions)
 - [Building the firmware](#building-the-firmware) · [Acknowledgments](#acknowledgments)
 
 ## Features
@@ -39,30 +40,41 @@ Choose the **firmware** by flash capacity and PSRAM interface. Choose
 **tft_config.py** by display model and wiring. Two boards can use the same
 firmware and still need different display configurations.
 
-Each board name links to its `tft_config.py`. The firmware links point to
-combined images. The memory links open the hardware specifications.
-Dimensions are shown in landscape orientation.
+Board names link to the manufacturer's product page or documentation.
+Display dimensions are in landscape orientation. Firmware links download
+combined images.
 
-| Board → tft_config.py | Display | Flash / PSRAM (MiB) | Firmware | Other files |
-| --- | --- | --- | --- | --- |
-| [Banana Pi BPI-Centi-S3](examples/configs/bpi-centi-s3/tft_config.py) | 320 × 170 I80 | [8 / 2 quad](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [Buttons](examples/configs/bpi-centi-s3/tft_buttons.py) |
-| [Espressif ESP32-S3-BOX](examples/configs/esp32_s3_box/tft_config.py) | 320 × 240 SPI | [16 / 8 octal](https://components.espressif.com/components/espressif/esp-box) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Button template](examples/configs/esp32_s3_box/tft_buttons.py) |
-| [Espressif ESP32-S3-BOX-Lite](examples/configs/esp32_s3_box/tft_config.py) | 320 × 240 SPI | [16 / 8 octal](https://components.espressif.com/components/espressif/esp-box-lite) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Button template](examples/configs/esp32_s3_box/tft_buttons.py) |
-| [Guition ESP32-4848S040C_I](examples/configs/esp32-4848s040c_i/tft_config.py) | 480 × 480 RGB | [16 / 8 octal](boards/ESP32_4848S040C_I/README.md) | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [GT911](examples/configs/esp32-4848s040c_i/gt911.py) · both frozen |
-| [LilyGO T-Display-S3 LCD](examples/configs/t-display-s3/tft_config.py) | 320 × 170 I80 | [16 / 8 octal](https://github.com/Xinyuan-LilyGO/T-Display-S3) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Buttons](examples/configs/t-display-s3/tft_buttons.py) |
-| [LilyGO T-Display-S3 AMOLED 1.91″](examples/configs/t-display-s3-amoled/tft_config.py) | 536 × 240 QSPI | [16 / 8 octal](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Buttons](examples/configs/t-display-s3-amoled/tft_buttons.py) |
-| [LilyGO T-Display-S3 Pro](examples/configs/t-display-s3-pro/tft_config.py) | 480 × 222 SPI | [16 / 8 octal](https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [CST226SE](examples/configs/t-display-s3-pro/tft_touch.py) · [Buttons](examples/configs/t-display-s3-pro/tft_buttons.py) |
-| [LilyGO T-Dongle-S3](examples/configs/t-dongle-s3/tft_config.py) | 160 × 80 SPI | [16 / none](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [Buttons](examples/configs/t-dongle-s3/tft_buttons.py) |
-| [LilyGO T-Embed](examples/configs/t-embed/tft_config.py) | 320 × 170 SPI | [16 / 8 octal](https://github.com/Xinyuan-LilyGO/documentation/blob/master/en/products/t-embed-series/t-embed/index.md) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Buttons](examples/configs/t-embed/tft_buttons.py) |
-| [LilyGO T-HMI](examples/configs/t-hmi/tft_config.py) | 320 × 240 I80 | [16 / octal](https://github.com/Xinyuan-LilyGO/T-HMI) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Buttons](examples/configs/t-hmi/tft_buttons.py) |
-| [LilyGO T-QT Pro FN4R2](examples/configs/t-qt-pro/tft_config.py) | 128 × 128 SPI | [4 / 2 quad](https://github.com/Xinyuan-LilyGO/T-QT) | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [Buttons](examples/configs/t-qt-pro/tft_buttons.py) |
-| [LilyGO T-QT Pro N8](examples/configs/t-qt-pro/tft_config.py) | 128 × 128 SPI | [8 / none](https://github.com/Xinyuan-LilyGO/T-QT) | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [Buttons](examples/configs/t-qt-pro/tft_buttons.py) |
-| [LilyGO T-Touch Bar LCD](examples/configs/t-touch-bar/tft_config.py) | 320 × 40 SPI | [16 / 8 octal](https://www.lilygo.cc/products/t-touch-bar) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [FT6336U](examples/configs/t-touch-bar/tft_touch.py) · [Touch test](examples/configs/t-touch-bar/test_touch.py) |
-| [LilyGO T-Track](examples/configs/t-track/tft_config.py) | 294 × 126 SPI | [16 / 8 octal](https://lilygo.cc/products/t-track) | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [Trackball](examples/configs/t-track/tft_buttons.py) |
-| [M5Stack AtomS3](examples/configs/m5stack-atom-s3/tft_config.py) | 128 × 128 SPI | [8 / none](https://docs.m5stack.com/en/core/AtomS3) | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [Buttons](examples/configs/m5stack-atom-s3/tft_buttons.py) |
-| [M5Stack CoreS3](examples/configs/m5stack-cores3/tft_config.py) | 320 × 240 SPI | [16 / 8 quad](https://docs.m5stack.com/en/core/CoreS3) | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [Required m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) · [Buttons](examples/configs/m5stack-cores3/tft_buttons.py) |
-| [Waveshare ESP32-S3-LCD-1.28](examples/configs/gc9a01/tft_config.py) | 240 × 240 SPI | [16 / 2 quad](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [BOOT](examples/configs/gc9a01/tft_buttons.py) |
-| [WT32-SC01 Plus N16R2](examples/configs/wt32-sc01-plus/tft_config.py) | 480 × 320 I80 | [16 / 2 quad](https://www.seeedstudio.com/WT32-3-5-Inch-Display-p-5542.html) | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [Buttons](examples/configs/wt32-sc01-plus/tft_buttons.py) |
+For generic firmware, copy `tft_config.py` from **Additional files**.
+CoreS3 also requires `m5cores3.py`. Add button and touch modules when
+your application uses them. The dedicated Guition image includes both
+listed modules.
+
+| Board | Display | Max tested clock | Flash / PSRAM (MiB) | Firmware | Additional files |
+| --- | --- | ---: | --- | --- | --- |
+| [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320 × 170 I80 | — | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
+| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320 × 240 SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320 × 240 SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480 × 480 RGB | 12 MHz | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
+| [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320 × 170 I80 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
+| [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536 × 240 QSPI | 80 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
+| [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480 × 222 SPI | 80 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
+| [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160 × 80 SPI | 40 MHz | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
+| [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320 × 170 SPI | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py) |
+| [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320 × 240 I80 | 20 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
+| [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128 × 128 SPI | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128 × 128 SPI | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320 × 40 SPI | 40 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
+| [LilyGO T-Track](https://lilygo.cc/products/t-track) | 294 × 126 SPI | 40 MHz | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-track/tft_config.py)<br>[tft_buttons.py](examples/configs/t-track/tft_buttons.py) (trackball) |
+| [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128 × 128 SPI | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
+| [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320 × 240 SPI | — | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
+| [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240 × 240 SPI | 80 MHz | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
+| [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480 × 320 I80 | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
+
+**Max tested clock** is the highest clock setting we verified with a working
+display on that board. It refers to the RGB pixel clock or the SPI, QSPI
+or I80 bus clock. A dash (—) means we have no confirmed result. Reliable
+speeds can vary between units. Start with the board's `tft_config.py`
+setting, which is 40 MHz for most SPI displays.
 
 The [AMOLED guide](examples/configs/t-display-s3-amoled/README.md) covers
 display power and brightness. The [Guition guide](boards/ESP32_4848S040C_I/README.md)
@@ -209,7 +221,8 @@ have their own instructions for controls, supported screens and assets.
 The 1.91-inch AMOLED and the 1.9-inch LCD share the same 16 MiB octal
 firmware. The AMOLED uses an RM67162 over QSPI and the LCD uses an ST7789
 over I80. Use `CONFIG=examples/configs/t-display-s3-amoled` for the AMOLED.
-See the [AMOLED setup guide](examples/configs/t-display-s3-amoled/README.md)
+The default is 40 MHz. We also verified [80 MHz QSPI](examples/configs/t-display-s3-amoled/README.md#qspi-clock-and-performance)
+on the 1.91-inch AMOLED. See the [AMOLED setup guide](examples/configs/t-display-s3-amoled/README.md)
 for power, brightness, pin assignments and the display test. The Plus and
 Lite models have different hardware.
 
@@ -227,6 +240,44 @@ drives the ST7796U over 40 MHz SPI. The visible area starts 49 pixels
 into the controller RAM. Use `tft_config.WIDE` for 480 × 222 landscape
 and pass the same rotation to the [touch driver](examples/configs/t-display-s3-pro/).
 [Mini Mahjong](examples/mahjong/README.md#t-display-s3-pro) uses the touchscreen.
+
+**Optional 80 MHz SPI** worked on the tested Pro in landscape orientation.
+The colors, text, border and fine lines looked correct. To try it, change
+`pclk=40_000_000` to `pclk=80_000_000` in `tft_config.py`. Keep the
+40 MHz default if you see display errors.
+
+At 480 × 222, we timed 100 full-screen updates and 72 one-pixel left
+shifts per scrolling method. Both scrolling columns include `show()`.
+
+| SPI clock | `show()` alone | `scroll()` | `scroll_dma()` |
+| --- | ---: | ---: | ---: |
+| 40 MHz | 22.17 FPS | 19.50 FPS | 19.61 FPS |
+| 80 MHz | 42.06 FPS | 33.38 FPS | 33.72 FPS |
+
+For scrolling on this board, start with [`scroll()`](#software-scrolling).
+In the [72-frame benchmark](examples/scroll_dma.py) at 222 × 480, a one-pixel
+left shift took 6.18 ms with `scroll()` and 5.95 ms with `scroll_dma()`.
+Sending the frame over SPI took about 47 ms. Including `show()`, the two
+methods reached 18.73 and 18.78 FPS respectively. In-place scrolling saves
+the 213,120-byte second framebuffer. Large opaque RGB565 blits can still
+use DMA automatically.
+
+### LilyGO T-HMI
+
+The [T-HMI configuration](examples/configs/t-hmi/tft_config.py) uses the
+10 MHz default for the 8-bit I80 bus. To try **20 MHz**, add
+`pclk=20_000_000,` after `cs=6,` in the `s3lcd.I80_BUS()` call. The test
+pattern looked correct at both speeds, and framebuffer checks passed in
+all four rotations.
+
+At 320 × 240, we timed 64 full-screen transfers and 72 one-pixel left
+shifts per scrolling method. Both scrolling columns include `show()`.
+These rates measure completed transfers. The panel refreshes independently.
+
+| I80 clock | `show()` alone | `scroll()` | `scroll_dma()` |
+| --- | ---: | ---: | ---: |
+| 10 MHz | 54.22 FPS | 43.05 FPS | 44.10 FPS |
+| 20 MHz | 92.96 FPS | 64.34 FPS | 66.72 FPS |
 
 ### LilyGO T-Touch Bar LCD
 
@@ -349,12 +400,57 @@ python3 utils/examples.py --board esp32-s3-lcd-1.28 --run color_test
 
 ## Driver API
 
-Most applications only need `tft_config.config()`, `init()`, drawing methods,
-`show()` and `deinit()`. When writing a board configuration, create a bus and
-pass it to `s3lcd.ESPLCD`. In the signatures below, braces mark optional
-arguments. They are not part of the Python call.
+Start with the [first display test](#first-display-test) if your board
+already has a configuration. To write a configuration, choose a bus
+and pass it to [ESPLCD](#esplcd-constructor).
+
+| Task | API |
+| --- | --- |
+| Start a display or change its orientation | [Display control](#display-control) |
+| Draw pixels, lines or shapes | [Drawing primitives](#drawing-primitives) · [Polygons](#polygons) |
+| Measure and draw a label | [Fixed-width](#fixed-width-bitmap-text) · [Proportional](#proportional-and-monospaced-bitmap-text) · [Vector](#hershey-vector-text) |
+| Draw a sprite or photograph | [RGB565](#raw-rgb565-pixels) · [Bitmap](#bitmap-tuples-and-modules) · [JPEG](#jpeg-drawing-and-decoding) · [PNG](#png-drawing-and-screenshots) |
+| Move an image | [Software scrolling](#software-scrolling) · [DMA scrolling](#dma-scrolling) · [Hardware scrolling](#hardware-scrolling) |
+| Pack colors or expand a one-bit image | [Helper functions](#helper-functions) |
+
+**Reading the signatures.** Braces enclose optional arguments. Omit
+the braces when calling a function. Bus and display constructors accept
+keyword arguments. Display methods take positional arguments, so supply
+the preceding arguments to reach an optional one. For example,
+`display.circle(20, 20, 8, s3lcd.RED, 128)` sets both color and opacity.
+Methods return `None` unless a return value is described.
+
+The [driver source](src/s3lcd.c) contains the C implementations and
+MicroPython method registrations.
+
+### API compatibility notes
+
+**Upgrading from s3lcd commit `ef5ce9c` or earlier?** Check the calls below
+before installing the updated [firmware](firmware/). The MicroPython
+version alone does not identify the driver revision. Existing positional
+arguments keep their order.
+
+| Affected call | What changes | How to migrate |
+| --- | --- | --- |
+| [`fill(color, alpha)`](#drawing-primitives) | Earlier builds ignored alpha. The driver now reads it as an integer and blends the color. | For the previous opaque fill, omit alpha or pass 255. Remove placeholders such as `None` to avoid `TypeError`. |
+| [`text()` and `write()`](#text-and-fonts) | Alpha now increases opacity. Earlier builds reversed the blend for 0–254. | To reproduce an old fade, use `255 - old_alpha` for 0–254. Keep 255 unchanged. |
+| [`write()` and `write_len()`](#proportional-and-monospaced-bitmap-text) | Widths over 65,535 pixels no longer wrap. | Remove any workaround for 16-bit width overflow. |
+| [Indexed `bitmap()`](#bitmap-tuples-and-modules) | Partial opacity now blends in framebuffer byte order. Alpha 0 preserves the background. | Remove any background byte-swap workaround. Opaque sprites are unchanged. |
+| [`scroll(dx, dy, fill)`](#software-scrolling) | Earlier builds ignored the fill color. Exposed pixels now take that color, including black. | Omit the third argument to keep exposed pixels unchanged. |
+| [`polygon()`](#polygons) | Negative angles now rotate the outline. | Pass 0 if you relied on negative angles drawing an unrotated outline. |
+| [Bitmap text](#text-and-fonts) and [images](#images-and-bitmaps) | Offscreen copies are clipped. Invalid dimensions, short buffers or malformed glyph tables can raise `ValueError`. Invalid sprite indices raise `OSError`. | Supply the full source and use a valid zero-based index. Pass fonts as modules. |
+| [`map_bitarray_to_rgb565()`](#helper-functions) | Missing arguments now raise `TypeError`. A nonpositive width or short output raises `ValueError`. | Pass a display first in the module form. Allocate two bytes per output pixel. |
+
+**Running on older firmware** — Pass explicit colors to `clear()`, `fill()`,
+`pixel()`, `line()` and `fill_rect()`. Older bindings required them.
+For a translucent screen overlay on those builds, use a full-screen
+`fill_rect()`. Keep text and bitmaps fully onscreen until you upgrade.
 
 ### Bus configuration
+
+Choose one bus per display. GPIO numbers are integers. The optional
+arguments for SPI and I80 are keyword-only. For RGB, only `data` can
+be positional.
 
 #### SPI_BUS
 
@@ -362,14 +458,14 @@ arguments. They are not part of the Python call.
 
 **Required arguments**
 
-- `spi_host` SPI host to use.
-- `sck` sck pin number
-- `mosi` MOSI pin number
-- `dc` D/C pin number, or `-1` for RM67162 QSPI
+- `spi_host` selects the ESP-IDF SPI host. The [T-Embed](examples/configs/t-embed/tft_config.py) uses host 1.
+- `sck` is the clock GPIO.
+- `mosi` is the data output GPIO, also called D0 in QSPI mode.
+- `dc` is the data/command GPIO. Use `-1` for RM67162 QSPI.
 
 **Optional arguments**
 
-- `cs` CS pin number
+- `cs` selects the chip-select GPIO. The default `-1` disables hardware chip select.
 - `quad_pins` Optional tuple of D1, D2 and D3 GPIOs for the RM67162.
   Use MOSI for D0, set `dc=-1` and supply a CS pin. This mode sends
   32-bit command headers on D0 and pixel data on all four lines.
@@ -382,40 +478,35 @@ arguments. They are not part of the Python call.
   `pclk=80_000_000` for 80 MHz. Lower the clock if you see display errors.
   On ESP32-S3 with ESP-IDF 5.5.1, requests for 50 or 60 MHz select 40 MHz,
   and requests above 60 MHz through 80 MHz select 80 MHz.
-- `lcd_cmd_bits` Bit-width of LCD command
-- `lcd_param_bits` Bit-width of LCD parameter
-- `dc_low_on_data` If this flag is enabled, D/C line = 0 means transfer data, D/C line = 1 means transfer command
-- `octal_mode` transmit using octal mode (8 data lines)
-- `lsb_first` transmit LSB bit first
-- `swap_color_bytes` (bool) Swap data byte order
+- `lcd_cmd_bits` and `lcd_param_bits` set the command and parameter widths in bits. Both default to 8.
+- `dc_low_on_data` defaults to 0. Set it to 1 for low D/C during data and high D/C during commands.
+- `octal_mode` requests eight data lines. Leave it disabled for SPI and RM67162 QSPI. This setting is independent of octal PSRAM.
+- `lsb_first=True` transmits each byte least significant bit first.
+- `swap_color_bytes=True` exchanges the two bytes in each RGB565 pixel during transfer. This is independent of the RGB/BGR channel order. The last three flags default to `False`.
 
 #### I80_BUS
 
 `s3lcd.I80_BUS(data, dc, wr, {rd, cs, pclk, bus_width, lcd_cmd_bits, lcd_param_bits, dc_idle_level, dc_cmd_level, dc_dummy_level, dc_data_level, cs_active_high, reverse_color_bits, swap_color_bytes, pclk_active_neg, pclk_idle_low})`
 
-**Required arguments**
+Pass `data` as a tuple of eight GPIO numbers in D0 through D7 order.
+`dc` selects the data/command GPIO and `wr` selects the write strobe.
+The [T-Display-S3 LCD configuration](examples/configs/t-display-s3/tft_config.py)
+shows the pin order and how to hold the read line inactive.
 
-- `data` tuple of pin numbers attached to the data bus in least to most significant bit order
-- `dc` data/command pin number
-- `wr` write pin number
-
-**Optional arguments**
-
-- `rd` read pin number
-- `cs` chip select pin number
-- `pclk` clock frequency in Hz
-- `bus_width` bus width in bits
-- `lcd_cmd_bits` number of bits used to send commands to the LCD
-- `lcd_param_bits` number of bits used to send parameters to the LCD
-- `dc_idle_level` D/C pin level when idle
-- `dc_cmd_level` D/C pin level when sending commands
-- `dc_dummy_level` D/C pin level when sending dummy data
-- `dc_data_level`  D/C pin level when sending data
-- `cs_active_high` CS pin level when active
-- `reverse_color_bits` reverse the order of color bits
-- `swap_color_bytes` swap the order of color bytes
-- `pclk_active_neg` pixel clock is active negative
-- `pclk_idle_low` pixel clock is idle low
+| Optional argument | Default | Purpose |
+| --- | --- | --- |
+| `rd` | `-1` | Read GPIO. The current write-only driver stores this value but does not drive the line. Configure it in the board file if needed. |
+| `cs` | `-1` | Chip-select GPIO. The default disables hardware chip select. |
+| `pclk` | `10_000_000` | Requested write clock in Hz. |
+| `bus_width` | `8` | Data width in bits. Keep this at 8 because the current bus setup routes only D0 through D7. |
+| `lcd_cmd_bits`, `lcd_param_bits` | `8` each | Command and parameter widths in bits. |
+| `dc_idle_level`, `dc_cmd_level`, `dc_dummy_level` | `0` each | D/C level when idle, sending a command or sending dummy cycles. |
+| `dc_data_level` | `1` | D/C level during data transfers. |
+| `cs_active_high` | `False` | Assert chip select high. |
+| `reverse_color_bits` | `False` | Reverse the bit order of color data. |
+| `swap_color_bytes` | `False` | Exchange the two bytes of each RGB565 pixel. |
+| `pclk_active_neg` | `False` | Use the falling clock edge for writes. |
+| `pclk_idle_low` | `False` | Hold the write clock low when idle. |
 
 #### RGB_BUS
 
@@ -425,7 +516,12 @@ Requires ESP-IDF 5.3 or later on an RGB-capable target with PSRAM.
 Pass 16 GPIO numbers in RGB565 bit order (D0 through D15), the data-enable
 and pixel-clock GPIOs, and the pixel frequency in Hz. Each sync tuple contains
 `(gpio, pulse_width, back_porch, front_porch)`. Horizontal timings count pixel
-clocks and vertical timings count lines.
+clocks and vertical timings count lines. Each pulse width and porch
+must be between 1 and 255. Use distinct output-capable GPIOs for all
+20 signals. The constructor raises `ValueError` for duplicate pins,
+invalid timings or a nonpositive frequency. Set `pclk_active_neg=True`
+if the panel needs the falling pixel-clock edge. See the
+[Guition timing configuration](examples/configs/esp32-4848s040c_i/tft_config.py).
 
 The board configuration handles controller startup. Use `inversion_mode=False`
 for normal RGB output. The RGB bus generates four rotations from the native
@@ -458,12 +554,14 @@ Use tracking for sparse updates. Full-screen fills and scrolling mark the
 whole screen and require a full copy. For full redraws, use `zero_copy=True`
 with tracking disabled.
 
-Use `scroll()` for software scrolling. The command methods `reset()`, `idle_mode()`,
+Use [`scroll_dma()`](#dma-scrolling) to start a frame from the last
+displayed image in untracked zero-copy mode. Use [`scroll()`](#software-scrolling)
+to move pixels already in the drawing buffer. The command methods `reset()`, `idle_mode()`,
 `vscrdef()` and `vscsad()` are unavailable on this bus.
 
 ### ESPLCD constructor
 
-`s3lcd.ESPLCD(bus, width, height, {reset, rotations, rotation, software_rotation, dual_cs, custom_init, color_space, inversion_mode, dma_rows, options})`
+`s3lcd.ESPLCD(bus, width, height, {reset, rotations, rotation, software_rotation, dual_cs, custom_init, color_space, inversion_mode, idle_mode, dma_rows, options})`
 
 Pass a bus object and the panel’s native width and height in pixels.
 The remaining arguments are keyword-only.
@@ -472,14 +570,22 @@ The remaining arguments are keyword-only.
 | --- | --- |
 | `reset` | Reset GPIO for SPI or I80. Defaults to `-1` for software reset. |
 | `rotation` | Initial orientation index, 0 through 3. Defaults to 0. |
-| `dual_cs` | Optional pair of active-low GPIOs for two identical SPI panels mounted 180° apart. Use `software_rotation=True`, omit bus `cs` and pass the combined native height. |
+| `dual_cs` | Optional pair of active-low GPIOs for two identical SPI panels mounted 180° apart. Use `software_rotation=True`, omit bus `cs` and pass twice the native height of one panel. |
 | `software_rotation` | Rotate pixels during SPI transfers. Defaults to `False`. Requires native dimensions and cannot be combined with `rotations`. |
 | `rotations` | Override the SPI or I80 [rotation table](#custom-rotations). |
 | `custom_init` | Supply a [controller startup sequence](#custom-initialization) for SPI or I80. |
 | `color_space` | Choose `s3lcd.RGB` (default) or `s3lcd.BGR` for SPI or I80. |
-| `inversion_mode` | Color inversion defaults to `True`. Set to `False` for RGB panels and the RM67162 and JD9613 controllers. |
+| `inversion_mode` | Defaults to `True`. Use `False` for normal RGB output and for the RM67162 and JD9613 configurations. |
+| `idle_mode` | The constructor accepts this flag but initialization ignores it. Call `display.idle_mode(True)` after `init()` on a compatible controller. |
 | `dma_rows` | Rows per SPI or I80 transfer. Defaults to 16. Larger transfers use more DMA-capable memory. |
 | `options` | Combine `s3lcd.WRAP_H` and `s3lcd.WRAP_V` with `\|`, or use `s3lcd.WRAP` for both axes. Applies to pixels, lines, polygons and Hershey text. |
+
+The constructor returns a display object. It allocates the first DMA
+buffer for SPI or I80 and can raise `OSError` if there is insufficient
+DMA-capable memory. Reduce `dma_rows` to lower this allocation. Call
+`init()` before using the display. The RGB565 drawing buffer requires
+`2 * width * height` bytes. See [RGB buffering](#rgb_bus) for the memory
+cost of each RGB mode.
 
 SPI and QSPI use two DMA buffers when memory permits. While one block is
 sent, the driver copies the next block from the framebuffer and swaps
@@ -563,96 +669,506 @@ shows how to override offsets. RGB panels derive rotations from their size.
 
 ### Display control
 
-Call these methods on the display object returned by `tft_config.config()`.
+The examples below use `display` for the object returned by
+`tft_config.config()`. To run a drawing example, put it inside the
+`try` block of the [first display test](#first-display-test), with
+`s3lcd` imported and the display initialized.
 
-| Method | Purpose |
+#### `init()` and `deinit()`
+
+Call `display.init()` once before drawing. It claims the bus, initializes
+the panel, applies the initial rotation and prepares the framebuffer.
+For SPI and I80, the driver resets the controller and runs either its
+built-in setup or your [custom initialization](#custom-initialization).
+
+Call `display.deinit()` to release the panel, buffers and bus. Prefer
+`tft_config.deinit(display)` when using a board configuration so its
+shutdown code also runs. Use `try` and `finally` to release the display
+even if the program stops with Ctrl-C. To start again, create a new
+display object. Reinitializing an SPI or I80 object raises `ValueError`.
+
+#### `show()`
+
+Present the current framebuffer. Group all drawing for one frame before
+calling `show()`. For example, draw the background, tiles and selection
+border, then present them together.
+
+- **SPI, QSPI and I80** send the entire frame in blocks and wait for the
+  last transfer to finish. Completion means the controller received the
+  pixels. The panel may still be scanning them out. See [DMA timeouts](#dma-timeouts).
+- **RGB** copies or swaps buffers according to the [RGB bus settings](#rgb_bus).
+  In zero-copy mode without dirty tracking, redraw the next frame or
+  start it with [`scroll_dma()`](#dma-scrolling).
+- **Dual SPI panels** receive successive halves of the same frame. Draw
+  across the seam using ordinary display coordinates.
+
+#### `width()`, `height()` and `rotation(r)`
+
+`width()` and `height()` return integer pixel counts in the current
+orientation. `rotation(r)` selects one of four orientations. It changes
+the coordinate system without rotating the existing image in memory.
+Query the dimensions again and redraw the scene.
+
+| Index | Orientation relative to the board's rotation 0 |
 | --- | --- |
-| `init()` | Initialize the panel and allocate the framebuffer before drawing. |
-| `width()`, `height()` | Return the logical dimensions in the current rotation. |
-| `rotation(r)` | Select a rotation from 0 to 3. Redraw after changing it. |
-| `show()` | Present the framebuffer. See [RGB buffering](#rgb_bus) for frame timing. |
-| `inversion_mode(value)` | Enable or disable display color inversion. |
-| `idle_mode(value)` | Enable or disable controller idle mode on SPI or I80. |
-| `reset()` | Reset an SPI or I80 controller without replaying its initialization sequence. |
-| `deinit()` | Release the buffers and bus. Use `tft_config.deinit(display)` to include board-specific shutdown. |
+| 0 | Initial entry in the rotation table |
+| 1 | One quarter turn |
+| 2 | Half turn |
+| 3 | Three quarter turns |
+
+For board-independent code, use `tft_config.WIDE` or `tft_config.TALL`.
+See [custom rotations](#custom-rotations) for offsets and axis directions.
+RGB zero-copy mode only supports rotation 0.
+
+```python
+display.rotation(tft_config.WIDE)
+w, h = display.width(), display.height()
+display.fill(s3lcd.BLACK)
+display.rect(0, 0, w, h, s3lcd.WHITE)
+display.show()
+```
+
+#### Controller commands
+
+These methods take effect immediately. They do not modify the drawing
+buffer or require a call to `show()`.
+
+| Method | Behavior |
+| --- | --- |
+| `inversion_mode(value)` | Pass `True` to enable color inversion or `False` to disable it. Choose the setting that gives correct colors on your panel. |
+| `idle_mode(value)` | Pass `True` to send the controller's idle-on command or `False` to leave idle mode. The effect depends on the controller. This does not switch the backlight off. |
+| `reset()` | Pulse the configured reset GPIO or issue a software reset when `reset=-1`. The driver does not replay the startup commands or redraw the screen. |
+
+`idle_mode()`, `reset()` and the [hardware scroll commands](#hardware-scrolling)
+require a command bus. They raise `NotImplementedError` on RGB panels.
+After a controller reset, use the normal shutdown and initialization
+sequence to restore the panel settings.
 
 ### Drawing primitives
 
-Coordinates are in pixels from the upper left. Use RGB565 colors such as
-`s3lcd.RED` or [create your own](#helper-functions). Alpha ranges from 0
-(transparent) to 255 (opaque). Call `show()` after drawing a frame.
+Coordinates are integers in pixels. The upper left pixel is `(0, 0)`.
+Positive x goes right and positive y goes down. The last pixel is
+`(display.width() - 1, display.height() - 1)`. Width and height are
+pixel counts. A rectangle at `(5, 8)` with width 10 covers columns 5–14.
 
-| Method | Purpose |
+Use an RGB565 integer, a [named color](#helper-functions), or a value
+from `s3lcd.color565()`. Shape colors default to `s3lcd.WHITE`.
+For shapes, `alpha` controls how much of the new color
+is mixed into the existing pixels. Use 0 to leave them unchanged, 128
+for approximately half opacity, or 255 for opaque drawing (the default).
+
+#### `clear({value})` and `fill({color, alpha})`
+
+`clear()` repeats the low byte of `value` throughout the framebuffer.
+`clear(0)` sets every pixel to black, `clear(255)` sets every pixel to
+white and `clear(0x12)` produces the RGB565 value `0x1212`.
+
+`fill()` uses a full RGB565 color. Both methods default to black.
+Only `fill()` accepts alpha. **Compatibility change** — older versions
+ignored this argument. Omit it for an opaque fill.
+
+```python
+display.fill(s3lcd.BLUE)
+display.fill(s3lcd.BLACK, 128)  # Dim the whole screen on updated firmware
+display.show()
+```
+
+#### Pixels and lines
+
+| Method | Parameters and behavior |
 | --- | --- |
-| `clear(value)` | Repeat the low byte of `value` across the framebuffer. Use `clear(0)` for black. |
-| `fill(color)` | Fill the framebuffer with an RGB565 color. |
-| `pixel(x, y, color {, alpha})` | Set one pixel. |
-| `line(x0, y0, x1, y1, color {, alpha})` | Draw a line between two points. |
-| `hline(x, y, width {, color, alpha})` | Draw a horizontal line. |
-| `vline(x, y, height {, color, alpha})` | Draw a vertical line. |
-| `rect(x, y, width, height {, color, alpha})` | Outline a rectangle from its upper left corner. |
-| `fill_rect(x, y, width, height, color {, alpha})` | Fill a rectangle. |
-| `circle(x, y, radius {, color, alpha})` | Outline a circle centered at `(x, y)`. |
-| `fill_circle(x, y, radius {, color, alpha})` | Fill a circle. |
-| `polygon_center(points)` | Return the center of a polygon as an `(x, y)` tuple. |
-| `polygon(points, x, y {, color, alpha, angle, cx, cy})` | Draw a polygon outline. |
-| `fill_polygon(points, x, y {, color, alpha, angle, cx, cy})` | Draw a filled polygon. |
+| `pixel(x, y {, color, alpha})` | Set one pixel. There is no pixel readback form. |
+| `line(x0, y0, x1, y1 {, color, alpha})` | Draw from the start point to the end point, including both endpoints. |
+| `hline(x, y, width {, color, alpha})` | Draw a horizontal run of `width` pixels starting at the left end. |
+| `vline(x, y, height {, color, alpha})` | Draw a vertical run of `height` pixels starting at the top end. |
 
-Where a drawing color is optional, it defaults to white. For polygons, pass
-a list of `(x, y)` points, a position and an optional angle in radians about
-`(cx, cy)`. See the [watch](examples/watch/watch.py) and [roids](examples/roids.py)
-examples for rotation.
+For a crosshair centered on the screen, use an odd length so both arms
+extend the same distance from the center.
+
+```python
+x, y = display.width() // 2, display.height() // 2
+display.hline(x - 8, y, 17, s3lcd.GREEN)
+display.vline(x, y - 8, 17, s3lcd.GREEN)
+display.pixel(x, y, s3lcd.WHITE)
+display.show()
+```
+
+#### Rectangles and circles
+
+| Method | Parameters and behavior |
+| --- | --- |
+| `rect(x, y, width, height {, color, alpha})` | Draw a one-pixel outline with its upper left corner at `(x, y)`. |
+| `fill_rect(x, y, width, height {, color, alpha})` | Fill a rectangle from its upper left corner. |
+| `circle(x, y, radius {, color, alpha})` | Draw a circular outline centered at `(x, y)`. |
+| `fill_circle(x, y, radius {, color, alpha})` | Fill the disk centered at `(x, y)`. |
+
+Use positive dimensions and a nonnegative radius. To draw a filled
+circle with a contrasting rim, draw the fill first.
+
+```python
+x, y = display.width() // 2, display.height() // 2
+display.fill_circle(x, y, 12, s3lcd.RED)
+display.circle(x, y, 12, s3lcd.WHITE)
+display.show()
+```
+
+#### Polygons
+
+- `polygon_center(points)` returns the area centroid as an integer
+  `(cx, cy)` tuple. Supply at least three vertices enclosing a nonzero area.
+- `polygon(points, x, y {, color, alpha, angle, cx, cy})` connects
+  successive vertices. Repeat the first point at the end to close the outline.
+- `fill_polygon(points, x, y {, color, alpha, angle, cx, cy})` fills the
+  enclosed area and closes the last edge automatically. A scan line with
+  more than 32 edge intersections raises `RuntimeError`.
+
+Pass a list or tuple of integer `(px, py)` pairs in drawing order.
+The driver rotates those local coordinates around `(cx, cy)` (default
+`(0, 0)`), then adds the screen offset `(x, y)`. Angles are in radians
+and default to zero. Positive angles turn clockwise on screen.
+Negative angles turn counterclockwise for both outlines and fills.
+**Compatibility change** — earlier `polygon()` ignored negative angles.
+Use zero for an unrotated outline.
+
+```python
+import math
+
+points = [(0, 0), (24, 8), (0, 16)]
+cx, cy = display.polygon_center(points)
+x, y = display.width() // 2 - cx, display.height() // 2 - cy
+angle = math.pi / 6
+display.fill_polygon(points, x, y, s3lcd.CYAN, 180, angle, cx, cy)
+display.polygon(points + [points[0]], x, y, s3lcd.WHITE, 255, angle, cx, cy)
+display.show()
+```
+
+See [watch.py](examples/watch/watch.py) and [roids.py](examples/roids.py)
+for animated examples.
 
 ### Text and fonts
 
-Bitmap text starts at the upper left of the string. Vector text starts at
-the lower left. Foreground defaults to white and background to black.
+Choose the method that matches the font module. Each renderer reads a
+different data format.
 
-- `text(font, s, x, y {, fg, bg, alpha})` draws a [fixed-width bitmap font](fonts/bitmap/).
-- `write(font, s, x, y {, fg, bg, alpha})` draws UTF-8 text using a
-  proportional or monospaced bitmap font and returns the width in pixels.
-  Use [font2bitmap.py](utils/font2bitmap.py) to convert [TrueType fonts](fonts/truetype/).
-- `write_len(font, s)` measures the width of a string without drawing it.
-- `draw(font, s, x, y {, fg, scale, alpha})` draws a [Hershey vector font](fonts/vector/).
-  The scale defaults to 1 and can be a positive integer or float.
-- `draw_len(font, s {, scale})` measures the scaled vector text in pixels.
+| Font format | Draw | Measure before drawing |
+| --- | --- | --- |
+| [Fixed-width bitmap](fonts/bitmap/) | `text()` | `len(s) * font.WIDTH` for supported single-byte characters |
+| [Converted TrueType](fonts/truetype/) | `write()` | `write_len()` |
+| [Hershey vector](fonts/vector/) | `draw()` | `draw_len()` |
+
+`text()` and `write()` clip glyphs at all four edges without wrapping.
+Clipping preserves character spacing and the full width returned by
+`write()`. Foreground defaults to white, background to black and alpha
+to 255. Use `s3lcd.TRANSPARENT` for the background to preserve the pixels
+between strokes.
+
+**Compatibility change** — alpha 0 now leaves the display unchanged.
+Alpha 255 still draws solid text. To preserve a fade designed for the
+old reversed blend, see the [migration table](#api-compatibility-notes).
+
+#### Fixed-width bitmap text
+
+`text(font, s, x, y {, fg, bg, alpha})` draws from the upper left of the
+first character. Pass a string, a `bytes` object or an integer character
+code. The driver reads one byte per character and skips codes outside
+the font's `FIRST` to `LAST` range. An integer uses its low eight bits.
+Use `s3lcd.TRANSPARENT` for `fg` to paint only the background. Fixed-width
+font modules must store whole bytes per row (a multiple of eight pixels).
+
+```python
+import vga1_8x8 as font
+
+display.fill(s3lcd.BLUE)
+display.text(font, "LCD", 4, 4, s3lcd.WHITE, s3lcd.TRANSPARENT)
+display.show()
+```
+
+#### Proportional and monospaced bitmap text
+
+`write(font, s, x, y {, fg, bg, alpha})` renders a UTF-8 string and
+returns the number of pixels advanced horizontally. The upper left of
+the first glyph is `(x, y)`. Characters missing from the font's `MAP`
+are skipped. Use [font2bitmap.py](utils/font2bitmap.py) to include the
+characters needed by your application.
+
+`write_len(font, s)` returns the same width in pixels without drawing.
+Use it to center a label or check whether it fits. Both methods now report
+the full advance even for strings wider than 65,535 pixels. Older builds
+wrapped the result at 16 bits.
+
+```python
+import NotoSans_32 as font
+
+label = "Ready"
+width = display.write_len(font, label)
+if width <= display.width() and font.HEIGHT <= display.height():
+    x = (display.width() - width) // 2
+    y = (display.height() - font.HEIGHT) // 2
+    display.write(font, label, x, y, s3lcd.YELLOW, s3lcd.TRANSPARENT)
+    display.show()
+```
+
+#### Hershey vector text
+
+`draw(font, s, x, y {, color, scale, alpha})` draws the strokes of each
+character as lines. The origin is the pen position at the left of the
+first character. Strokes can extend above and below `y`. Pass a string
+or an integer character code. The renderer handles codes 32 through 127
+and leaves the area between strokes unchanged.
+
+`scale` is an integer or float multiplier, default 1. The default stroke
+color is white and the default alpha is 255. `draw_len(font, s {, scale})`
+returns the scaled advance in pixels. Use the same scale for both calls.
+
+```python
+import romans
+
+scale = 0.75
+width = display.draw_len(romans, "S3", scale)
+display.draw(romans, "S3", (display.width() - width) // 2,
+             display.height() // 2, s3lcd.CYAN, scale)
+display.show()
+```
 
 ### Images and bitmaps
 
-Use the upper left corner of the image for `x` and `y`. RGB565 buffers
-require two bytes per pixel.
+Choose the call by the data you already have. All drawing calls place
+the upper left pixel at `(x, y)`. `bitmap()` and `blit_buffer()` clip at
+the screen edges, retaining the original source row width. Keep JPEG
+and PNG destinations inside the display. Image drawing does not call `show()`.
 
-- `blit_buffer(buffer, x, y, width, height {, alpha})` copies an RGB565 buffer
-  into the framebuffer.
-- `bitmap((buffer, width, height), x, y {, alpha})` draws an RGB565 tuple
-  such as the result of `jpg_decode()`.
-- `bitmap(module, x, y {, index, alpha})` draws a bitmap from a converted
-  module. The first bitmap has index 0. Use [imgtobitmap.py](utils/imgtobitmap.py)
-  for images or [monofont2bitmap.py](utils/monofont2bitmap.py) for
-  [monospaced fonts](examples/mono_fonts/). Both tools support 1 to 8 bits per pixel.
-- `jpg(source, x, y)` draws a JPEG from a filename, bytes or bytearray.
-- `jpg_decode(filename {, x, y, width, height})` returns
-  `(buffer, width, height)` for a whole JPEG or a rectangular region.
-  See the [JPEG examples](examples/jpg_tests/).
-- `png(source, x, y)` draws a PNG from a filename, bytes or bytearray
-  with transparency support. See the [PNG examples](examples/png_tests/).
-- `png_write(filename {, x, y, width, height})` saves the entire framebuffer
-  or a rectangular region and returns the file size in bytes. Supply all
-  four region arguments together.
+| Input | Method |
+| --- | --- |
+| Packed RGB565 pixels | `blit_buffer()` |
+| RGB565 tuple or indexed bitmap module | `bitmap()` |
+| Compressed JPEG to draw once | `jpg()` |
+| JPEG to crop or reuse as a sprite | `jpg_decode()`, then `bitmap()` |
+| Compressed PNG with optional transparency | `png()` |
+| Framebuffer to save as a PNG file | `png_write()` |
+
+#### Raw RGB565 pixels
+
+`blit_buffer(buffer, x, y, width, height {, alpha})` copies pixels from
+a readable buffer into the display. Supply at least `2 * width * height`
+bytes even when only part of the image is visible. Nonpositive dimensions
+or a short source raise `ValueError`. Store rows from top to bottom with
+no padding, and pixels from left to right. Each pixel is a little-endian
+RGB565 value on ESP32-S3.
+The bus handles any byte swap required by the panel.
+
+```python
+# Eight rows of eight red pixels. RGB565 red is 0xF800.
+pixels = b"\\x00\\xf8" * (8 * 8)
+display.blit_buffer(pixels, 0, 0, 8, 8)
+display.blit_buffer(pixels, 8, 0, 8, 8, 128)
+display.show()
+```
+
+#### Bitmap tuples and modules
+
+`bitmap((buffer, width, height), x, y {, alpha})` accepts the three-item
+tuple returned by `jpg_decode()`. The first item contains RGB565 pixels.
+An incorrect tuple length or an undersized buffer raises `ValueError`.
+
+`bitmap(module, x, y {, index, alpha})` reads a module's `WIDTH`, `HEIGHT`,
+`BPP`, `PALETTE` and `BITMAP` fields. If the module defines `BITMAPS`,
+select an image with a zero-based index. The default index is 0.
+Negative indices and indices at or above the image count raise `OSError`.
+For a single image without `BITMAPS`, only index 0 is valid.
+Use 1–8 bits per pixel and a palette entry for each visible color index.
+A short bitmap or missing palette entry raises `ValueError`.
+
+The fourth argument has different meanings in these calls. For a tuple
+it sets opacity. For a module it selects the image, so use
+`display.bitmap(sprites, x, y, 0, 128)` for the first image at half opacity.
+The default alpha is 255. **Compatibility change** — indexed images now
+convert palette colors to framebuffer byte order before blending. This
+keeps background colors intact at alpha 0 and corrects translucent colors.
+
+Use [imgtobitmap.py](utils/imgtobitmap.py) for a single image,
+[sprites2bitmap.py](utils/sprites2bitmap.py) for a sprite sheet, or
+[monofont2bitmap.py](utils/monofont2bitmap.py) for a
+[monospaced font](examples/mono_fonts/).
+
+#### JPEG drawing and decoding
+
+`jpg(source, x, y)` decodes directly into the framebuffer at the given
+position. `source` can be a filename string on the device or a `bytes`
+object containing the compressed file. Use `bytes(data)` if you have a
+`bytearray`. The same input forms work with `jpg_decode()` and `png()`.
+
+`jpg_decode(source)` returns `(buffer, width, height)` without drawing.
+The buffer is a new RGB565 `bytearray`. It uses two bytes per decoded pixel.
+For example, a 320 × 240 image needs 153,600 bytes for the returned pixels,
+plus decoder working memory.
+
+`jpg_decode(source, x, y, width, height)` selects a rectangle in the
+**source image**. Supply all four region arguments together. Use a
+positive size and an origin inside the image. JPEG preparation or
+decompression failures raise `RuntimeError`.
+
+To draw the same crop twice, copy [logo-64x64.jpg](examples/jpg_tests/logo-64x64.jpg)
+to the device and decode it once.
+
+```python
+sprite = display.jpg_decode("logo-64x64.jpg", 16, 16, 32, 32)
+display.bitmap(sprite, 0, 0)
+display.bitmap(sprite, 36, 0, 128)
+display.show()
+```
+
+See [jpg_tests.py](examples/jpg_tests/jpg_tests.py) for file and buffer examples.
+
+#### PNG drawing and screenshots
+
+`png(source, x, y)` decodes a PNG from a filename string or compressed
+`bytes`. The decoder blends the PNG's alpha channel with the existing
+pixels, so draw the background first. A decoding failure raises
+`RuntimeError`. See [png_bounce.py](examples/png_tests/png_bounce.py).
+
+`png_write(filename)` saves the entire drawing buffer as a PNG on the
+device. `png_write(filename, x, y, width, height)` saves a rectangle of
+that buffer. Pass all four region arguments or omit all four. The return
+value is the file size in bytes. An empty rectangle or one outside the
+framebuffer returns 0. The encoder reads exactly the requested rows.
+Use a new filename to avoid overwriting an existing image.
+
+To capture a newly drawn frame, save it **before** `show()`. This matters
+when an RGB buffer swap changes which buffer is available for drawing.
+
+```python
+size = display.png_write("capture.png", 0, 0, 32, 32)
+print("PNG bytes", size)
+display.show()
+```
+
+See [png_write.py](examples/png_tests/png_write.py) for a complete example.
 
 ### Software scrolling
 
-`scroll(xstep, ystep {, fill})` shifts the framebuffer in pixels. Positive
-steps move right and down. Negative steps move left and up. The optional
-fill color defaults to black. Call `show()` to present the result.
+`scroll(xstep, ystep {, fill})` moves pixels within the drawing buffer.
+Positive steps move right and down. Negative steps move left and up.
+Pixels that move off the edge are lost. Omitting `fill` leaves exposed
+pixels unchanged. Passing a color paints the exposed strips. If either
+step reaches or exceeds its screen dimension in magnitude, omitting
+`fill` leaves the whole buffer unchanged and supplying it fills the
+whole buffer. Two zero steps always leave the buffer unchanged.
+
+**Compatibility change** — older versions ignored the third argument.
+Remove it to retain the old behavior. On updated firmware, move a graph
+left by one pixel and clear the new column with a single call.
+
+```python
+display.scroll(-1, 0, s3lcd.BLACK)
+x = display.width() - 1
+display.pixel(x, display.height() // 2, s3lcd.GREEN)
+display.show()
+```
+
+See [how the two methods compare](#dma-scrolling) before choosing one.
+
+### DMA scrolling
+
+`scroll_dma(xstep, ystep {, fill})` uses the same directions and exposed-edge
+fill rules as [`scroll()`](#software-scrolling). Both methods finish the
+shift before returning. Draw the new content, then call `show()`.
+
+| Trade-off | `scroll()` | `scroll_dma()` |
+| --- | --- | --- |
+| How pixels move | CPU, in place | GDMA when available, with CPU fallback |
+| DMA channels for the shift | None | One channel pair for acceleration |
+| Extra framebuffer | None | Up to `width * height * 2` bytes on buffered displays, none on zero-copy RGB |
+| SPI, QSPI, I80 and buffered RGB | Shifts the current drawing buffer | Same, including unsent edits |
+| [Zero-copy RGB](#rgb_bus) | Shifts the current drawing buffer | Reads the last displayed frame and replaces unsent edits |
+| When to choose it | Memory is tight or display transmission limits FPS | Benchmarks show a useful gain or you want to shift the last displayed RGB frame |
+
+**Measured performance on buffered displays**
+
+The [benchmark](examples/scroll_dma.py) shifted each image left by one pixel
+with black fill for 72 frames. Shift times exclude `show()`. Frame rates
+include it.
+
+| Board | `scroll()` shift | `scroll_dma()` shift | `scroll()` FPS | `scroll_dma()` FPS |
+| --- | ---: | ---: | ---: | ---: |
+| [T-Display-S3 Pro](#lilygo-t-display-s3-pro) · 222 × 480, 40 MHz SPI | 6.18 ms | 5.95 ms | 18.73 | 18.78 |
+| [Guition](boards/ESP32_4848S040C_I/README.md#software-scrolling) · 480 × 480, 12 MHz RGB | 16.83 ms | 16.30 ms | 29.4 | 30.4 |
+
+On the Pro, sending each frame took about 47 ms, so the faster shift barely
+changed the frame rate. On the Guition, switching to zero-copy RGB with
+`scroll_dma()` reached **45.6 FPS** in a separate 144-frame test per direction.
+
+**Buffered displays** can scroll immediately after `init()`. Repeated calls
+accumulate, and a zero shift does nothing. The driver allocates a second
+surface on demand and reuses it until `deinit()`. A 222 × 480 T-Display-S3
+Pro needs 213,120 extra bytes. Small transfers, insufficient heap or
+unavailable DMA channels fall back to in-place CPU scrolling.
+
+**Zero-copy RGB** requires a successful first `show()`. Each call replaces
+the drawing buffer, discarding unsent edits. Calling twice before `show()`
+reads the same displayed frame both times. Omitting `fill` preserves the
+exposed pixels from that frame. Use `scroll_dma(0, 0)` to copy it unchanged.
+Dirty tracking or a nonzero direct rotation raises `ValueError`. Calling
+before the first presentation raises `OSError`.
+
+For example, on the Guition,
+create the display with `tft_config.config(zero_copy=True)`, initialize
+it and run the following inside the display's `try` block.
+
+```python
+display.fill(s3lcd.BLACK)
+display.show()
+x = display.width() - 1
+for y in range(display.height()):
+    display.scroll_dma(-1, 0, s3lcd.BLACK)
+    display.pixel(x, y, s3lcd.CYAN)
+    display.show()
+```
+
+**How acceleration works**
+
+On ESP32-S3 with ESP-IDF 5.5 or later, the driver requests a GDMA channel
+pair on the first eligible copy and releases it at `deinit()`. The same
+engine handles non-overlapping PSRAM copies of at least 16 KiB for
+scrolling, opaque full-width [RGB565 blits](#images-and-bitmaps) and tuple bitmaps,
+and unrotated buffered RGB presentation with double buffering. The CPU
+handles unaligned ends, blending, indexed images, strided rectangles and
+fills. Earlier supported builds use CPU copies. No application changes
+are needed for automatic copies.
+
+A transfer taking longer than 1.5 seconds triggers a check for completion.
+The driver keeps the buffers reserved until the hardware signals completion
+or ESP-IDF confirms the channel is idle, then raises `OSError`. A permanently
+stalled channel may require a hardware reset. After a direct RGB timeout,
+call `deinit()` and create a new display.
+
+Run [scroll_dma.py](examples/scroll_dma.py) to compare buffered shift time,
+frame rate including `show()` and extra heap use on your board.
+
+See the [Guition scrolling example](examples/configs/esp32-4848s040c_i/test_scroll_dma.py)
+and [measured frame rates](boards/ESP32_4848S040C_I/README.md#software-scrolling).
 
 ### Hardware scrolling
 
-On an ST7789 with 320 rows of display memory, `vscrdef(tfa, height, bfa)`
-sets the fixed top rows, scrolling rows and fixed bottom rows.
-The three counts must add up to 320, including any rows outside the
-visible panel. These commands require a compatible controller on SPI or I80.
-For RGB panels use [software scrolling](#software-scrolling).
+On controllers that implement the ST7789 vertical scroll commands,
+`vscrdef()` defines a band of controller memory and `vscsad()` selects
+which row appears first. These calls act on the panel immediately.
+They leave the MicroPython framebuffer unchanged. Use
+[software scrolling](#software-scrolling) on RGB panels or when later
+drawing must use the shifted pixel positions.
+
+#### `vscrdef(tfa, vsa, bfa)`
+
+The three arguments are row **counts** in the controller's native orientation.
+
+| Argument | Rows |
+| --- | --- |
+| `tfa` | Fixed area above the scrolling band |
+| `vsa` | Height of the scrolling band |
+| `bfa` | Fixed area below the scrolling band |
+
+The counts must add up to the height of controller memory, including
+hidden rows. These examples assume 320 rows of ST7789 memory. Check the
+offsets in your board configuration before using them.
 
 | Visible display | First visible row | Scroll the entire visible area |
 | --- | --- | --- |
@@ -660,21 +1176,65 @@ For RGB panels use [software scrolling](#software-scrolling).
 | 135 × 240 | 40 | `display.vscrdef(40, 240, 40)` |
 | 240 × 240 | 0 | `display.vscrdef(0, 240, 80)` |
 
-Check your panel’s offsets. `vscsad(vssa)` sets the absolute memory row
-that appears immediately below the fixed top area. Keep it in the range
-`tfa <= vssa < tfa + height`. For example, to advance one row on the
-135 × 240 display above, call `display.vscsad(41)`.
+#### `vscsad(vssa)`
+
+Pass the **absolute controller row** to display immediately below the top
+fixed area. Keep it in the range `tfa <= vssa < tfa + vsa`. To wrap a
+relative position, use `tfa + (offset % vsa)`. On the 135 × 240 panel
+above, present the image once and advance by one row like this.
+
+```python
+display.show()
+display.vscrdef(40, 240, 40)
+display.vscsad(41)
+```
+
+Use `display.vscsad(40)` to restore the original start row.
 
 ### Helper functions
 
-The `s3lcd` module defines `BLACK`, `BLUE`, `RED`, `GREEN`, `CYAN`,
-`MAGENTA`, `YELLOW` and `WHITE`.
+#### `s3lcd.color565(r, g, b)`
 
-- `s3lcd.color565(r, g, b)` packs three 8-bit color channels into RGB565.
-- `display.map_bitarray_to_rgb565(bitarray, buffer, width {, color, bg_color})`
-  expands a 1-bit bitmap into a writable RGB565 buffer for `blit_buffer()`.
-  Set bits use `color` and clear bits use `bg_color`.
-  See the [sprite example](examples/bitarray.py).
+Pass red, green and blue intensities from 0 to 255. The return value
+is a 16-bit integer with 5 red bits, 6 green bits and 5 blue bits.
+For example, `s3lcd.color565(255, 0, 0)` returns `0xF800` (`s3lcd.RED`).
+
+The `s3lcd` module defines `BLACK`, `BLUE`, `RED`, `GREEN`, `CYAN`, `MAGENTA`,
+`YELLOW` and `WHITE`. The value `s3lcd.TRANSPARENT` is a special marker
+for [bitmap text](#text-and-fonts). Use alpha for transparent shapes.
+
+#### `display.map_bitarray_to_rgb565(bitarray, buffer, width {, color, bg_color})`
+
+Expand a one-bit image into a caller-supplied writable RGB565 buffer.
+Call this method on the display object. It writes into `buffer`, returns
+`None` and leaves the framebuffer unchanged until you draw the result.
+The module also exports this function. The unbound form requires the
+display as its first argument, as in
+`s3lcd.map_bitarray_to_rgb565(display, bits, pixels, width)`.
+
+- `bitarray` contains packed rows, most significant bit first. Each row
+  starts on a byte boundary. Pad the last byte of a partial row on the right.
+- `width` is the number of pixels per row. For an image of height `h`,
+  supply exactly `((width + 7) // 8) * h` source bytes.
+- Allocate at least `2 * width * h` bytes for `buffer`. The driver
+  processes the whole source, including a partial last row. An incomplete
+  row contributes eight pixels per supplied byte. A nonpositive width or
+  short output buffer raises `ValueError` before any pixels are written.
+- Set bits use `color` (default white). Clear bits use `bg_color`
+  (default black).
+
+This five-pixel-wide arrow uses one byte per row. The three low bits of
+each byte are padding.
+
+```python
+bits = bytes((0b00100000, 0b01110000, 0b11111000, 0b00100000, 0b00100000))
+pixels = bytearray(5 * 5 * 2)
+display.map_bitarray_to_rgb565(bits, pixels, 5, s3lcd.YELLOW, s3lcd.BLUE)
+display.blit_buffer(pixels, 0, 0, 5, 5)
+display.show()
+```
+
+See [bitarray.py](examples/bitarray.py) for an animated sprite example.
 
 ## Building the firmware
 
