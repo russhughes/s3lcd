@@ -140,8 +140,21 @@ shifts left with black fill at rotation 0 and a 12 MHz pixel clock.
 
 | Method | Shift time | FPS including `show()` | Extra framebuffer |
 | --- | ---: | ---: | ---: |
-| [`scroll()`](../../README.md#software-scrolling) | 16.83 ms | 29.4 | None |
+| [`scroll()`](../../README.md#software-scrolling) | 16.83 ms | 29.3 | None |
 | `scroll_dma()` | 16.30 ms | 30.4 | 450 KiB |
+
+[`show_scroll_dma()`](../../README.md#show-and-scroll) presents the current frame
+and prepares the next drawing buffer. On RGB it runs the two operations
+sequentially. It can present the first frame itself, even in zero-copy mode.
+Draw the new edge after each call, then use `show()` to present the last frame.
+
+At rotation 0, two 72-frame runs per method gave the following averages for
+a one-pixel left shift with black fill at 12 MHz.
+
+| RGB configuration | `show()` then `scroll_dma()` | `show_scroll_dma()` |
+| --- | ---: | ---: |
+| Default double buffering | 30.43 FPS | 30.39 FPS |
+| Zero-copy, dirty tracking off | 45.65 FPS | 45.64 FPS |
 
 Use `scroll()` when memory is tight. In dirty-tracked mode, use `scroll()`
 and expect a full buffer copy after each swap because every tile is dirty.

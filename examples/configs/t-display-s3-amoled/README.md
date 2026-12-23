@@ -83,19 +83,25 @@ Set `dc=-1` because GPIO 7 carries D1. The configuration uses
 ## QSPI clock and performance
 
 The tested 1.91-inch board displayed the color bars, text, border and fine
-lines correctly at both 40 and 80 MHz. To try 80 MHz, change
+lines correctly at both 40 and 80 MHz. The AMOLED pixel layout can make
+fine edges difficult to judge by eye. At 80 MHz, the edges of the final
+test pattern also looked correct under a microscope.
+
+To try 80 MHz, change
 `pclk=40_000_000` to `pclk=80_000_000` in [tft_config.py](tft_config.py)
 and copy it to the board. Restore the 40 MHz default if you see artifacts
 or the display stops updating.
 
-At 536 × 240, we timed 64 full-screen transfers and 72 one-pixel left
-shifts per scrolling method. Both scrolling columns include `show()`.
-These rates measure completed transfers. The panel refreshes independently.
+The [scrolling benchmark](../../scroll_dma.py) timed 72 full-screen updates
+per method at 536 × 240. Each scroll shifts the image one pixel left with
+black fill. The first two scrolling methods call `show()` after the shift.
+[`show_scroll_dma()`](../../../README.md#show-and-scroll) presents the
+current frame while preparing the next shift. The panel refreshes independently.
 
-| QSPI clock | `show()` alone | `scroll()` | `scroll_dma()` |
-| --- | ---: | ---: | ---: |
-| 40 MHz | 64.74 FPS | 43.59 FPS | 44.48 FPS |
-| 80 MHz | 111.80 FPS | 60.87 FPS | 62.70 FPS |
+| QSPI clock | `show()` alone | `scroll()` + `show()` | `scroll_dma()` + `show()` | `show_scroll_dma()` |
+| --- | ---: | ---: | ---: | ---: |
+| 40 MHz | 65.23 FPS | 43.83 FPS | 44.63 FPS | 61.62 FPS |
+| 80 MHz | 112.79 FPS | 60.95 FPS | 62.60 FPS | 81.41 FPS |
 
 ## Brightness and shutdown
 
