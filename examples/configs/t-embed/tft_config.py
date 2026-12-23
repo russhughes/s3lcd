@@ -21,13 +21,14 @@ def config(rotation=0, options=0):
     POWER.value(1)
     BL.value(1)
 
+    # Some displays and wiring support 80 MHz. Start with 40 MHz.
     bus = s3lcd.SPI_BUS(
         1,
         mosi=11,
         sck=12,
         dc=13,
         cs=10,
-        pclk=60_000_000,
+        pclk=40_000_000,
         swap_color_bytes=True,
     )
 

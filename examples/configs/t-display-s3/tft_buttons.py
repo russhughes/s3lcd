@@ -6,8 +6,8 @@ from machine import Pin
 class Buttons:
     def __init__(self):
         self.name = "t-display-s3"
-        self.left = Pin(0, Pin.IN)
-        self.right = Pin(14, Pin.IN)
+        self.left = Pin(0, Pin.IN, Pin.PULL_UP)
+        self.right = Pin(14, Pin.IN, Pin.PULL_UP)
 
         # need more buttons for roids.py
         self.fire = 0

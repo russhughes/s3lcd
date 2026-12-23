@@ -48,19 +48,14 @@ def config(rotation=0, options=0):
         (240, 320, 0, 0, True, False, True),
     )
 
-    # To use baudrates above 26.6MHz you must use my firmware or modify the micropython
-    # source code to increase the SPI baudrate limit by adding SPI_DEVICE_NO_DUMMY to
-    # the .flag member of the spi_device_interface_config_t struct in the
-    # machine_hw_spi_init_internal.c file.  Not doing so will cause the ESP32 to crash
-    # if you use a baudrate that is too high.
-
+    # Some displays and wiring support 80 MHz. Start with 40 MHz.
     bus = s3lcd.SPI_BUS(
         1,
         mosi=37,
         sck=36,
         dc=35,
         cs=3,
-        pclk=60_000_000,
+        pclk=40_000_000,
         swap_color_bytes=True,
     )
 

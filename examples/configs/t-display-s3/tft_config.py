@@ -8,6 +8,7 @@ LCD_POWER = Pin(15, Pin.OUT)
 RD = Pin(9, Pin.OUT)
 BACKLIGHT = Pin(38, Pin.OUT)
 
+BOARD = "t-display-s3"
 TFA = 0
 BFA = 0
 WIDE = 1

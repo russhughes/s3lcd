@@ -18,8 +18,9 @@ def config(rotation=0, options=0):
 
     BL.value(1)
 
+    # Some displays and wiring support 80 MHz. Start with 40 MHz.
     bus = s3lcd.SPI_BUS(
-        2, mosi=3, sck=5, dc=2, cs=4, pclk=50000000, swap_color_bytes=True
+        2, mosi=3, sck=5, dc=2, cs=4, pclk=40_000_000, swap_color_bytes=True
     )
 
     return s3lcd.ESPLCD(
