@@ -60,6 +60,7 @@
 
 #include "mpfile.h"
 #include "s3lcd.h"
+#include "s3lcd_pixels.h"
 #if S3LCD_HAS_RGB
 #include "s3lcd_dirty.h"
 #define MARK_DIRTY(self, x, y, w, h) dirty_mark((self)->dirty_tiles, (self)->width, (self)->height, x, y, w, h)
@@ -190,47 +191,11 @@ static uint16_t color565(uint8_t r, uint8_t g, uint8_t b) {
     return (uint16_t) ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | ((b & 0xF8) >> 3);
 }
 
-static uint16_t alpha_blend_565(uint16_t fg, uint16_t bg, uint8_t alpha) {
-    if (alpha == 0) {
-        return bg;
-    }
-
-    if (alpha == 255) {
-        return fg;
-    }
-
-    uint8_t r = ((fg >> 11) * alpha + (bg >> 11) * (255 - alpha)) >> 8;
-    uint8_t g = (((fg >> 5) & 0x3f) * alpha + ((bg >> 5) & 0x3f) * (255 - alpha)) >> 8;
-    uint8_t b = ((fg & 0x1f) * alpha + (bg & 0x1f) * (255 - alpha)) >> 8;
-    return (r << 11) | (g << 5) | b;
-}
-
 #define OPTIONAL_ARG(arg_num, arg_type, arg_obj_get, arg_name, arg_default) \
     arg_type arg_name = arg_default;                                        \
     if (n_args > arg_num) {                                                 \
         arg_name = arg_obj_get(args[arg_num]);                              \
     }                                                                       \
-
-#define COPY_TO_BUFFER(self, s, d, w, h)                    \
-{                                                           \
-    while (h--) {                                           \
-        for (size_t ww = w; ww; --ww) {                     \
-                *d++ = *s++;                                \
-        }                                                   \
-        d += self->width - w;                               \
-    }                                                       \
-}
-
-#define BLEND_TO_BUFFER(self, s, d, w, h, alpha)            \
-{                                                           \
-    while (h--) {                                           \
-        for (size_t ww = w; ww; --ww) {                     \
-            *d = alpha_blend_565(*s++, *d, alpha);          \
-            d++;                                            \
-        }                                                   \
-        d += self->width - w;                               \
-    }                                                       \
-}
 
 static void _setpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color, uint8_t alpha) {
     if ((x < self->width) && (y < self->height)) {
@@ -353,13 +318,23 @@ static void fast_vline(s3lcd_obj_t *self, int16_t x, int16_t y, int16_t h, uint1
 
 ///
 /// .reset()
-/// Reset the display.
+/// Reset a command-bus display. RGB panels raise NotImplementedError.
 ///
 
 static void require_dma_idle(s3lcd_obj_t *self) {
     if (self->dma.state != S3LCD_DMA_IDLE) {
         mp_raise_OSError(self->dma.state == S3LCD_DMA_FAULT ? MP_ETIMEDOUT : MP_EBUSY);
     }
+}
+
+// A failed direct transfer may still own the drawing buffer. Invalidate
+// access until deinit() can confirm the transfer is idle and release it.
+static s3lcd_obj_t *drawing_display(mp_obj_t obj) {
+    s3lcd_obj_t *self = MP_OBJ_TO_PTR(obj);
+    if (!self->frame_buffer) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("LCD drawing buffer unavailable"));
+    }
+    return self;
 }
 
 static void require_command_io(s3lcd_obj_t *self) {
@@ -395,9 +370,9 @@ static MP_DEFINE_CONST_FUN_OBJ_2(s3lcd_inversion_mode_obj, s3lcd_inversion_mode)
 
 ///
 /// .idle_mode(value)
-/// Set idle mode
+/// Send the idle-mode command. RGB panels raise NotImplementedError.
 /// required parameters:
-/// -- value: True to enable idle mode, False to idle.
+/// -- value: True to enable idle mode, False to disable it.
 ///
 
 static mp_obj_t s3lcd_idle_mode(mp_obj_t self_in, mp_obj_t value) {
@@ -420,12 +395,12 @@ static MP_DEFINE_CONST_FUN_OBJ_2(s3lcd_idle_mode_obj, s3lcd_idle_mode);
 /// -- w: width of the rectangle
 /// -- h: height of the rectangle
 /// optional parameters:
-/// -- color: color of the rectangle
-/// -- alpha: alpha value of the rectangle
+/// -- color: rectangle color (default WHITE)
+/// -- alpha: rectangle opacity (default 255)
 ///
 
 static mp_obj_t s3lcd_fill_rect(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[1]);
     mp_int_t y = mp_obj_get_int(args[2]);
     mp_int_t w = mp_obj_get_int(args[3]);
@@ -436,44 +411,47 @@ static mp_obj_t s3lcd_fill_rect(size_t n_args, const mp_obj_t *args) {
     _fill_rect(self, x, y, w, h, color, alpha);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_rect_obj, 6, 7, s3lcd_fill_rect);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_rect_obj, 5, 7, s3lcd_fill_rect);
 
 
 ///
-/// .clear({ 8_bit_color})
-/// Fast framebuffer clear to given color. The the high and low bytes of the
-/// color will be set to given byte.
+/// .clear({value})
+/// Repeat the low byte of value in both bytes of each RGB565 pixel.
 /// optional parameters:
-/// -- 8_bit_color defaults to 0x00 BLACK
+/// -- value defaults to 0x00 (black)
 ///
 
 static mp_obj_t s3lcd_clear(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     OPTIONAL_ARG(1, mp_int_t, mp_obj_get_int, color, BLACK)
     MARK_DIRTY(self, 0, 0, self->width, self->height);
     memset(self->frame_buffer, color & 0xff , self->frame_buffer_size);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_clear_obj, 2, 3, s3lcd_clear);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_clear_obj, 1, 3, s3lcd_clear);
 
 
 ///
 /// .fill({color, alpha})
-/// Fill the screen with the given color.
+/// Fill the screen with the given color. Alpha 0 leaves pixels unchanged.
 /// optional parameters:
 /// -- color defaults to BLACK
 /// -- alpha defaults to 255
 ///
 
 static mp_obj_t s3lcd_fill(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     OPTIONAL_ARG(1, mp_int_t, mp_obj_get_int, color, BLACK)
-    // OPTIONAL_ARG(2, mp_int_t, mp_obj_get_int, alpha, 255)
+    OPTIONAL_ARG(2, uint8_t, mp_obj_get_int, alpha, 255)
 
-    _fill(self, color);
+    if (alpha == 255) {
+        _fill(self, color);
+    } else if (alpha) {
+        _fill_rect(self, 0, 0, self->width, self->height, color, alpha);
+    }
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_obj, 2, 3, s3lcd_fill);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_obj, 1, 3, s3lcd_fill);
 
 
 ///
@@ -488,7 +466,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_obj, 2, 3, s3lcd_fill);
 ///
 
 static mp_obj_t s3lcd_pixel(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[1]);
     mp_int_t y = mp_obj_get_int(args[2]);
     OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, color, WHITE)
@@ -497,7 +475,7 @@ static mp_obj_t s3lcd_pixel(size_t n_args, const mp_obj_t *args) {
     draw_pixel(self, x, y, color, alpha);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_pixel_obj, 4, 5, s3lcd_pixel);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_pixel_obj, 3, 5, s3lcd_pixel);
 
 
 static void line(s3lcd_obj_t *self, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t color, uint8_t alpha) {
@@ -575,7 +553,7 @@ static void line(s3lcd_obj_t *self, int16_t x0, int16_t y0, int16_t x1, int16_t 
 ///
 
 static mp_obj_t s3lcd_line(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x0 = mp_obj_get_int(args[1]);
     mp_int_t y0 = mp_obj_get_int(args[2]);
     mp_int_t x1 = mp_obj_get_int(args[3]);
@@ -586,11 +564,23 @@ static mp_obj_t s3lcd_line(size_t n_args, const mp_obj_t *args) {
     line(self, x0, y0, x1, y1, color, alpha);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_line_obj, 6, 7, s3lcd_line);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_line_obj, 5, 7, s3lcd_line);
+
+static void blit_rgb565(s3lcd_obj_t *self, const mp_buffer_info_t *buf, int x, int y,
+    int width, int height, uint8_t alpha) {
+    if (width <= 0 || height <= 0 || (size_t)width > buf->len / 2 / height) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid dimensions or short RGB565 buffer"));
+    }
+    pixel_clip_t c;
+    if (alpha && clip_pixels(&c, self->width, self->height, x, y, width, height)) {
+        MARK_DIRTY(self, c.x, c.y, c.w, c.h);
+        copy_pixels(self->frame_buffer, self->width, buf->buf, width, &c, alpha);
+    }
+}
 
 ///
 /// .blit_buffer(buffer, x, y, width, height {,alpha})
-/// Draw a buffer to the screen.
+/// Clip an RGB565 image to the screen. Supply the complete source, even when clipped.
 /// required parameters:
 /// -- buffer: a buffer object containing the image data
 /// -- x: x coordinate of the top left corner of the image
@@ -602,7 +592,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_line_obj, 6, 7, s3lcd_line);
 ///
 
 static mp_obj_t s3lcd_blit_buffer(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_buffer_info_t buf_info;
     mp_get_buffer_raise(args[1], &buf_info, MP_BUFFER_READ);
     mp_int_t x = mp_obj_get_int(args[2]);
@@ -611,32 +601,13 @@ static mp_obj_t s3lcd_blit_buffer(size_t n_args, const mp_obj_t *args) {
     mp_int_t h = mp_obj_get_int(args[5]);
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    uint16_t *src = buf_info.buf;
-    MARK_DIRTY(self, x, y, w, h);
-    uint16_t stride = self->width - w;
-    uint16_t *dst = (uint16_t *) self->frame_buffer + (y * self->width + x);
-
-    for (int yy = 0; yy < h; yy++) {
-        for (int xx = 0; xx < w; xx++) {
-            if (xx+x < 0 || xx+x >= self->width || yy+y < 0 || yy+y >= self->height) {
-                src++;
-                dst++;
-            }
-            else {
-                *dst = alpha_blend_565(*src, *dst, alpha);
-                src++;
-                dst++;
-            }
-        }
-        dst += stride;
-    }
-
+    blit_rgb565(self, &buf_info, x, y, w, h, alpha);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_blit_buffer_obj, 6, 7, s3lcd_blit_buffer);
 
 ///
-/// .draw(font, string|int, x, y, {color , scale, alpha})
+/// .draw(font, string|int, x, y {, color, scale, alpha})
 /// Draw a string or a single character.
 /// required parameters:
 /// -- font: a font module
@@ -650,7 +621,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_blit_buffer_obj, 6, 7, s3lcd_bl
 ///
 
 static mp_obj_t s3lcd_draw(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     char single_char_s[] = {0, 0};
     const char *s;
 
@@ -808,19 +779,21 @@ static mp_obj_t s3lcd_draw_len(size_t n_args, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_draw_len_obj, 3, 4, s3lcd_draw_len);
 
-static uint32_t bs_bit = 0;
-uint8_t *bitmap_data = NULL;
-
-static uint8_t get_color(uint8_t bpp) {
-    uint8_t color = 0;
-    int i;
-
-    for (i = 0; i < bpp; i++) {
-        color <<= 1;
-        color |= (bitmap_data[bs_bit / 8] & 1 << (7 - (bs_bit % 8))) > 0;
-        bs_bit++;
+static mp_obj_dict_t *font_dict(mp_obj_t obj) {
+    if (!mp_obj_is_type(obj, &mp_type_module)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("expected font module"));
     }
-    return color;
+    mp_obj_module_t *font = MP_OBJ_TO_PTR(obj);
+    return font->globals;
+}
+
+static void draw_glyph(s3lcd_obj_t *self, int x, int y, int width, int height,
+    const uint8_t *data, size_t offset, int bpp, int fg, int bg, uint8_t alpha) {
+    pixel_clip_t c;
+    if (alpha && clip_pixels(&c, self->width, self->height, x, y, width, height)) {
+        MARK_DIRTY(self, c.x, c.y, c.w, c.h);
+        glyph_pixels(self->frame_buffer, self->width, &c, data, width, offset, bpp, fg, bg, alpha);
+    }
 }
 
 static mp_obj_t dict_lookup(mp_obj_t self_in, mp_obj_t index) {
@@ -841,18 +814,18 @@ static mp_obj_t dict_lookup(mp_obj_t self_in, mp_obj_t index) {
 ///
 
 static mp_obj_t s3lcd_write_len(size_t n_args, const mp_obj_t *args) {
-    mp_obj_module_t *font = MP_OBJ_TO_PTR(args[1]);
-    mp_obj_dict_t *dict = MP_OBJ_TO_PTR(font->globals);
+    mp_obj_dict_t *dict = font_dict(args[1]);
     mp_obj_t widths_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTHS));
     mp_buffer_info_t widths_bufinfo;
     mp_get_buffer_raise(widths_data_buff, &widths_bufinfo, MP_BUFFER_READ);
     const uint8_t *widths_data = widths_bufinfo.buf;
 
-    uint16_t print_width = 0;
+    size_t print_width = 0;
 
     mp_obj_t map_obj = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_MAP));
-    GET_STR_DATA_LEN(map_obj, map_data, map_len);
-    GET_STR_DATA_LEN(args[2], str_data, str_len);
+    size_t map_len, str_len;
+    const byte *map_data = (const byte *)mp_obj_str_get_data(map_obj, &map_len);
+    const byte *str_data = (const byte *)mp_obj_str_get_data(args[2], &str_len);
     const byte *s = str_data, *top = str_data + str_len;
 
     while (s < top) {
@@ -861,7 +834,7 @@ static mp_obj_t s3lcd_write_len(size_t n_args, const mp_obj_t *args) {
         s = utf8_next_char(s);
 
         const byte *map_s = map_data, *map_top = map_data + map_len;
-        uint16_t char_index = 0;
+        size_t char_index = 0;
 
         while (map_s < map_top) {
             unichar map_ch;
@@ -869,6 +842,9 @@ static mp_obj_t s3lcd_write_len(size_t n_args, const mp_obj_t *args) {
             map_s = utf8_next_char(map_s);
 
             if (ch == map_ch) {
+                if (char_index >= widths_bufinfo.len) {
+                    mp_raise_ValueError(MP_ERROR_TEXT("short font widths"));
+                }
                 print_width += widths_data[char_index];
                 break;
             }
@@ -880,8 +856,8 @@ static mp_obj_t s3lcd_write_len(size_t n_args, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_write_len_obj, 3, 3, s3lcd_write_len);
 
 ///
-///	.write(font, s, x, y {, fg, bg, alpha})
-/// write a string or character to the display.
+/// .write(font, s, x, y {, fg, bg, alpha})
+/// Draw clipped glyphs and return the full advance, including clipped pixels.
 /// required parameters:
 /// -- font: a font module
 /// -- s: a string or a single character
@@ -890,12 +866,12 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_write_len_obj, 3, 3, s3lcd_writ
 /// optional parameters:
 /// -- fg: the foreground color of the string or character
 /// -- bg: the background color of the string or character
-/// -- alpha: the alpha value of the string or character
+/// -- alpha: opacity from 0 (unchanged) to 255 (opaque)
 ///
 
 static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
-    mp_obj_module_t *font = MP_OBJ_TO_PTR(args[1]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    mp_obj_dict_t *dict = font_dict(args[1]);
 
     mp_int_t x = mp_obj_get_int(args[3]);
     mp_int_t y = mp_obj_get_int(args[4]);
@@ -903,10 +879,9 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, bg_color, BLACK)
     OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    mp_obj_dict_t *dict = MP_OBJ_TO_PTR(font->globals);
-    const uint8_t bpp = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_BPP)));
-    const uint8_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
-    const uint8_t offset_width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_OFFSET_WIDTH)));
+    const mp_int_t bpp = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_BPP)));
+    const mp_int_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
+    const mp_int_t offset_width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_OFFSET_WIDTH)));
 
     mp_obj_t widths_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTHS));
     mp_buffer_info_t widths_bufinfo;
@@ -921,12 +896,15 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
     mp_obj_t bitmaps_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_BITMAPS));
     mp_buffer_info_t bitmaps_bufinfo;
     mp_get_buffer_raise(bitmaps_data_buff, &bitmaps_bufinfo, MP_BUFFER_READ);
-    bitmap_data = bitmaps_bufinfo.buf;
+    if (offset_width < 1 || offset_width > 3 || height <= 0 || height > UINT16_MAX || bpp < 1 || bpp > 8) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid font dimensions"));
+    }
 
-    uint16_t print_width = 0;
+    size_t print_width = 0;
     mp_obj_t map_obj = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_MAP));
-    GET_STR_DATA_LEN(map_obj, map_data, map_len);
-    GET_STR_DATA_LEN(args[2], str_data, str_len);
+    size_t map_len, str_len;
+    const byte *map_data = (const byte *)mp_obj_str_get_data(map_obj, &map_len);
+    const byte *str_data = (const byte *)mp_obj_str_get_data(args[2], &str_len);
     const byte *s = str_data, *top = str_data + str_len;
     while (s < top) {
         unichar ch;
@@ -934,7 +912,7 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
         s = utf8_next_char(s);
 
         const byte *map_s = map_data, *map_top = map_data + map_len;
-        uint16_t char_index = 0;
+        size_t char_index = 0;
 
         while (map_s < map_top) {
             unichar map_ch;
@@ -942,50 +920,22 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
             map_s = utf8_next_char(map_s);
 
             if (ch == map_ch) {
-                uint8_t width = widths_data[char_index];
-
-                bs_bit = 0;
-                switch (offset_width) {
-                    case 1:
-                        bs_bit = offsets_data[char_index * offset_width];
-                        break;
-
-                    case 2:
-                        bs_bit = (offsets_data[char_index * offset_width] << 8) +
-                            (offsets_data[char_index * offset_width + 1]);
-                        break;
-
-                    case 3:
-                        bs_bit = (offsets_data[char_index * offset_width] << 16) +
-                            (offsets_data[char_index * offset_width + 1] << 8) +
-                            (offsets_data[char_index * offset_width + 2]);
-                        break;
+                if (char_index >= widths_bufinfo.len || char_index >= offsets_bufinfo.len / offset_width) {
+                    mp_raise_ValueError(MP_ERROR_TEXT("short font table"));
                 }
-
-                MARK_DIRTY(self, x, y, width, height);
-                for (int yy = 0; yy < height; yy++) {
-                    uint16_t *b = &(self->frame_buffer)[x + ((y + yy) * self->width)];
-                    for (int xx = 0; xx < width; xx++) {
-                        if (get_color(bpp)) {
-                            if (alpha == 255) {
-                                *b = fg_color;
-                            } else {
-                                *b = alpha_blend_565(*b, fg_color, alpha);
-                            }
-                        } else {
-                            if (bg_color != -1) {
-                                if (alpha == 255) {
-                                    *b = bg_color;
-                                } else {
-                                    *b = alpha_blend_565(*b, bg_color, alpha);
-                                }
-                            }
-                        }
-                        b++;
-                    }
+                int width = widths_data[char_index];
+                size_t offset = 0;
+                for (int i = 0; i < offset_width; i++) {
+                    offset = (offset << 8) | offsets_data[char_index * offset_width + i];
                 }
-
-                x += width;
+                if ((offset + (size_t)width * height * bpp + 7) / 8 > bitmaps_bufinfo.len) {
+                    mp_raise_ValueError(MP_ERROR_TEXT("short glyph data"));
+                }
+                if (x < self->width) {
+                    draw_glyph(self, x, y, width, height, bitmaps_bufinfo.buf, offset,
+                        bpp, (uint16_t)fg_color, bg_color, alpha);
+                    x += width;
+                }
                 print_width += width;
                 break;
             }
@@ -999,7 +949,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_write_obj, 5, 8, s3lcd_write);
 ///
 /// .bitmap(bitmap, x, y {, alpha})
 /// required parameters:
-/// -- bitmap: a tuple of (width, height, data)
+/// -- bitmap: (RGB565 buffer, width, height). Supply the full source even when clipped.
 /// -- x: x position
 /// -- y: y position
 /// optional parameters:
@@ -1007,7 +957,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_write_obj, 5, 8, s3lcd_write);
 ///
 
 static mp_obj_t s3lcd_bitmap_from_tuple(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_obj_t *bitmap_tuple = NULL;
     size_t bitmap_tuple_len = 0;
     mp_obj_tuple_get(args[1], &bitmap_tuple_len, &bitmap_tuple);
@@ -1025,33 +975,23 @@ static mp_obj_t s3lcd_bitmap_from_tuple(size_t n_args, const mp_obj_t *args) {
     mp_int_t height = mp_obj_get_int(bitmap_tuple[2]);
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    if (bufinfo.len < width * height * 2) {
-        mp_raise_ValueError(MP_ERROR_TEXT("bitmap size too small for width and height"));
-    }
-    uint16_t *s = (uint16_t *)bufinfo.buf;
-    MARK_DIRTY(self, x, y, width, height);
-    uint16_t *d = self->frame_buffer + (y * self->width) + x;
-    if (alpha == 255) {
-        COPY_TO_BUFFER(self, s, d, width, height)
-    } else {
-        BLEND_TO_BUFFER(self, s, d, width, height, alpha)
-    }
+    blit_rgb565(self, &bufinfo, x, y, width, height, alpha);
     return mp_const_none;
 }
 
 ///
-/// .bitmap(bitmap, x, y {, alpha, index})
-/// bitmap: a bitmap module created by imgtobitmap.py utility
+/// .bitmap(bitmap, x, y {, index, alpha})
+/// Draw a clipped indexed image. Palette bytes are swapped before blending.
 /// required parameters:
 /// -- x: x position
 /// -- y: y position
 /// optional parameters:
-/// -- index: index of the character in the map
+/// -- index: zero-based sprite index (default 0, invalid indices raise OSError)
 /// -- alpha: alpha value (0-255)
 ///
 
 static mp_obj_t s3lcd_bitmap_from_module(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_obj_module_t *bitmap = MP_OBJ_TO_PTR(args[1]);
     mp_int_t x = mp_obj_get_int(args[2]);
     mp_int_t y = mp_obj_get_int(args[3]);
@@ -1059,17 +999,17 @@ static mp_obj_t s3lcd_bitmap_from_module(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
 
     mp_obj_dict_t *dict = MP_OBJ_TO_PTR(bitmap->globals);
-    const uint16_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
-    const uint16_t width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTH)));
-    uint16_t bitmaps = 0;
-    const uint8_t bpp = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_BPP)));
-    mp_obj_t *palette_arg = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_PALETTE));
+    const mp_int_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
+    const mp_int_t width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTH)));
+    const mp_int_t bpp = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_BPP)));
+    mp_obj_t palette_arg = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_PALETTE));
     mp_obj_t *palette = NULL;
     size_t palette_len = 0;
 
-    mp_map_elem_t *elem = dict_lookup(bitmap->globals, MP_OBJ_NEW_QSTR(MP_QSTR_BITMAPS));
-    if (elem) {
-        bitmaps = mp_obj_get_int(elem);
+    mp_obj_t count = dict_lookup(bitmap->globals, MP_OBJ_NEW_QSTR(MP_QSTR_BITMAPS));
+    mp_int_t bitmaps = count == mp_const_none ? 1 : mp_obj_get_int(count);
+    if (idx < 0 || idx >= bitmaps) {
+        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("index out of range"));
     }
 
     mp_obj_get_array(palette_arg, &palette_len, &palette);
@@ -1078,27 +1018,29 @@ static mp_obj_t s3lcd_bitmap_from_module(size_t n_args, const mp_obj_t *args) {
     mp_buffer_info_t bufinfo;
 
     mp_get_buffer_raise(bitmap_data_buff, &bufinfo, MP_BUFFER_READ);
-    bitmap_data = bufinfo.buf;
-
-    bs_bit = 0;
-    if (bitmaps) {
-        if (idx < bitmaps) {
-            bs_bit = height * width * bpp * idx;
-        } else {
-            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("index out of range"));
-        }
+    if (width <= 0 || height <= 0 || bpp < 1 || bpp > 8 ||
+        (size_t)width > (SIZE_MAX - 7) / height / bpp / ((size_t)idx + 1)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid bitmap dimensions"));
+    }
+    size_t bits = (size_t)width * height * bpp;
+    if ((bits * (idx + 1u) + 7) / 8 > bufinfo.len) {
+        mp_raise_ValueError(MP_ERROR_TEXT("short bitmap data"));
     }
 
-    MARK_DIRTY(self, x, y, width, height);
-    for (int yy = 0; yy < height; yy++) {
-        uint16_t *b = self->frame_buffer + (yy + y) * self->width + x;
-        for (int xx = 0; xx < width; xx++) {
-            int color_idx = get_color(bpp);
-            uint16_t color = mp_obj_get_int(palette[color_idx]);
-            if (alpha != 255) {
-                color = alpha_blend_565(color, *b, alpha);
+    pixel_clip_t c;
+    if (alpha && clip_pixels(&c, self->width, self->height, x, y, width, height)) {
+        MARK_DIRTY(self, c.x, c.y, c.w, c.h);
+        for (int row = 0; row < c.h; row++) {
+            uint16_t *dst = self->frame_buffer + (c.y + row) * self->width + c.x;
+            size_t bit = bits * idx + ((size_t)(c.sy + row) * width + c.sx) * bpp;
+            for (int i = 0; i < c.w; i++, bit += bpp) {
+                size_t index = packed_pixel(bufinfo.buf, bit, bpp);
+                if (index >= palette_len) {
+                    mp_raise_ValueError(MP_ERROR_TEXT("short bitmap palette"));
+                }
+                uint16_t color = mp_obj_get_int(palette[index]);
+                dst[i] = alpha_blend_565(_swap_bytes(color), dst[i], alpha);
             }
-            *b++ = _swap_bytes(color);
         }
     }
     return mp_const_none;
@@ -1121,13 +1063,13 @@ static mp_obj_t s3lcd_bitmap(size_t n_args, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_bitmap_obj, 4, 6, s3lcd_bitmap);
 
 ///
-/// .text(font, x, y, text {, color, background, alpha})
-/// Draw text on the screen using converted font module
+/// .text(font, text, x, y {, color, background, alpha})
+/// Draw clipped fixed-width text. Alpha 0 preserves the original pixels.
 /// required parameters:
-/// -- font: a font module created by font2bitmap.py utility
+/// -- font: a fixed-width bitmap font module
 /// -- x: x position
 /// -- y: y position
-/// -- text: text to display
+/// -- text: str, bytes or an integer character code
 /// optional parameters:
 /// -- color: text color
 /// -- background: background color
@@ -1140,8 +1082,8 @@ static mp_obj_t s3lcd_text(size_t n_args, const mp_obj_t *args) {
     size_t source_len = 0;
 
     // extract arguments
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
-    mp_obj_module_t *font = MP_OBJ_TO_PTR(args[1]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    mp_obj_dict_t *dict = font_dict(args[1]);
 
     if (mp_obj_is_int(args[2])) {
         mp_int_t c = mp_obj_get_int(args[2]);
@@ -1165,9 +1107,8 @@ static mp_obj_t s3lcd_text(size_t n_args, const mp_obj_t *args) {
     mp_int_t x0 = mp_obj_get_int(args[3]);
     mp_int_t y0 = mp_obj_get_int(args[4]);
 
-    mp_obj_dict_t *dict = MP_OBJ_TO_PTR(font->globals);
-    const uint8_t width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTH)));
-    const uint8_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
+    const mp_int_t width = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_WIDTH)));
+    const mp_int_t height = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_HEIGHT)));
     const uint8_t first = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_FIRST)));
     const uint8_t last = mp_obj_get_int(mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_LAST)));
 
@@ -1180,43 +1121,19 @@ static mp_obj_t s3lcd_text(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, bg_color, BLACK)
     OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    uint8_t wide = width / 8;
-
-    uint8_t chr;
-    while (source_len--) {
-        chr = *source++;
+    if (width <= 0 || width > UINT16_MAX || width % 8 || height <= 0 || height > UINT16_MAX) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid fixed font dimensions"));
+    }
+    size_t glyph_bytes = (size_t)(width / 8) * height;
+    while (source_len-- && x0 < self->width) {
+        uint8_t chr = *source++;
         if (chr >= first && chr <= last) {
-            uint16_t buf_idx = 0;
-            MARK_DIRTY(self, x0, y0, width, height);
-            uint16_t chr_idx = (chr - first) * (height * wide);
-            for (uint8_t line = 0; line < height; line++) {
-                uint16_t *b = self->frame_buffer + x0 + (y0 + line) * self->width;
-                for (uint8_t line_byte = 0; line_byte < wide; line_byte++) {
-                    uint8_t chr_data = font_data[chr_idx];
-                    for (uint8_t bit = 8; bit; bit--) {
-                        if (chr_data >> (bit - 1) & 1) {
-                            if (fg_color != -1) {
-                                if (alpha == 255) {
-                                    *b = fg_color;
-                                } else {
-                                    *b = alpha_blend_565(*b, fg_color, alpha);
-                                }
-                            }
-                        } else {
-                            if (bg_color != -1) {
-                                if (alpha == 255) {
-                                    *b = bg_color;
-                                } else {
-                                    *b = alpha_blend_565(*b, bg_color, alpha);
-                                }
-                            }
-                        }
-                        b++;
-                        buf_idx++;
-                    }
-                    chr_idx++;
-                }
+            size_t index = chr - first;
+            if (index >= bufinfo.len / glyph_bytes) {
+                mp_raise_ValueError(MP_ERROR_TEXT("short glyph data"));
             }
+            draw_glyph(self, x0, y0, width, height, font_data + index * glyph_bytes, 0,
+                1, fg_color, bg_color, alpha);
             x0 += width;
         }
     }
@@ -1248,7 +1165,7 @@ static void set_rotation(s3lcd_obj_t *self) {
 /// .rotation(rotation)
 /// Set the display rotation.
 /// required parameters:
-/// -- rotation: 0=Portrait, 1=Landscape, 2=Reverse Portrait (180), 3=Reverse Landscape (180)
+/// -- rotation: table index 0-3. RGB zero-copy mode requires index 0.
 ///
 
 static mp_obj_t s3lcd_rotation(mp_obj_t self_in, mp_obj_t value) {
@@ -1292,7 +1209,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(s3lcd_height_obj, s3lcd_height);
 
 ///
 /// .vscrdef(tfa, vsa, bfa)
-/// Set the vertical scrolling definition.
+/// Set the vertical scrolling definition on a command-bus panel.
 /// required parameters:
 /// -- tfa: Top Fixed Area line
 /// -- vsa: Vertical Scrolling Area line
@@ -1314,7 +1231,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_vscrdef_obj, 4, 4, s3lcd_vscrde
 
 ///
 /// .vscsad(vssa)
-/// Set the vertical scrolling start address.
+/// Set the vertical scrolling start address on a command-bus panel.
 /// required parameters:
 /// -- vssa: Vertical Scrolling Start Address
 ///
@@ -1342,67 +1259,25 @@ static bool lcd_panel_done(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_
 }
 
 ///
-/// .scroll(xstep, ystep{, fill=0})
+/// .scroll(xstep, ystep{, fill})
 /// Scroll the framebuffer in the given direction.
 /// required parameters:
 /// -- xstep: Number of pixels to scroll in the x direction. Negative values scroll left, positive values scroll right.
 /// -- ystep: Number of pixels to scroll in the y direction. Negative values scroll up, positive values scroll down.
 /// optional parameters:
-/// -- fill: Fill color for the new pixels.
+/// -- fill: Color for exposed pixels. Omit to leave them unchanged.
 ///
-/// Based on the MicroPython framedbuffer scroll function.
+/// Based on the MicroPython framebuffer scroll function.
 
 static mp_obj_t s3lcd_scroll(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t xstep = mp_obj_get_int(args[1]);
     mp_int_t ystep = mp_obj_get_int(args[2]);
     OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, fill, 0)
 
-    int sx, y, xend, yend, dx, dy;
-    if (xstep < 0) {
-        sx = 0;
-        xend = self->width + xstep;
-        if (xend <= 0) {
-            return mp_const_none;
-        }
-        dx = 1;
-    } else {
-        sx = self->width - 1;
-        xend = xstep - 1;
-        if (xend >= sx) {
-            return mp_const_none;
-        }
-        dx = -1;
+    if (scroll_pixels(self->frame_buffer, self->width, self->height, xstep, ystep, n_args > 3, fill)) {
+        MARK_DIRTY(self, 0, 0, self->width, self->height);
     }
-    if (ystep < 0) {
-        y = 0;
-        yend = self->height + ystep;
-        if (yend <= 0) {
-            return mp_const_none;
-        }
-        dy = 1;
-    } else {
-        y = self->height - 1;
-        yend = ystep - 1;
-        if (yend >= y) {
-            return mp_const_none;
-        }
-        dy = -1;
-    }
-
-    MARK_DIRTY(self, 0, 0, self->width, self->height);
-    for (; y != yend; y += dy) {
-        for (int x = sx; x != xend; x += dx) {
-            int src_x = x - xstep;
-            int src_y = y - ystep;
-            if (src_x >= 0 && src_x < self->width && src_y >= 0 && src_y < self->height) {
-                self->frame_buffer[y * self->width + x] = self->frame_buffer[src_y * self->width + src_x];
-            } else {
-                self->frame_buffer[y * self->width + x] = fill;
-            }
-        }
-    }
-
     return mp_const_none;
 }
 
@@ -1692,7 +1567,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(s3lcd_init_obj, s3lcd_init);
 ///
 
 static mp_obj_t s3lcd_hline(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[1]);
     mp_int_t y = mp_obj_get_int(args[2]);
     mp_int_t w = mp_obj_get_int(args[3]);
@@ -1705,19 +1580,19 @@ static mp_obj_t s3lcd_hline(size_t n_args, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_hline_obj, 4, 6, s3lcd_hline);
 
 ///
-/// .vline(x, y, w {, color, alpha})
+/// .vline(x, y, height {, color, alpha})
 /// Draw a vertical line.
 /// required parameters:
 /// -- x: x coordinate
 /// -- y: y coordinate
-/// -- w: width
+/// -- height: number of pixels
 /// optional parameters:
 /// -- color: color
 /// -- alpha: alpha
 ///
 
 static mp_obj_t s3lcd_vline(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[1]);
     mp_int_t y = mp_obj_get_int(args[2]);
     mp_int_t w = mp_obj_get_int(args[3]);
@@ -1734,7 +1609,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_vline_obj, 4, 6, s3lcd_vline);
 // https://github.com/c-logic/s3lcd_mpy.git patch-1
 
 ///
-/// .circle(xm, ym, r {,color, alpha}])
+/// .circle(xm, ym, r {, color, alpha})
 /// Draw a circle.
 /// required parameters:
 /// -- xm: x coordinate
@@ -1746,7 +1621,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_vline_obj, 4, 6, s3lcd_vline);
 ///
 
 static mp_obj_t s3lcd_circle(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t xm = mp_obj_get_int(args[1]);
     mp_int_t ym = mp_obj_get_int(args[2]);
     mp_int_t r = mp_obj_get_int(args[3]);
@@ -1803,7 +1678,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_circle_obj, 4, 6, s3lcd_circle)
 ///
 
 static mp_obj_t s3lcd_fill_circle(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t xm = mp_obj_get_int(args[1]);
     mp_int_t ym = mp_obj_get_int(args[2]);
     mp_int_t r = mp_obj_get_int(args[3]);
@@ -1851,7 +1726,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_circle_obj, 4, 6, s3lcd_fi
 ///
 
 static mp_obj_t s3lcd_rect(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[1]);
     mp_int_t y = mp_obj_get_int(args[2]);
     mp_int_t w = mp_obj_get_int(args[3]);
@@ -1869,7 +1744,7 @@ static mp_obj_t s3lcd_rect(size_t n_args, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_rect_obj, 5, 7, s3lcd_rect);
 
 ///
-/// .color565(r, g, b)
+/// s3lcd.color565(r, g, b)
 /// Convert RGB888 to RGB565.
 /// required parameters:
 /// -- r: red
@@ -1885,15 +1760,16 @@ static mp_obj_t s3lcd_color565(mp_obj_t r, mp_obj_t g, mp_obj_t b) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(s3lcd_color565_obj, s3lcd_color565);
 
-static void map_bitarray_to_rgb565(uint8_t const *bitarray, uint16_t *buffer, int length, int width,
+static void map_bitarray_to_rgb565(uint8_t const *bitarray, uint8_t *buffer, size_t length, int width,
     uint16_t color, uint16_t bg_color) {
     int row_pos = 0;
-    for (int i = 0; i < length; i++) {
+    for (size_t i = 0; i < length; i++) {
         uint8_t byte = bitarray[i];
         for (int bi = 7; bi >= 0; bi--) {
             uint8_t b = byte & (1 << bi);
             uint16_t cur_color = b ? color : bg_color;
-            *buffer++ = cur_color;
+            memcpy(buffer, &cur_color, sizeof(cur_color));
+            buffer += sizeof(cur_color);
             row_pos++;
             if (row_pos >= width) {
                 row_pos = 0;
@@ -1905,7 +1781,8 @@ static void map_bitarray_to_rgb565(uint8_t const *bitarray, uint16_t *buffer, in
 
 ///
 /// .map_bitarray_to_rgb565(bitarray, buffer, width {, color, bg_color})
-/// Map a bitarray to a buffer of RGB565 pixels.
+/// Map byte-aligned rows to a writable RGB565 buffer. Width must be positive.
+/// The module form takes the display as the first argument.
 /// required parameters:
 /// -- bitarray: bitarray
 /// -- buffer: buffer
@@ -1925,10 +1802,13 @@ static mp_obj_t s3lcd_map_bitarray_to_rgb565(size_t n_args, const mp_obj_t *args
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, bg_color, BLACK)
 
+    if (!bitarray_fits(bitarray_info.len, width, buffer_info.len)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid width or short RGB565 output buffer"));
+    }
     map_bitarray_to_rgb565(bitarray_info.buf, buffer_info.buf, bitarray_info.len, width, color, bg_color);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_map_bitarray_to_rgb565_obj, 3, 7, s3lcd_map_bitarray_to_rgb565);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_map_bitarray_to_rgb565_obj, 4, 7, s3lcd_map_bitarray_to_rgb565);
 
 //
 // jpg routines
@@ -2030,14 +1910,14 @@ static int jpg_out(                                         // 1:Ok, 0:Aborted
 
 ///
 /// .jpg(filename, x, y)
-/// Draw jpg from a file at x, y
+/// Draw JPEG data at x, y.
 /// required parameters:
-/// -- filename: filename
+/// -- filename: str path or encoded JPEG bytes
 /// -- x: x
 /// -- y: y
 
 static mp_obj_t s3lcd_jpg(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     mp_int_t x = mp_obj_get_int(args[2]);
     mp_int_t y = mp_obj_get_int(args[3]);
 
@@ -2130,7 +2010,7 @@ static int out_crop(                                // 1:Ok, 0:Aborted
 /// Decode a jpg file and return it or a portion of it as a tuple containing a blittable buffer,
 /// the width and height of the buffer.
 /// required parameters:
-/// -- filename: filename
+/// -- filename: str path or encoded JPEG bytes
 /// optional parameters:
 /// -- x: x
 /// -- y: y
@@ -2267,13 +2147,13 @@ void pngle_on_draw(pngle_t *pngle, uint32_t x, uint32_t y, uint32_t w, uint32_t 
 /// .png(filename, x, y)
 /// Draw a PNG image on the display
 /// required parameters:
-/// -- filename: the name of the file to load
+/// -- filename: str path or encoded PNG bytes
 /// -- x: the x coordinate to draw the image
 /// -- y: the y coordinate to draw the image
 ///
 
 static mp_obj_t s3lcd_png(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     require_dma_idle(self);
 
     mp_int_t x = mp_obj_get_int(args[2]);
@@ -2344,25 +2224,14 @@ void pngClose(PNGFILE *pFile) {
     mp_close((mp_file_t *) pFile->fHandle);
 }
 
-//
-// .png_write(file_name{ x, y, width, height})
-//
-// save the framebuffer to a png file using PNGenc from
-// https://github.com/bitbank2/PNGenc
-//
-//  required parameters:
-//  -- filename: the name of the file to save
-//  optional parameters:
-//  -- x: the x coordinate to start saving
-//  -- y: the y coordinate to start saving
-//  -- width: the width of the area to save
-//  -- height: the height of the area to save
-//  returns:
-//  -- file size in bytes
-//
+///
+/// .png_write(filename {, x, y, width, height})
+/// Save the entire framebuffer or the specified rectangle as a PNG file.
+/// Return the file size in bytes, or zero for an empty or out-of-bounds rectangle.
+///
 
 static mp_obj_t s3lcd_png_write(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     const char *filename = mp_obj_str_get_str(args[1]);
     int data_size = 0;
     int work_buffer_size = self->width * 3 * 2;
@@ -2374,8 +2243,8 @@ static mp_obj_t s3lcd_png_write(size_t n_args, const mp_obj_t *args) {
         OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, width, self->width)
         OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, height, self->height)
 
-        if (x >= 0 && x + width <= self->width &&
-            y >= 0 && y + height <= self->height) {
+        if (width > 0 && height > 0 && x >= 0 && y >= 0 &&
+            width <= self->width - x && height <= self->height - y) {
 
             PNGIMAGE *pPNG = (PNGIMAGE *) m_malloc(sizeof(PNGIMAGE));
             if (pPNG == NULL) {
@@ -2395,10 +2264,9 @@ static mp_obj_t s3lcd_png_write(size_t n_args, const mp_obj_t *args) {
 
             rc = PNG_encodeBegin(pPNG, width, height, PNG_PIXEL_TRUECOLOR, 24, NULL, 9);
             if (rc == PNG_SUCCESS) {
-                uint16_t *p = self->frame_buffer + x + self->width * y;
-                for (int row = y; row <= y+height && rc == PNG_SUCCESS; row++) {
-                    rc = PNG_addRGB565Line(pPNG, p, self->work_buffer, row-y);
-                    p += self->width;
+                for (int row = 0; row < height && rc == PNG_SUCCESS; row++) {
+                    uint16_t *p = self->frame_buffer + (y + row) * self->width + x;
+                    rc = PNG_addRGB565Line(pPNG, p, self->work_buffer, row);
                 }
                 data_size = PNG_close(pPNG);
             }
@@ -2408,7 +2276,7 @@ static mp_obj_t s3lcd_png_write(size_t n_args, const mp_obj_t *args) {
             self->work_buffer = NULL;
         }
     } else {
-        mp_raise_TypeError(MP_ERROR_TEXT("jpg_write requires either 1 or 5 arguments"));
+        mp_raise_TypeError(MP_ERROR_TEXT("png_write requires either 1 or 5 arguments"));
     }
 
     return mp_obj_new_int(data_size);
@@ -2588,13 +2456,13 @@ static void PolygonFill(s3lcd_obj_t *self, Polygon *polygon, Point location, uin
 /// optional parameters:
 /// -- color: color
 /// -- alpha: alpha
-/// -- angle: angle to rotate the polygon
+/// -- angle: signed angle in radians
 /// -- cx: x coordinate of the center of rotation
 /// -- cy: y coordinate of the center of rotation
 ///
 
 static mp_obj_t s3lcd_polygon(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
 
     size_t poly_len;
     mp_obj_t *polygon;
@@ -2647,7 +2515,7 @@ static mp_obj_t s3lcd_polygon(size_t n_args, const mp_obj_t *args) {
             polygon.length = poly_len;
             polygon.points = self->work;
 
-            if (angle > 0) {
+            if (angle != 0) {
                 RotatePolygon(&polygon, center, angle);
             }
 
@@ -2688,13 +2556,13 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_polygon_obj, 4, 9, s3lcd_polygo
 /// optional parameters:
 /// -- color: color
 /// -- alpha: alpha
-/// -- angle: angle to rotate the polygon
+/// -- angle: signed angle in radians
 /// -- cx: x coordinate of the center of rotation
 /// -- cy: y coordinate of the center of rotation
 ///
 
 static mp_obj_t s3lcd_fill_polygon(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
 
     size_t poly_len;
     mp_obj_t *polygon;
@@ -2837,7 +2705,7 @@ static void dma_show(s3lcd_obj_t *self) {
 ///
 
 static mp_obj_t s3lcd_show(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    s3lcd_obj_t *self = drawing_display(args[0]);
     require_dma_idle(self);
 #if S3LCD_HAS_RGB
     if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
@@ -2851,7 +2719,7 @@ static mp_obj_t s3lcd_show(size_t n_args, const mp_obj_t *args) {
             s3lcd_rgb_bus_obj_t *bus = MP_OBJ_TO_PTR(self->bus);
             if (bus->zero_copy) {
                 uint16_t *presented = self->frame_buffer;
-                self->frame_buffer = self->bus_handle.rgb.fb[self->bus_handle.rgb.back];
+                self->frame_buffer = err == ESP_OK ? self->bus_handle.rgb.fb[self->bus_handle.rgb.back] : NULL;
                 if (err == ESP_OK && self->dirty_tiles) {
                     dirty_sync(self->dirty_tiles, self->frame_buffer, presented, self->width, self->height);
                 }
@@ -2877,7 +2745,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_obj, 1, 1, s3lcd_show);
 
 ///
 /// .deinit()
-/// Deinitialize the s3lcd object and frees allocated memory.
+/// Deinitialize the display and free allocated memory.
 ///
 
 static mp_obj_t s3lcd_deinit(size_t n_args, const mp_obj_t *args) {
@@ -3037,17 +2905,11 @@ s3lcd_rotation_t *set_rotations(uint16_t width, uint16_t height) {;
 }
 
 ///
-/// .__init__(bus, width, height, reset, rotations, rotation, inversion, options)
-/// required parameters:
-/// -- bus: bus
-/// -- width: width of the display
-/// -- height: height of the display
-/// optional keyword parameters:
-/// -- reset: reset pin
-/// -- rotations: number of rotations
-/// -- rotation: rotation
-/// -- inversion: inversion
-/// -- options: options
+/// ESPLCD(bus, width, height, *, reset=-1, rotations=..., rotation=0,
+///        custom_init=..., color_space=RGB, inversion_mode=True, idle_mode=True,
+///        dual_cs=None, software_rotation=False, dma_rows=16, options=0)
+/// Omit rotations and custom_init to use built-in tables.
+/// The constructor accepts idle_mode but does not apply it.
 ///
 
 mp_obj_t s3lcd_make_new(const mp_obj_type_t *type,

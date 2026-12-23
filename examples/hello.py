@@ -80,7 +80,7 @@ def main():
                 now = time.ticks_ms()
                 for i in range(50):
                     wheel = (wheel + 43) % 255
-                    opacity = i * 255 // 10
+                    opacity = i * 255 // 49
 
                     tft.text(
                         font,
