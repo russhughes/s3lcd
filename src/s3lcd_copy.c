@@ -57,13 +57,17 @@ bool s3lcd_copy_prepare(s3lcd_copy_t *engine, const void *src, size_t bytes) {
 }
 
 bool s3lcd_copy(void *context, void *dst, const void *src, size_t bytes) {
+    return s3lcd_copy_overlap(context, dst, src, bytes, NULL, NULL);
+}
+
+bool s3lcd_copy_overlap(s3lcd_copy_t *engine, void *dst, const void *src, size_t bytes,
+    void (*during)(void *), void *arg) {
     uintptr_t d = (uintptr_t)dst, s = (uintptr_t)src;
     if ((d > s ? d - s : s - d) < bytes) {
         memmove(dst, src, bytes);
         return true;
     }
 #if S3LCD_GDMA
-    s3lcd_copy_t *engine = context;
     if (bytes && esp_ptr_external_ram(dst) && esp_ptr_external_ram((uint8_t *)dst + bytes - 1)
         && s3lcd_copy_prepare(engine, src, bytes)) {
         // GDMA accepts unaligned sources. Only invalidate complete destination
@@ -72,6 +76,9 @@ bool s3lcd_copy(void *context, void *dst, const void *src, size_t bytes) {
         size_t bulk = (bytes - head) & ~(size_t)63;
         esp_err_t err = esp_async_memcpy(engine->copier, (uint8_t *)dst + head,
             (uint8_t *)src + head, bulk, copy_done, engine->copy_done);
+        if (err == ESP_OK && during) {
+            during(arg);
+        }
         if (err == ESP_OK && xSemaphoreTake(engine->copy_done, pdMS_TO_TICKS(1500))) {
             memcpy(dst, src, head);
             size_t end = head + bulk;

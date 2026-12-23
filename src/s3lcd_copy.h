@@ -21,4 +21,8 @@ typedef struct {
 
 bool s3lcd_copy_prepare(s3lcd_copy_t *engine, const void *src, size_t bytes);
 bool s3lcd_copy(void *context, void *dst, const void *src, size_t bytes);
+// Call during(arg) only after GDMA accepts the copy. It may read src but
+// must not raise or touch dst. CPU fallback skips the callback.
+bool s3lcd_copy_overlap(s3lcd_copy_t *engine, void *dst, const void *src, size_t bytes,
+    void (*during)(void *), void *arg);
 esp_err_t s3lcd_copy_deinit(s3lcd_copy_t *engine);

@@ -1290,60 +1290,6 @@ static mp_obj_t s3lcd_scroll(size_t n_args, const mp_obj_t *args) {
 
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_obj, 3, 4, s3lcd_scroll);
 
-#if S3LCD_HAS_RGB
-///
-/// .scroll_dma(xstep, ystep {, fill})
-/// Shift the drawing buffer using a reusable second surface when available.
-/// On zero-copy RGB, shift the last displayed frame instead. Draw new content
-/// after this call, then call show(). Omit fill to preserve exposed pixels.
-///
-static mp_obj_t s3lcd_scroll_dma(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = drawing_display(args[0]);
-    int dx = mp_obj_get_int(args[1]);
-    int dy = mp_obj_get_int(args[2]);
-    OPTIONAL_ARG(3, int, mp_obj_get_int, fill, 0)
-    int w = self->width, h = self->height;
-    s3lcd_rgb_bus_obj_t *rgb = mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)
-        ? MP_OBJ_TO_PTR(self->bus) : NULL;
-    if (rgb && rgb->zero_copy) {
-        if (rgb->dirty_tracking || self->rotation) {
-            mp_raise_ValueError(MP_ERROR_TEXT("direct scroll_dma requires rotation 0 without dirty_tracking"));
-        }
-        s3lcd_rgb_buffers_t *buffers = &self->bus_handle.rgb;
-        if (!buffers->safe_after_us) {
-            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("scroll_dma requires a displayed frame"));
-        }
-        if (!scroll_from_front(self->frame_buffer, buffers->fb[buffers->back ^ 1],
-            w, h, dx, dy, n_args > 3, fill, s3lcd_copy, &self->copy)) {
-            self->frame_buffer = NULL;
-            mp_raise_OSError(MP_ETIMEDOUT);
-        }
-        return mp_const_none;
-    }
-
-    // Buffered buses own the drawing surface. Preserve pending edits and
-    // avoid a second allocation for small, disjoint or unavailable copies.
-    if ((!dx && !dy) || dx <= -w || dx >= w || dy <= -h || dy >= h
-        || !s3lcd_copy_prepare(&self->copy, self->frame_buffer, (size_t)w * (h - abs(dy)) * 2)) {
-        return s3lcd_scroll(n_args, args);
-    }
-    if (!self->scroll_buffer) {
-        self->scroll_buffer = m_malloc_maybe(self->frame_buffer_size);
-        if (!self->scroll_buffer) {
-            return s3lcd_scroll(n_args, args);
-        }
-    }
-    if (!scroll_from_front(self->scroll_buffer, self->frame_buffer, w, h, dx, dy,
-        n_args > 3, fill, s3lcd_copy, &self->copy)) {
-        mp_raise_OSError(MP_ETIMEDOUT);
-    }
-    uint16_t *old = self->frame_buffer;
-    self->frame_buffer = self->scroll_buffer;
-    self->scroll_buffer = old;
-    return mp_const_none;
-}
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_dma_obj, 3, 4, s3lcd_scroll_dma);
-#endif
 
 //
 // Keep the panel driver's DCS commands intact and frame them for the
@@ -2697,13 +2643,9 @@ unsigned char reverse(unsigned char b) {
    return b;
 }
 
-static void dma_wait(s3lcd_obj_t *self) {
-    if (!s3lcd_dma_wait(&self->dma)) {
-        mp_raise_OSError(MP_ETIMEDOUT);
-    }
-}
-
-static void dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigned turn,
+// Keep panel errors as status codes until any concurrent PSRAM copy has
+// drained. A MicroPython exception here could leave GDMA writing to memory.
+static esp_err_t dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigned turn,
     int y0, int count) {
     const uint16_t *src = self->frame_buffer + (size_t)y0 * width;
     uint16_t *dst = self->dma_buffer;
@@ -2722,31 +2664,32 @@ static void dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigned tur
         }
         src += pixels;
 
-        dma_wait(self);
+        if (!s3lcd_dma_wait(&self->dma)) {
+            return ESP_ERR_TIMEOUT;
+        }
         self->dma.state = S3LCD_DMA_BUSY;
         esp_err_t err = esp_lcd_panel_draw_bitmap(self->panel_handle, 0, y, width, y + rows, dst);
         if (err != ESP_OK) {
             // A failed submission is not proof that no DMA was queued.
             self->dma.state = S3LCD_DMA_FAULT;
-            mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("LCD show: %s"), esp_err_to_name(err));
+            return err;
         }
         if (self->dma_buffer_alt) {
             dst = dst == self->dma_buffer ? self->dma_buffer_alt : self->dma_buffer;
-        } else {
+        } else if (!s3lcd_dma_wait(&self->dma)) {
             // I80 or insufficient DMA memory: finish before reusing the buffer.
-            dma_wait(self);
+            return ESP_ERR_TIMEOUT;
         }
     }
-    dma_wait(self);
+    return s3lcd_dma_wait(&self->dma) ? ESP_OK : ESP_ERR_TIMEOUT;
 }
 
-static void dma_show(s3lcd_obj_t *self) {
+static esp_err_t dma_show(s3lcd_obj_t *self) {
     unsigned turn = self->software_rotation ? self->rotation % 4 : 0;
     int width = (turn & 1) ? self->height : self->width;
     int height = (turn & 1) ? self->width : self->height;
     if (self->dual_cs[0] < 0) {
-        dma_show_rows(self, width, height, turn, 0, height);
-        return;
+        return dma_show_rows(self, width, height, turn, 0, height);
     }
 
     // The first panel is mounted upside down. Rotating the whole frame
@@ -2754,11 +2697,27 @@ static void dma_show(s3lcd_obj_t *self) {
     // Each call waits for the final DMA completion before CS can change.
     int half = height / 2;
     gpio_set_level(self->dual_cs[1], 1);
-    dma_show_rows(self, width, height, turn ^ 2, half, half);
+    esp_err_t err = dma_show_rows(self, width, height, turn ^ 2, half, half);
+    if (err != ESP_OK) {
+        return err;
+    }
     gpio_set_level(self->dual_cs[0], 1);
     gpio_set_level(self->dual_cs[1], 0);
-    dma_show_rows(self, width, height, turn, half, half);
+    err = dma_show_rows(self, width, height, turn, half, half);
+    if (err != ESP_OK) {
+        return err;
+    }
     gpio_set_level(self->dual_cs[0], 0);
+    return ESP_OK;
+}
+
+static void check_show(esp_err_t err) {
+    if (err == ESP_ERR_TIMEOUT) {
+        mp_raise_OSError(MP_ETIMEDOUT);
+    }
+    if (err != ESP_OK) {
+        mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("LCD show: %s"), esp_err_to_name(err));
+    }
 }
 
 ///
@@ -2799,11 +2758,123 @@ static mp_obj_t s3lcd_show(size_t n_args, const mp_obj_t *args) {
     if (!self->panel_handle || !self->dma.done) {
         mp_raise_OSError(MP_ENODEV);
     }
-    dma_show(self);
+    check_show(dma_show(self));
     return mp_const_none;
 }
 
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_obj, 1, 1, s3lcd_show);
+
+#if S3LCD_HAS_RGB
+typedef struct {
+    s3lcd_obj_t *display;
+    esp_err_t status;
+    bool started;
+} scroll_present_t;
+
+static void present_during_copy(void *arg) {
+    scroll_present_t *panel = arg;
+    panel->started = true;
+    panel->status = dma_show(panel->display);
+}
+
+static bool copy_and_show(void *arg, void *dst, const void *src, size_t bytes) {
+    scroll_present_t *panel = arg;
+    return s3lcd_copy_overlap(&panel->display->copy, dst, src, bytes, present_during_copy, panel);
+}
+
+static mp_obj_t scroll_dma_impl(size_t n_args, const mp_obj_t *args, bool present) {
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    int dx = mp_obj_get_int(args[1]);
+    int dy = mp_obj_get_int(args[2]);
+    OPTIONAL_ARG(3, int, mp_obj_get_int, fill, 0)
+    int w = self->width, h = self->height;
+    s3lcd_rgb_bus_obj_t *rgb = mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)
+        ? MP_OBJ_TO_PTR(self->bus) : NULL;
+    if (rgb && rgb->zero_copy) {
+        if (rgb->dirty_tracking || self->rotation) {
+            mp_raise_ValueError(MP_ERROR_TEXT("direct scroll_dma requires rotation 0 without dirty_tracking"));
+        }
+        if (present) {
+            s3lcd_show(1, args);
+        }
+        s3lcd_rgb_buffers_t *buffers = &self->bus_handle.rgb;
+        if (!buffers->safe_after_us) {
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("scroll_dma requires a displayed frame"));
+        }
+        if (!scroll_from_front(self->frame_buffer, buffers->fb[buffers->back ^ 1],
+            w, h, dx, dy, n_args > 3, fill, s3lcd_copy, &self->copy)) {
+            self->frame_buffer = NULL;
+            mp_raise_OSError(MP_ETIMEDOUT);
+        }
+        return mp_const_none;
+    }
+
+    // RGB presentation can use this same copier, so serialize it.
+    if (present && rgb) {
+        s3lcd_show(1, args);
+        present = false;
+    }
+    if (present) {
+        require_dma_idle(self);
+        if (!self->panel_handle || !self->dma.done) {
+            mp_raise_OSError(MP_ENODEV);
+        }
+    }
+
+    bool eligible = (dx || dy) && dx > -w && dx < w && dy > -h && dy < h
+        && s3lcd_copy_prepare(&self->copy, self->frame_buffer, (size_t)w * (h - abs(dy)) * 2);
+    if (eligible && !self->scroll_buffer) {
+        self->scroll_buffer = m_malloc_maybe(self->frame_buffer_size);
+    }
+    if (!eligible || !self->scroll_buffer) {
+        if (present) {
+            s3lcd_show(1, args);
+        }
+        return s3lcd_scroll(n_args, args);
+    }
+
+    scroll_present_t panel = { .display = self, .status = ESP_OK };
+    bool ok = scroll_from_front(self->scroll_buffer, self->frame_buffer, w, h, dx, dy,
+        n_args > 3, fill, present ? copy_and_show : s3lcd_copy,
+        present ? (void *)&panel : (void *)&self->copy);
+    check_show(panel.status);
+    if (!ok) {
+        mp_raise_OSError(MP_ETIMEDOUT);
+    }
+    // A CPU copy skipped the callback. The current frame is still intact.
+    if (present && !panel.started) {
+        check_show(dma_show(self));
+    }
+    uint16_t *old = self->frame_buffer;
+    self->frame_buffer = self->scroll_buffer;
+    self->scroll_buffer = old;
+    return mp_const_none;
+}
+
+///
+/// .scroll_dma(xstep, ystep {, fill})
+/// Shift the drawing buffer using a reusable second surface when available.
+/// On zero-copy RGB, shift the last displayed frame instead. Draw new content
+/// after this call, then call show(). Omit fill to preserve exposed pixels.
+///
+static mp_obj_t s3lcd_scroll_dma(size_t n_args, const mp_obj_t *args) {
+    return scroll_dma_impl(n_args, args, false);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_dma_obj, 3, 4, s3lcd_scroll_dma);
+
+///
+/// .show_scroll_dma(xstep, ystep {, fill})
+/// Show the current frame and prepare the shifted drawing buffer for the next
+/// frame. Equivalent to show() followed by scroll_dma(). On SPI, QSPI and I80
+/// the transfer can overlap the shift. RGB runs both operations sequentially.
+/// Omit fill to preserve exposed pixels. Both operations finish before return.
+/// Draw the new edge after this call and use show() to present the last frame.
+///
+static mp_obj_t s3lcd_show_scroll_dma(size_t n_args, const mp_obj_t *args) {
+    return scroll_dma_impl(n_args, args, true);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_scroll_dma_obj, 3, 4, s3lcd_show_scroll_dma);
+#endif
 
 ///
 /// .deinit()
@@ -2917,6 +2988,7 @@ static const mp_rom_map_elem_t s3lcd_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_vscsad), MP_ROM_PTR(&s3lcd_vscsad_obj)},
     {MP_ROM_QSTR(MP_QSTR_scroll), MP_ROM_PTR(&s3lcd_scroll_obj)},
 #if S3LCD_HAS_RGB
+    {MP_ROM_QSTR(MP_QSTR_show_scroll_dma), MP_ROM_PTR(&s3lcd_show_scroll_dma_obj)},
     {MP_ROM_QSTR(MP_QSTR_scroll_dma), MP_ROM_PTR(&s3lcd_scroll_dma_obj)},
 #endif
     {MP_ROM_QSTR(MP_QSTR_jpg), MP_ROM_PTR(&s3lcd_jpg_obj)},
