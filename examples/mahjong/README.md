@@ -2,7 +2,7 @@
 
 ![Diamond layout on the 480 × 480 Guition display](board.png)
 
-Match 16 pairs on the [Guition ESP32-4848S040C_I](../../boards/ESP32_4848S040C_I/), the [LilyGO T-Display-S3](#t-display-s3), the [T-Display-S3 AMOLED](#t-display-s3-amoled) or the [T-Display-S3 Pro](#t-display-s3-pro).
+Match 16 pairs on the [Guition ESP32-4848S040C_I](../../boards/ESP32_4848S040C_I/), the [ESP32-S3-BOX](#esp32-s3-box), the [LilyGO T-Display-S3](#t-display-s3), the [T-Display-S3 AMOLED](#t-display-s3-amoled) or the [T-Display-S3 Pro](#t-display-s3-pro).
 This port of [Mini Mahjong for the LilyGO T5 4.7](https://github.com/russhughes/lilygo_t547)
 keeps the six layouts, eight tile designs, solvable deals and save format of the original.
 
@@ -28,6 +28,24 @@ On the touchscreen, confirm Restart or New Deal on the other button.
 Tap anywhere else to cancel. The game automatically saves completed moves,
 the deal and the shading preference in alternating `save0.json` and `save1.json` files in
 `/mahjong`. The next launch resumes the latest valid save.
+
+## ESP32-S3-BOX
+
+![Diamond layout with touch controls on the 320 × 240 BOX](board320x240.png)
+
+Tap a tile to select it. The bottom row contains Undo, Hint, Restart and
+New Deal. Tap **Shade base** or the red Home circle below the display to
+toggle shading. The game uses the original BOX's TT21100 in rotation 0.
+The BOX-Lite lacks the required touchscreen.
+
+With s3lcd firmware installed, run this from the repository root.
+
+```sh
+python3 utils/examples.py --board esp32-s3-box --port /dev/ttyACM0 --run mahjong
+```
+
+The installer copies the [display and touch drivers](../configs/esp32_s3_box/),
+game modules and `ui320x240.bin`. Press Ctrl-C to exit.
 
 ## T-Display-S3 Pro
 
@@ -150,6 +168,7 @@ Tile positions use half-grid units so raised tiles can overlap two rows.
 | --- | --- | --- | --- |
 | 480 × 480 | 76 × 86 | Touch | `ui.bin` |
 | 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
+| 320 × 240 | 52 × 43 | Touch | `ui320x240.bin` |
 | 320 × 170 | 40 × 42 | Buttons | `ui320.bin` |
 | 536 × 240 | 60 × 60 | Buttons | `ui536.bin` |
 

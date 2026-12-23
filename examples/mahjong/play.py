@@ -1,4 +1,4 @@
-"""Mini Mahjong for the Guition touchscreen and LilyGO T-Display-S3."""
+"""Mini Mahjong for s3lcd touchscreens and two-button displays."""
 import sys
 import time
 import deflate
@@ -37,11 +37,16 @@ def load_assets(filename='ui.bin'):
     return assets
 
 
-def taps(touch):
+def taps(touch, home_target=None):
     """One tap per release. Ignore drags across the board."""
     start = None
+    home = False
     while True:
         point = touch.read()
+        if home_target and touch.home and not home:
+            x, y, w, h = home_target
+            yield x + w//2, y + h//2
+        home = home_target and touch.home
         if point is None:
             if start and not moved:
                 yield start
@@ -131,7 +136,8 @@ def run(autoplay=False, trace=False, buttons=None):
                 from tft_touch import Touch
             else:
                 from gt911 import GT911 as Touch
-            for x, y in taps(Touch(rotation=rotation)):
+            home_target = layout.toggle if board == "esp32-s3-box" else None
+            for x, y in taps(Touch(rotation=rotation), home_target):
                 start = time.ticks_ms()
                 changed = screen.tap(x, y)
                 if trace:

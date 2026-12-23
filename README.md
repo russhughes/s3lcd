@@ -268,6 +268,9 @@ root. Draw with one finger, tap Home to clear and rotate, and press Ctrl-C to ex
 mpremote connect "$PORT" run examples/configs/esp32_s3_box/test_touch.py
 ```
 
+[Mini Mahjong](examples/mahjong/README.md#esp32-s3-box) uses the BOX touchscreen
+in landscape mode. Tap Home to toggle base-layer shading.
+
 The supplied button file is a template. Set the input pins for your wiring
 before using examples that read buttons.
 

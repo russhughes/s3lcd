@@ -3,6 +3,7 @@
 from machine import Pin, SPI, freq
 import s3lcd
 
+BOARD = "esp32-s3-box"  # Shared display profile for BOX and BOX-Lite
 TFA = 0
 BFA = 0
 WIDE = 0

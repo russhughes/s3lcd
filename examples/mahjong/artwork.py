@@ -308,7 +308,7 @@ def button_sprites(layout):
 
 
 def touch_sprites(layout):
-    """Fit the original art to a touchscreen with a two-column sidebar."""
+    """Fit the original art to a touch layout with a sidebar or bottom toolbar."""
     if layout is SQUARE:
         yield from sprites()
         return
@@ -317,8 +317,20 @@ def touch_sprites(layout):
             w, h = layout.dx, layout.dy
         elif name.startswith("name"):
             w, h = layout.title[2:]
+            if h < 30:
+                image = canvas(w, h)
+                label(ImageDraw.Draw(image), w//2, h//2, NAMES[int(name[4:])],
+                      15, IVORY, serif=True, bold=True)
         elif name.startswith("shade"):
             w, h = layout.toggle[2:]
+            if h < 30:
+                checked = name == "shade1"
+                image = canvas(w, h)
+                pen = ImageDraw.Draw(image)
+                label(pen, 38, h//2, "Shade base", 12, bold=True)
+                pen.rounded_rectangle(box(78, 5, 30, 16), 8*S,
+                                      GOLD if checked else JADE, GOLD, S)
+                pen.ellipse(box(94 if checked else 80, 7, 12, 12), JADE if checked else IVORY)
         elif name == "win":
             w, h = 6*layout.dx, 4*layout.dy
         elif name in BUTTONS or name == "Cancel" or name.startswith("Confirm "):
@@ -329,9 +341,10 @@ def touch_sprites(layout):
             pen.rounded_rectangle(box(0, 0, w, h), 8*S,
                                   "#8b3427" if confirm else "#21574d",
                                   GOLD if confirm else "#518376", S)
-            lines = name.split(" ", 1) if confirm or name == "New Deal" else [name]
+            lines = name.split(" ", 1) if confirm or (name == "New Deal" and w < 75) else [name]
             for i, line in enumerate(lines):
-                y = h//2 if len(lines) == 1 else h//2 - 10 + 19*i
+                step = min(19, h//2 - 3)
+                y = h//2 if len(lines) == 1 else h//2 - (step+1)//2 + step*i
                 label(pen, w//2, y, line, 12 if confirm else 14,
                       GOLD if confirm and i == 0 else IVORY, bold=True)
         else:

@@ -34,7 +34,7 @@ class Board:
 
 BOARDS = {
     "bpi-centi-s3": Board("bpi-centi-s3", "320x170", 8),
-    "esp32-s3-box": Board("esp32_s3_box", "320x240", 16, octal=True, touch=True),
+    "esp32-s3-box": Board("esp32_s3_box", "320x240", 16, octal=True, touch=True, mahjong=True),
     "esp32-s3-box-lite": Board("esp32_s3_box", "320x240", 16, octal=True),
     "esp32-s3-lcd-1.28": Board("gc9a01", "240x240", 16),
     "esp32-4848s040c_i": Board("esp32-4848s040c_i", "480x480", 16, octal=True,
@@ -80,7 +80,7 @@ def unavailable(board):
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
     if not board.mahjong:
-        skipped["mahjong"] = "requires a T-Display-S3 LCD, AMOLED, Pro or Guition"
+        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition or T-Display-S3 LCD, AMOLED or Pro"
     if board.frozen or board.config == "esp32_s3_box":
         skipped["pinball"] = skipped["roids"] = "no button mapping"
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):

@@ -45,6 +45,11 @@ DISPLAYS = {
         title=(4, 1, 136, 45), counter=(4, 46, 136, 23),
         toggle=(6, 69, 132, 44), touch_buttons=(4, 113, 66, 52, 2, 70, 55),
         highlight=(1, 4)),
+    (320, 240): Layout(
+        "ui320x240.bin", (52, 43), (4, 26), (48, 39),
+        title=(4, 0, 110, 26), counter=(114, 0, 92, 26),
+        toggle=(206, 0, 110, 26), touch_buttons=(4, 200, 75, 38, 4, 79, 0),
+        highlight=(1, 4)),
     (320, 170): Layout("ui320.bin", (40, 42), (78, 1), (37, 38), button_menu=(0, 170)),
     (536, 240): Layout("ui536.bin", (60, 60), (160, 0), (57, 56), button_menu=(25, 240)),
 }
