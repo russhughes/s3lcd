@@ -43,7 +43,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | Board | Pixels | Bus | Max<br>MHz | Show<br>FPS | Scroll FPS<br>CPU / DMA / Combined | Flash /<br>PSRAM | Firmware | Files |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320×170 | I80 | — | — | — | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
-| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320×240 | SPI | 40 | 30.35 | 26.70 / 26.75 / 29.64 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
+| [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320×240 | SPI | 40 | 30.35 | 26.70 / 26.75 / 29.64 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_touch.py](examples/configs/esp32_s3_box/tft_touch.py) (TT21100)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320×240 | SPI | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480×480 | RGB | 12 | 45.38 | 29.31 / 30.41 / 30.42 | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
 | [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320×170 | I80 | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
@@ -241,6 +241,32 @@ against your wiring. The mapping lacks fire and thrust controls for Roids.
 The tested BOX displayed the color bars correctly at 40 MHz. At 80 MHz
 the SPI transfers completed, but the screen stayed white. The BOX-Lite
 has not been tested at these speeds.
+
+The original BOX has a [TT21100 touchscreen](examples/configs/esp32_s3_box/tft_touch.py)
+on I2C0 (SDA 8, SCL 18, address `0x24`, interrupt GPIO3). The
+[example installer](utils/examples.py) copies the touch driver for
+`esp32-s3-box` only. The BOX-Lite shares the LCD configuration.
+
+Create `Touch` after `display.init()` because the LCD and touch controller
+[share a reset pin](https://github.com/espressif/esp-bsp/blob/master/bsp/esp-box/esp-box.c).
+Set `touch.rotation` to match the display whenever you change orientation.
+
+```python
+from tft_touch import Touch
+
+touch = Touch(rotation=0)
+# Poll in your application loop.
+point = touch.read()  # First active (x, y) in pixels or None
+home = touch.home     # Red Home circle, updated by read()
+```
+
+With the configuration and touch driver installed, run the
+[drawing test](examples/configs/esp32_s3_box/test_touch.py) from the repository
+root. Draw with one finger, tap Home to clear and rotate, and press Ctrl-C to exit.
+
+```sh
+mpremote connect "$PORT" run examples/configs/esp32_s3_box/test_touch.py
+```
 
 The supplied button file is a template. Set the input pins for your wiring
 before using examples that read buttons.

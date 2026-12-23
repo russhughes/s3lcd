@@ -22,6 +22,7 @@ class Board:
     octal: bool = False
     mahjong: bool = False
     frozen: bool = False      # dedicated Guition firmware includes tft_config and gt911
+    touch: bool = False       # copy the board-specific tft_touch.py
 
     @property
     def image(self):
@@ -33,7 +34,7 @@ class Board:
 
 BOARDS = {
     "bpi-centi-s3": Board("bpi-centi-s3", "320x170", 8),
-    "esp32-s3-box": Board("esp32_s3_box", "320x240", 16, octal=True),
+    "esp32-s3-box": Board("esp32_s3_box", "320x240", 16, octal=True, touch=True),
     "esp32-s3-box-lite": Board("esp32_s3_box", "320x240", 16, octal=True),
     "esp32-s3-lcd-1.28": Board("gc9a01", "240x240", 16),
     "esp32-4848s040c_i": Board("esp32-4848s040c_i", "480x480", 16, octal=True,
@@ -44,13 +45,13 @@ BOARDS = {
     "t-display-s3-amoled": Board("t-display-s3-amoled", "536x240", 16, octal=True,
                                 mahjong=True),
     "t-display-s3-pro": Board("t-display-s3-pro", "480x222", 16, octal=True,
-                              mahjong=True),
+                              mahjong=True, touch=True),
     "t-dongle-s3": Board("t-dongle-s3", "160x80", 16),
     "t-embed": Board("t-embed", "320x170", 16, octal=True),
     "t-hmi": Board("t-hmi", "320x240", 16, octal=True),
     "t-qt-pro": Board("t-qt-pro", "128x128", 4),
     "t-qt-pro-n8": Board("t-qt-pro", "128x128", 8),
-    "t-touch-bar": Board("t-touch-bar", "320x40", 16, octal=True),
+    "t-touch-bar": Board("t-touch-bar", "320x40", 16, octal=True, touch=True),
     "t-track": Board("t-track", "294x126", 16, octal=True),
     "wt32-sc01-plus": Board("wt32-sc01-plus", "480x320", 16),
 }
@@ -106,7 +107,7 @@ def upload_plan(board, names):
         add(f"{config}/tft_config.py")
         if board.config == "m5stack-cores3":
             add(f"{config}/m5cores3.py")
-        if board.config in ("t-display-s3-pro", "t-touch-bar"):
+        if board.touch:
             add(f"{config}/tft_touch.py")
         if board.config == "t-track" or any(n in names for n in ("tinylander", "pinball", "roids")):
             add(f"{config}/tft_buttons.py")
