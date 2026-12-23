@@ -4,6 +4,8 @@
 
 #include "esp_lcd_panel_io.h"
 #include "mpfile.h"
+#include "s3lcd_rgb_bus.h"
+#include "s3lcd_dma.h"
 
 //
 // Default Values for T-Display-S3 170x320 ST7796
@@ -69,6 +71,9 @@ typedef struct _Polygon {
 typedef union _bus_handle_t {
     esp_lcd_i80_bus_handle_t i80;
     esp_lcd_spi_bus_handle_t spi;
+#if S3LCD_HAS_RGB
+    s3lcd_rgb_buffers_t rgb;
+#endif
 } bus_handle_t;
 
 
@@ -94,8 +99,15 @@ typedef struct _s3lcd_obj_t {
     mp_file_t *fp;                          // file object
     size_t frame_buffer_size;               // frame buffer size in bytes
     uint16_t *frame_buffer;                 // frame buffer
+#if S3LCD_HAS_RGB
+    uint8_t *dirty_tiles;
+#endif
     uint16_t dma_rows;                      // dma transfer buffer height in rows
     uint16_t *dma_buffer;                   // dma transfer buffer
+    uint16_t *dma_buffer_alt;               // optional second SPI staging buffer
+    bool software_rotation;                 // rotate SPI pixels in DMA staging
+    int8_t dual_cs[2];                     // opposing SPI panels, -1 for a single panel
+    s3lcd_dma_t dma;                        // SPI / I80 completion and ownership
     size_t dma_buffer_size;                 // dma transfer buffer size in bytes
     uint16_t *work_buffer;                  // work frame buffer
     void *work;                             // work buffer for jpg & png decoding

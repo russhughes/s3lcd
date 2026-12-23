@@ -52,7 +52,7 @@ static void s3lcd_spi_bus_print(const mp_print_t *print, mp_obj_t self_in, mp_pr
 ///   - dc: GPIO used to select the D/C line, set this to -1 if the D/C line not controlled by manually pulling high/low GPIO
 ///   - cs: GPIO used for CS line
 ///   - spi_mode: Traditional SPI mode (0~3)
-///   - pclk_hz: Frequency of pixel clock
+///   - pclk: Requested SPI clock in Hz (default 40 MHz)
 ///   - lcd_cmd_bits: Bit-width of LCD command
 ///   - lcd_param_bits: Bit-width of LCD parameter
 ///   - dc_idle_level: data/command pin level when idle
@@ -81,6 +81,7 @@ static mp_obj_t s3lcd_spi_bus_make_new(const mp_obj_type_t *type, size_t n_args,
         ARG_dc_low_on_data,     // If this flag is enabled, DC line = 0 means transfer data, DC line = 1 means transfer command; vice versa
         ARG_octal_mode,         // transmit with octal mode (8 data lines), this mode is used to simulate Intel 8080 timing
         ARG_lsb_first,          // transmit LSB bit first
+        ARG_quad_pins,
         ARG_swap_color_bytes,   // Swap data byte order
 
     };
@@ -92,7 +93,7 @@ static mp_obj_t s3lcd_spi_bus_make_new(const mp_obj_type_t *type, size_t n_args,
         { MP_QSTR_dc,               MP_ARG_INT  | MP_ARG_REQUIRED                      },
         { MP_QSTR_cs,               MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = -1       } },
         { MP_QSTR_spi_mode,         MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = -1       } },
-        { MP_QSTR_pclk,             MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = 20000000 } },
+        { MP_QSTR_pclk,             MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = 40000000 } },
         { MP_QSTR_lcd_cmd_bits,     MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = 8        } },
         { MP_QSTR_lcd_param_bits,   MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = 8        } },
 #if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 0, 0)
@@ -101,6 +102,7 @@ static mp_obj_t s3lcd_spi_bus_make_new(const mp_obj_type_t *type, size_t n_args,
         { MP_QSTR_dc_low_on_data,   MP_ARG_INT  | MP_ARG_KW_ONLY, {.u_int = 0        } },
         { MP_QSTR_octal_mode,       MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = false   } },
         { MP_QSTR_lsb_first,        MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = false   } },
+        { MP_QSTR_quad_pins, MP_ARG_OBJ | MP_ARG_KW_ONLY, {.u_obj = mp_const_none} },
         { MP_QSTR_swap_color_bytes, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = false   } },
     };
 
@@ -110,7 +112,7 @@ static mp_obj_t s3lcd_spi_bus_make_new(const mp_obj_type_t *type, size_t n_args,
     // create new spi_bus object
     s3lcd_spi_bus_obj_t *self = m_new_obj(s3lcd_spi_bus_obj_t);
     self->base.type = &s3lcd_spi_bus_type;
-    self->name = "s3lcd_i80";
+    self->name = "s3lcd_spi";
     self->spi_host = args[ARG_spi_host].u_int;
     self->sclk_io_num = args[ARG_sclk_io_num].u_int;
     self->mosi_io_num = args[ARG_mosi_io_num].u_int;
@@ -127,6 +129,33 @@ static mp_obj_t s3lcd_spi_bus_make_new(const mp_obj_type_t *type, size_t n_args,
     self->flags.octal_mode = args[ARG_octal_mode].u_int;
     self->flags.lsb_first = args[ARG_lsb_first].u_bool;
     self->flags.swap_color_bytes = args[ARG_swap_color_bytes].u_bool;
+    self->miso_io_num = self->quadwp_io_num = self->quadhd_io_num = -1;
+    // RM67162 1-1-4 protocol. MOSI carries D0, quad_pins supplies D1..D3.
+    if (args[ARG_quad_pins].u_obj != mp_const_none) {
+        mp_obj_t *extra;
+        mp_obj_get_array_fixed_n(args[ARG_quad_pins].u_obj, 3, &extra);
+        int pins[] = {self->sclk_io_num, self->cs_gpio_num, self->mosi_io_num,
+                      mp_obj_get_int(extra[0]), mp_obj_get_int(extra[1]), mp_obj_get_int(extra[2])};
+        for (size_t i = 0; i < MP_ARRAY_SIZE(pins); ++i) {
+            if (!GPIO_IS_VALID_OUTPUT_GPIO(pins[i])) {
+                mp_raise_ValueError(MP_ERROR_TEXT("invalid QSPI pin"));
+            }
+            for (size_t j = 0; j < i; ++j) {
+                if (pins[i] == pins[j]) {
+                    mp_raise_ValueError(MP_ERROR_TEXT("duplicate QSPI pin"));
+                }
+            }
+        }
+        if (self->dc_gpio_num != -1 || self->flags.octal_mode || self->flags.lsb_first ||
+            self->lcd_param_bits != 8) {
+            mp_raise_ValueError(MP_ERROR_TEXT("QSPI requires dc=-1 and MSB-first 8-bit parameters"));
+        }
+        self->name = "RM67162 QSPI";
+        self->lcd_cmd_bits = 32;
+        self->miso_io_num = pins[3];
+        self->quadwp_io_num = pins[4];
+        self->quadhd_io_num = pins[5];
+    }
     return MP_OBJ_FROM_PTR(self);
 }
 

@@ -47,6 +47,7 @@
 #include "py/objstr.h"
 #include "py/objmodule.h"
 #include "py/runtime.h"
+#include "py/mperrno.h"
 #include "py/builtin.h"
 #include "py/mphal.h"
 
@@ -59,8 +60,15 @@
 
 #include "mpfile.h"
 #include "s3lcd.h"
+#if S3LCD_HAS_RGB
+#include "s3lcd_dirty.h"
+#define MARK_DIRTY(self, x, y, w, h) dirty_mark((self)->dirty_tiles, (self)->width, (self)->height, x, y, w, h)
+#else
+#define MARK_DIRTY(self, x, y, w, h) ((void)0)
+#endif
 #include "s3lcd_i80_bus.h"
 #include "s3lcd_spi_bus.h"
+#include "esp_lcd_panel_io_interface.h"
 
 #include "jpg/tjpgd565.h"
 
@@ -165,12 +173,6 @@ s3lcd_rotation_t *ROTATIONS[] = {
     NULL
 };
 
-//
-// flag to indicate an esp_lcd_panel_draw_bitmap operation is in progress
-//
-
-static volatile bool lcd_panel_active = false;
-
 static void s3lcd_print(const mp_print_t *print, mp_obj_t self_in, mp_print_kind_t kind) {
     (void)kind;
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
@@ -232,6 +234,7 @@ static uint16_t alpha_blend_565(uint16_t fg, uint16_t bg, uint8_t alpha) {
 
 static void _setpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color, uint8_t alpha) {
     if ((x < self->width) && (y < self->height)) {
+        MARK_DIRTY(self, x, y, 1, 1);
         uint16_t *b = self->frame_buffer + y * self->width + x;
         if (alpha < 255) {
             color = alpha_blend_565(color, *b, alpha);
@@ -245,6 +248,7 @@ static void _setpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color,
 // }
 
 static void _fill(s3lcd_obj_t *self, uint16_t color) {
+    MARK_DIRTY(self, 0, 0, self->width, self->height);
     uint16_t *b = self->frame_buffer;
     for (size_t i = 0; i < self->width * self->height; ++i) {
         *b++ = color;
@@ -264,6 +268,7 @@ static void _fill_rect(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t w, ui
         h = self->height - y;
     }
 
+    MARK_DIRTY(self, x, y, w, h);
     uint16_t *b = self->frame_buffer + y * self->width + x;
     if (alpha == 255) {
         while (h--) {
@@ -351,8 +356,22 @@ static void fast_vline(s3lcd_obj_t *self, int16_t x, int16_t y, int16_t h, uint1
 /// Reset the display.
 ///
 
+static void require_dma_idle(s3lcd_obj_t *self) {
+    if (self->dma.state != S3LCD_DMA_IDLE) {
+        mp_raise_OSError(self->dma.state == S3LCD_DMA_FAULT ? MP_ETIMEDOUT : MP_EBUSY);
+    }
+}
+
+static void require_command_io(s3lcd_obj_t *self) {
+    require_dma_idle(self);
+    if (!self->io_handle) {
+        mp_raise_msg(&mp_type_NotImplementedError, MP_ERROR_TEXT("LCD command bus unavailable"));
+    }
+}
+
 static mp_obj_t s3lcd_reset(mp_obj_t self_in) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_command_io(self);
     esp_lcd_panel_reset(self->panel_handle);
     return mp_const_none;
 }
@@ -367,6 +386,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(s3lcd_reset_obj, s3lcd_reset);
 
 static mp_obj_t s3lcd_inversion_mode(mp_obj_t self_in, mp_obj_t value) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_dma_idle(self);
     self->inversion_mode = mp_obj_is_true(value);
     esp_lcd_panel_invert_color(self->panel_handle, self->inversion_mode);
     return mp_const_none;
@@ -382,6 +402,7 @@ static MP_DEFINE_CONST_FUN_OBJ_2(s3lcd_inversion_mode_obj, s3lcd_inversion_mode)
 
 static mp_obj_t s3lcd_idle_mode(mp_obj_t self_in, mp_obj_t value) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_command_io(self);
     if(mp_obj_is_true(value))
         esp_lcd_panel_io_tx_param(self->io_handle, ST77XX_IDLEON, NULL, 0);
     else
@@ -429,6 +450,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_rect_obj, 6, 7, s3lcd_fill
 static mp_obj_t s3lcd_clear(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
     OPTIONAL_ARG(1, mp_int_t, mp_obj_get_int, color, BLACK)
+    MARK_DIRTY(self, 0, 0, self->width, self->height);
     memset(self->frame_buffer, color & 0xff , self->frame_buffer_size);
     return mp_const_none;
 }
@@ -590,6 +612,7 @@ static mp_obj_t s3lcd_blit_buffer(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, alpha, 255)
 
     uint16_t *src = buf_info.buf;
+    MARK_DIRTY(self, x, y, w, h);
     uint16_t stride = self->width - w;
     uint16_t *dst = (uint16_t *) self->frame_buffer + (y * self->width + x);
 
@@ -939,6 +962,7 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
                         break;
                 }
 
+                MARK_DIRTY(self, x, y, width, height);
                 for (int yy = 0; yy < height; yy++) {
                     uint16_t *b = &(self->frame_buffer)[x + ((y + yy) * self->width)];
                     for (int xx = 0; xx < width; xx++) {
@@ -1005,6 +1029,7 @@ static mp_obj_t s3lcd_bitmap_from_tuple(size_t n_args, const mp_obj_t *args) {
         mp_raise_ValueError(MP_ERROR_TEXT("bitmap size too small for width and height"));
     }
     uint16_t *s = (uint16_t *)bufinfo.buf;
+    MARK_DIRTY(self, x, y, width, height);
     uint16_t *d = self->frame_buffer + (y * self->width) + x;
     if (alpha == 255) {
         COPY_TO_BUFFER(self, s, d, width, height)
@@ -1064,6 +1089,7 @@ static mp_obj_t s3lcd_bitmap_from_module(size_t n_args, const mp_obj_t *args) {
         }
     }
 
+    MARK_DIRTY(self, x, y, width, height);
     for (int yy = 0; yy < height; yy++) {
         uint16_t *b = self->frame_buffer + (yy + y) * self->width + x;
         for (int xx = 0; xx < width; xx++) {
@@ -1161,6 +1187,7 @@ static mp_obj_t s3lcd_text(size_t n_args, const mp_obj_t *args) {
         chr = *source++;
         if (chr >= first && chr <= last) {
             uint16_t buf_idx = 0;
+            MARK_DIRTY(self, x0, y0, width, height);
             uint16_t chr_idx = (chr - first) * (height * wide);
             for (uint8_t line = 0; line < height; line++) {
                 uint16_t *b = self->frame_buffer + x0 + (y0 + line) * self->width;
@@ -1201,9 +1228,17 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_text_obj, 5, 8, s3lcd_text);
 static void set_rotation(s3lcd_obj_t *self) {
 
     s3lcd_rotation_t *rotation = &self->rotations[self->rotation % self->rotations_len];
-    esp_lcd_panel_swap_xy(self->panel_handle, rotation->swap_xy);
-    esp_lcd_panel_mirror(self->panel_handle, rotation->mirror_x, rotation->mirror_y);
-    esp_lcd_panel_set_gap(self->panel_handle, rotation->x_gap, rotation->y_gap);
+    bool rotate_pixels = self->software_rotation;
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
+        rotate_pixels = self->bus_handle.rgb.vsync != NULL;
+    }
+#endif
+    if (!rotate_pixels) {
+        esp_lcd_panel_swap_xy(self->panel_handle, rotation->swap_xy);
+        esp_lcd_panel_mirror(self->panel_handle, rotation->mirror_x, rotation->mirror_y);
+        esp_lcd_panel_set_gap(self->panel_handle, rotation->x_gap, rotation->y_gap);
+    }
 
     self->width = rotation->width;
     self->height = rotation->height;
@@ -1218,8 +1253,15 @@ static void set_rotation(s3lcd_obj_t *self) {
 
 static mp_obj_t s3lcd_rotation(mp_obj_t self_in, mp_obj_t value) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_dma_idle(self);
     mp_int_t rotation = mp_obj_get_int(value) % 4;
 
+#if S3LCD_HAS_RGB
+    if (rotation && mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type) &&
+        ((s3lcd_rgb_bus_obj_t *)MP_OBJ_TO_PTR(self->bus))->zero_copy) {
+        mp_raise_ValueError(MP_ERROR_TEXT("zero_copy requires rotation 0"));
+    }
+#endif
     self->rotation = rotation;
     set_rotation(self);
     return mp_const_none;
@@ -1259,6 +1301,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(s3lcd_height_obj, s3lcd_height);
 
 static mp_obj_t s3lcd_vscrdef(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    require_command_io(self);
     mp_int_t tfa = mp_obj_get_int(args[1]);
     mp_int_t vsa = mp_obj_get_int(args[2]);
     mp_int_t bfa = mp_obj_get_int(args[3]);
@@ -1278,6 +1321,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_vscrdef_obj, 4, 4, s3lcd_vscrde
 
 static mp_obj_t s3lcd_vscsad(mp_obj_t self_in, mp_obj_t vssa_in) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_command_io(self);
     mp_int_t vssa = mp_obj_get_int(vssa_in);
 
     uint8_t buf[2] = {(vssa) >> 8, (vssa) & 0xFF};
@@ -1287,7 +1331,13 @@ static mp_obj_t s3lcd_vscsad(mp_obj_t self_in, mp_obj_t vssa_in) {
 static MP_DEFINE_CONST_FUN_OBJ_2(s3lcd_vscsad_obj, s3lcd_vscsad);
 
 static bool lcd_panel_done(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_io_event_data_t *edata, void *user_ctx) {
-    lcd_panel_active = false;
+    BaseType_t wake = pdFALSE;
+    xSemaphoreGiveFromISR((SemaphoreHandle_t)user_ctx, &wake);
+    // ESP-IDF 5.5 SPI ignores the callback return value. Request the yield
+    // here for both buses, so I80 need not request it a second time.
+    if (wake == pdTRUE) {
+        portYIELD_FROM_ISR();
+    }
     return false;
 }
 
@@ -1340,6 +1390,7 @@ static mp_obj_t s3lcd_scroll(size_t n_args, const mp_obj_t *args) {
         dy = -1;
     }
 
+    MARK_DIRTY(self, 0, 0, self->width, self->height);
     for (; y != yend; y += dy) {
         for (int x = sx; x != xend; x += dx) {
             int src_x = x - xstep;
@@ -1358,6 +1409,27 @@ static mp_obj_t s3lcd_scroll(size_t n_args, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_scroll_obj, 3, 4, s3lcd_scroll);
 
 //
+// Keep the panel driver's DCS commands intact and frame them for the
+// RM67162 at the IO boundary. Only pixel payloads use four data lines.
+typedef struct {
+    esp_lcd_panel_io_t base;
+    esp_lcd_panel_io_handle_t spi;
+} s3lcd_quad_io_t;
+
+static esp_err_t quad_param(esp_lcd_panel_io_t *io, int cmd, const void *data, size_t len) {
+    int header = cmd < 0 ? cmd : 0x02000000 | (cmd << 8);
+    return esp_lcd_panel_io_tx_param(((s3lcd_quad_io_t *)io)->spi, header, data, len);
+}
+
+static esp_err_t quad_color(esp_lcd_panel_io_t *io, int cmd, const void *data, size_t len) {
+    int header = cmd < 0 ? cmd : 0x32000000 | (cmd << 8);
+    return esp_lcd_panel_io_tx_color(((s3lcd_quad_io_t *)io)->spi, header, data, len);
+}
+
+static esp_err_t quad_del(esp_lcd_panel_io_t *io) {
+    return esp_lcd_panel_io_del(((s3lcd_quad_io_t *)io)->spi);
+}
+
 // run custom_init
 //
 
@@ -1391,6 +1463,16 @@ static void custom_init(s3lcd_obj_t *self) {
 }
 
 
+// A faulted display may still own the peripheral. Reject a second claim
+// without resetting the board or disturbing its pending transfer.
+static void check_bus_claim(s3lcd_obj_t *self, esp_err_t err) {
+    if (err != ESP_OK) {
+        vSemaphoreDelete(self->dma.done);
+        self->dma.done = NULL;
+        mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("LCD bus: %s"), esp_err_to_name(err));
+    }
+}
+
 ///
 /// .init()
 /// Initialize the display, This method must be called before any other methods.
@@ -1398,10 +1480,68 @@ static void custom_init(s3lcd_obj_t *self) {
 
 static mp_obj_t s3lcd_init(mp_obj_t self_in) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    require_dma_idle(self);
 
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
+        if (self->panel_handle) {
+            mp_raise_ValueError(MP_ERROR_TEXT("RGB panel already initialized"));
+        }
+        s3lcd_rgb_bus_obj_t *bus = MP_OBJ_TO_PTR(self->bus);
+        esp_lcd_rgb_panel_config_t config = bus->config;
+        config.timings.h_res = self->rotations[0].width;
+        config.timings.v_res = self->rotations[0].height;
+        if (bus->dirty_tracking) {
+            self->dirty_tiles = m_malloc0(dirty_bytes(self->width, self->height));
+        }
+        if (!bus->zero_copy) {
+            self->frame_buffer = m_malloc0(self->frame_buffer_size);
+        }
+        // PNG decoding uses this scratch space even without DMA staging.
+        self->dma_buffer = m_malloc(self->dma_buffer_size);
+        esp_lcd_panel_handle_t panel = NULL;
+        esp_err_t err = esp_lcd_new_rgb_panel(&config, &panel);
+        if (err == ESP_OK && config.flags.double_fb) {
+            err = s3lcd_rgb_buffers_init(&self->bus_handle.rgb, panel, &config.timings);
+        }
+        if (err == ESP_OK) {
+            err = esp_lcd_panel_reset(panel);
+        }
+        if (err == ESP_OK) {
+            err = esp_lcd_panel_init(panel);
+        }
+        if (err != ESP_OK) {
+            if (panel) {
+                esp_lcd_panel_del(panel);
+            }
+            s3lcd_rgb_buffers_deinit(&self->bus_handle.rgb);
+            self->dirty_tiles = NULL;
+            self->frame_buffer = NULL;
+            self->dma_buffer = NULL;
+            mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("RGB panel: %s"), esp_err_to_name(err));
+        }
+        if (bus->zero_copy) {
+            self->frame_buffer = self->bus_handle.rgb.fb[self->bus_handle.rgb.back];
+        }
+        self->panel_handle = panel;
+        esp_lcd_panel_invert_color(panel, self->inversion_mode);
+        set_rotation(self);
+        return mp_const_none;
+    }
+#endif
+
+    if (self->dma.done || !self->dma_buffer) {
+        mp_raise_ValueError(MP_ERROR_TEXT("LCD already initialized or deinitialized"));
+    }
+    // The ISR must not reference a GC object after a failed transfer.
+    self->dma.done = xSemaphoreCreateBinary();
+    if (!self->dma.done) {
+        mp_raise_OSError(MP_ENOMEM);
+    }
     if (mp_obj_is_type(self->bus, &s3lcd_i80_bus_type)) {
         ESP_LOGI(TAG, "Initialize Intel 8080 bus");
         s3lcd_i80_bus_obj_t *config = MP_OBJ_TO_PTR(self->bus);
+        self->dma.timeout = s3lcd_dma_timeout(self->dma_buffer_size, config->pclk_hz, config->bus_width);
         self->swap_color_bytes = false;
         self->bus_handle.i80 = NULL;
         esp_lcd_i80_bus_config_t bus_config = {
@@ -1422,14 +1562,14 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
             .max_transfer_bytes = self->dma_buffer_size,
         };
 
-        ESP_ERROR_CHECK(esp_lcd_new_i80_bus(&bus_config, &self->bus_handle.i80));
+        check_bus_claim(self, esp_lcd_new_i80_bus(&bus_config, &self->bus_handle.i80));
         esp_lcd_panel_io_handle_t io_handle = NULL;
         esp_lcd_panel_io_i80_config_t io_config = {
             .cs_gpio_num = config->cs_gpio_num,
             .pclk_hz = config->pclk_hz,
             .trans_queue_depth = 10,
             .on_color_trans_done = lcd_panel_done,
-            .user_ctx = self,
+            .user_ctx = self->dma.done,
             .dc_levels = {
                 .dc_idle_level = config->dc_levels.dc_idle_level,
                 .dc_cmd_level = config->dc_levels.dc_cmd_level,
@@ -1450,17 +1590,19 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_i80(self->bus_handle.i80, &io_config, &io_handle));
         self->io_handle = io_handle;
     } else if (mp_obj_is_type(self->bus, &s3lcd_spi_bus_type)) {
-         s3lcd_spi_bus_obj_t *config = MP_OBJ_TO_PTR(self->bus);
+        s3lcd_spi_bus_obj_t *config = MP_OBJ_TO_PTR(self->bus);
+        bool quad = config->quadwp_io_num >= 0;
+        self->dma.timeout = s3lcd_dma_timeout(self->dma_buffer_size, config->pclk_hz, quad ? 4 : 1);
         self->swap_color_bytes = config->flags.swap_color_bytes;
         spi_bus_config_t buscfg = {
             .sclk_io_num = config->sclk_io_num,
             .mosi_io_num = config->mosi_io_num,
-            .miso_io_num = -1,
-            .quadwp_io_num = -1,
-            .quadhd_io_num = -1,
+            .miso_io_num = config->miso_io_num,
+            .quadwp_io_num = config->quadwp_io_num,
+            .quadhd_io_num = config->quadhd_io_num,
             .max_transfer_sz = self->dma_buffer_size
         };
-        ESP_ERROR_CHECK(spi_bus_initialize(config->spi_host, &buscfg, SPI_DMA_CH_AUTO));
+        check_bus_claim(self, spi_bus_initialize(config->spi_host, &buscfg, SPI_DMA_CH_AUTO));
         esp_lcd_panel_io_handle_t io_handle = NULL;
         esp_lcd_panel_io_spi_config_t io_config = {
             .dc_gpio_num = config->dc_gpio_num,
@@ -1471,16 +1613,25 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
             .lcd_cmd_bits = config->lcd_cmd_bits,
             .lcd_param_bits = config->lcd_param_bits,
             .on_color_trans_done = lcd_panel_done,
-            .user_ctx = self,
+            .user_ctx = self->dma.done,
 #if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 0, 0)
             .flags.dc_as_cmd_phase = config->flags.dc_as_cmd_phase,
 #endif
             .flags.dc_low_on_data = config->flags.dc_low_on_data,
-            .flags.octal_mode =config->flags.octal_mode,
+            .flags.quad_mode = quad,
+            .flags.octal_mode = config->flags.octal_mode,
             .flags.lsb_first = config->flags.lsb_first
         };
 
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)config->spi_host, &io_config, &io_handle));
+        if (quad) {
+            s3lcd_quad_io_t *adapter = m_new_obj(s3lcd_quad_io_t);
+            *adapter = (s3lcd_quad_io_t) {
+                .base = {.tx_param = quad_param, .tx_color = quad_color, .del = quad_del},
+                .spi = io_handle,
+            };
+            io_handle = &adapter->base;
+        }
         self->io_handle = io_handle;
     }
 
@@ -1494,6 +1645,15 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
     ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(self->io_handle, &panel_config, &panel_handle));
     self->panel_handle = panel_handle;
 
+    // The panels share reset, commands and the SPI data line. Broadcast
+    // controller commands to both, selecting individual panels only in show().
+    if (self->dual_cs[0] >= 0) {
+        for (int i = 0; i < 2; ++i) {
+            gpio_reset_pin(self->dual_cs[i]);
+            gpio_set_level(self->dual_cs[i], 0);
+            gpio_set_direction(self->dual_cs[i], GPIO_MODE_OUTPUT);
+        }
+    }
     esp_lcd_panel_reset(panel_handle);
     if (self->custom_init == MP_OBJ_NULL) {
         esp_lcd_panel_init(panel_handle);
@@ -1509,7 +1669,11 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
     self->frame_buffer = m_malloc(self->frame_buffer_size);
     memset(self->frame_buffer, 0, self->frame_buffer_size);
 
-    // esp_lcd_panel_io_tx_param(self->io_handle, 0x13, NULL, 0);
+    // Allocate after the bus and panel so an optional buffer cannot crowd them out.
+    if (mp_obj_is_type(self->bus, &s3lcd_spi_bus_type) &&
+        self->dma_rows < MAX(self->width, self->height)) {
+        self->dma_buffer_alt = heap_caps_malloc(self->dma_buffer_size, MALLOC_CAP_DMA);
+    }
 
     return mp_const_none;
 }
@@ -1910,6 +2074,7 @@ static mp_obj_t s3lcd_jpg(size_t n_args, const mp_obj_t *args) {
             devid.fbuf = (uint8_t *)self->frame_buffer;
             devid.wfbuf = self->width;
             devid.self = self;
+            MARK_DIRTY(self, x, y, jdec.width, jdec.height);
             res = jd_decomp(&jdec, jpg_out, 0);     // Start to decompress with 1/1 scaling
             if (res != JDR_OK) {
                 mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg decompress failed: %d."), res);
@@ -2109,6 +2274,7 @@ void pngle_on_draw(pngle_t *pngle, uint32_t x, uint32_t y, uint32_t w, uint32_t 
 
 static mp_obj_t s3lcd_png(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    require_dma_idle(self);
 
     mp_int_t x = mp_obj_get_int(args[2]);
     mp_int_t y = mp_obj_get_int(args[3]);
@@ -2594,16 +2760,6 @@ static mp_obj_t s3lcd_fill_polygon(size_t n_args, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_polygon_obj, 4, 9, s3lcd_fill_polygon);
 
-
-//
-// copy rows from the framebuffer to the dma buffer and send it to the display beginning at row.
-//
-//  self: s3lcd object
-//  src: pointer to the framebuffer
-//  row: row to start at
-//  rows: number of rows to send
-//  len: pixel data length to send
-
 unsigned char reverse(unsigned char b) {
    b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
    b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
@@ -2611,20 +2767,68 @@ unsigned char reverse(unsigned char b) {
    return b;
 }
 
-void s3lcd_dma_display(s3lcd_obj_t *self, uint16_t *src, uint16_t row, uint16_t rows, size_t len) {
-    uint16_t *dma_buffer = self->dma_buffer;
-    if (self->swap_color_bytes) {
-        for (size_t i = 0; i < len; i++) {
-            *dma_buffer++ = _swap_bytes(src[i]);
+static void dma_wait(s3lcd_obj_t *self) {
+    if (!s3lcd_dma_wait(&self->dma)) {
+        mp_raise_OSError(MP_ETIMEDOUT);
+    }
+}
+
+static void dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigned turn,
+    int y0, int count) {
+    const uint16_t *src = self->frame_buffer + (size_t)y0 * width;
+    uint16_t *dst = self->dma_buffer;
+    for (int y = 0; y < count; y += self->dma_rows) {
+        int rows = MIN(self->dma_rows, count - y);
+        size_t pixels = (size_t)rows * width;
+        // With two buffers the previous transfer runs during this copy.
+        if (turn) {
+            s3lcd_dma_rotate(dst, self->frame_buffer, width, height, y0 + y, rows, turn, self->swap_color_bytes);
+        } else if (self->swap_color_bytes) {
+            for (size_t i = 0; i < pixels; ++i) {
+                dst[i] = _swap_bytes(src[i]);
+            }
+        } else {
+            memcpy(dst, src, pixels * sizeof(*dst));
         }
-    } else{
-        memcpy(self->dma_buffer, src, len * 2);
+        src += pixels;
+
+        dma_wait(self);
+        self->dma.state = S3LCD_DMA_BUSY;
+        esp_err_t err = esp_lcd_panel_draw_bitmap(self->panel_handle, 0, y, width, y + rows, dst);
+        if (err != ESP_OK) {
+            // A failed submission is not proof that no DMA was queued.
+            self->dma.state = S3LCD_DMA_FAULT;
+            mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("LCD show: %s"), esp_err_to_name(err));
+        }
+        if (self->dma_buffer_alt) {
+            dst = dst == self->dma_buffer ? self->dma_buffer_alt : self->dma_buffer;
+        } else {
+            // I80 or insufficient DMA memory: finish before reusing the buffer.
+            dma_wait(self);
+        }
+    }
+    dma_wait(self);
+}
+
+static void dma_show(s3lcd_obj_t *self) {
+    unsigned turn = self->software_rotation ? self->rotation % 4 : 0;
+    int width = (turn & 1) ? self->height : self->width;
+    int height = (turn & 1) ? self->width : self->height;
+    if (self->dual_cs[0] < 0) {
+        dma_show_rows(self, width, height, turn, 0, height);
+        return;
     }
 
-    lcd_panel_active = true;
-    esp_lcd_panel_draw_bitmap(self->panel_handle, 0, row, self->width, row + rows, self->dma_buffer);
-    while (lcd_panel_active) {
-    }
+    // The first panel is mounted upside down. Rotating the whole frame
+    // another 180 degrees puts its half at the same offset as panel two.
+    // Each call waits for the final DMA completion before CS can change.
+    int half = height / 2;
+    gpio_set_level(self->dual_cs[1], 1);
+    dma_show_rows(self, width, height, turn ^ 2, half, half);
+    gpio_set_level(self->dual_cs[0], 1);
+    gpio_set_level(self->dual_cs[1], 0);
+    dma_show_rows(self, width, height, turn, half, half);
+    gpio_set_level(self->dual_cs[0], 0);
 }
 
 ///
@@ -2634,18 +2838,38 @@ void s3lcd_dma_display(s3lcd_obj_t *self, uint16_t *src, uint16_t row, uint16_t 
 
 static mp_obj_t s3lcd_show(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
-    size_t pixels = self->dma_rows * self->width;
-    uint16_t *fb = self->frame_buffer;
-    for (int y = 0; y < self->height - self->dma_rows + 1; y += self->dma_rows) {
-        s3lcd_dma_display(self, fb, y, self->dma_rows, pixels);
-        fb += pixels;
+    require_dma_idle(self);
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
+        if (!self->panel_handle) {
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("RGB panel not ready"));
+        }
+        esp_err_t err;
+        if (self->bus_handle.rgb.vsync) {
+            err = s3lcd_rgb_present(&self->bus_handle.rgb, self->panel_handle,
+                self->frame_buffer, self->width, self->height, self->rotation % 4);
+            s3lcd_rgb_bus_obj_t *bus = MP_OBJ_TO_PTR(self->bus);
+            if (bus->zero_copy) {
+                uint16_t *presented = self->frame_buffer;
+                self->frame_buffer = self->bus_handle.rgb.fb[self->bus_handle.rgb.back];
+                if (err == ESP_OK && self->dirty_tiles) {
+                    dirty_sync(self->dirty_tiles, self->frame_buffer, presented, self->width, self->height);
+                }
+            }
+        } else {
+            err = esp_lcd_panel_draw_bitmap(self->panel_handle,
+                0, 0, self->width, self->height, self->frame_buffer);
+        }
+        if (err != ESP_OK) {
+            mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("RGB show: %s"), esp_err_to_name(err));
+        }
+        return mp_const_none;
     }
-
-    if (self->height % self->dma_rows != 0) {
-        size_t remaining = self->height % self->dma_rows;
-        s3lcd_dma_display(self, fb, (self->height - remaining), remaining, remaining * self->width);
+#endif
+    if (!self->panel_handle || !self->dma.done) {
+        mp_raise_OSError(MP_ENODEV);
     }
-
+    dma_show(self);
     return mp_const_none;
 }
 
@@ -2659,19 +2883,55 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_obj, 1, 1, s3lcd_show);
 static mp_obj_t s3lcd_deinit(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
 
-    esp_lcd_panel_del(self->panel_handle);
-    self->panel_handle = NULL;
-
-    esp_lcd_panel_io_del(self->io_handle);
-    self->io_handle = NULL;
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
+        if (self->panel_handle) {
+            esp_lcd_panel_del(self->panel_handle);
+            self->panel_handle = NULL;
+        }
+        s3lcd_rgb_buffers_deinit(&self->bus_handle.rgb);
+        self->dirty_tiles = NULL;
+        // Panel deletion releases direct buffers. The GC owns any other buffers.
+        self->frame_buffer = NULL;
+        self->dma_buffer = NULL;
+        return mp_const_none;
+    }
+#endif
+    if (!self->dma.done) {
+        // Constructed but never initialized, or already deinitialized.
+        free(self->dma_buffer);
+        self->dma_buffer = NULL;
+        return mp_const_none;
+    }
+    s3lcd_dma_poll_late(&self->dma);
+    require_dma_idle(self);
+    if (self->panel_handle) {
+        esp_lcd_panel_del(self->panel_handle);
+        self->panel_handle = NULL;
+    }
+    if (self->io_handle) {
+        // IDF drains completed transactions before detaching the ISR.
+        if (esp_lcd_panel_io_del(self->io_handle) != ESP_OK) {
+            mp_raise_OSError(MP_EIO);
+        }
+        self->io_handle = NULL;
+    }
+    vSemaphoreDelete(self->dma.done);
+    self->dma.done = NULL;
 
     if (mp_obj_is_type(self->bus, &s3lcd_i80_bus_type)) {
         esp_lcd_del_i80_bus(self->bus_handle.i80);
         self->bus_handle.i80 = NULL;
     } else if (mp_obj_is_type(self->bus, &s3lcd_spi_bus_type)) {
         s3lcd_spi_bus_obj_t *config = MP_OBJ_TO_PTR(self->bus);
+        if (self->dual_cs[0] >= 0) {
+            for (int i = 0; i < 2; ++i) {
+                gpio_set_level(self->dual_cs[i], 1);
+                gpio_reset_pin(self->dual_cs[i]);
+            }
+        }
         spi_bus_free(config->spi_host);
-        self->bus_handle.spi = NULL;
+        self->bus_handle.spi = 0;
     }
 
     m_free(self->work);
@@ -2681,6 +2941,8 @@ static mp_obj_t s3lcd_deinit(size_t n_args, const mp_obj_t *args) {
     self->frame_buffer = NULL;
     self->frame_buffer_size = 0;
 
+    free(self->dma_buffer_alt);
+    self->dma_buffer_alt = NULL;
     free(self->dma_buffer);
     self->dma_buffer = NULL;
     self->dma_buffer_size = 0;
@@ -2727,6 +2989,9 @@ static const mp_rom_map_elem_t s3lcd_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_polygon), MP_ROM_PTR(&s3lcd_polygon_obj)},
     {MP_ROM_QSTR(MP_QSTR_fill_polygon), MP_ROM_PTR(&s3lcd_fill_polygon_obj)},
     {MP_ROM_QSTR(MP_QSTR_show), MP_ROM_PTR(&s3lcd_show_obj)},
+#if S3LCD_HAS_RGB
+    {MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&s3lcd_deinit_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR_deinit), MP_ROM_PTR(&s3lcd_deinit_obj)},
 };
 static MP_DEFINE_CONST_DICT(s3lcd_locals_dict, s3lcd_locals_dict_table);
@@ -2799,8 +3064,12 @@ mp_obj_t s3lcd_make_new(const mp_obj_type_t *type,
         ARG_custom_init,
         ARG_color_space,
         ARG_inversion_mode,
+        ARG_idle_mode,
+        ARG_dual_cs,
+        ARG_software_rotation,
         ARG_dma_rows,
         ARG_options,
+        ARG_count,
     };
 
     static const mp_arg_t allowed_args[] = {
@@ -2814,33 +3083,108 @@ mp_obj_t s3lcd_make_new(const mp_obj_type_t *type,
         {MP_QSTR_color_space, MP_ARG_INT | MP_ARG_KW_ONLY, {.u_int = ESP_LCD_COLOR_SPACE_RGB}},
         {MP_QSTR_inversion_mode, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = true}},
         {MP_QSTR_idle_mode, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = true}},
+        {MP_QSTR_dual_cs, MP_ARG_OBJ | MP_ARG_KW_ONLY, {.u_obj = mp_const_none}},
+        {MP_QSTR_software_rotation, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = false}},
         {MP_QSTR_dma_rows, MP_ARG_INT | MP_ARG_KW_ONLY, {.u_int = 16}},
         {MP_QSTR_options, MP_ARG_INT | MP_ARG_KW_ONLY, {.u_int = 0}},
     };
 
+    _Static_assert(ARG_count == MP_ARRAY_SIZE(allowed_args), "ESPLCD argument table mismatch");
     mp_arg_val_t args[MP_ARRAY_SIZE(allowed_args)];
     mp_arg_parse_all_kw_array(n_args, n_kw, all_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
 
+    if (args[ARG_dma_rows].u_int < 1 || args[ARG_dma_rows].u_int > UINT16_MAX) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid dma_rows"));
+    }
+
+    bool software_rotation = args[ARG_software_rotation].u_bool;
+    if (software_rotation && (!mp_obj_is_type(args[ARG_bus].u_obj, &s3lcd_spi_bus_type) ||
+        args[ARG_rotations].u_obj != MP_OBJ_NULL || args[ARG_width].u_int < 1 ||
+        args[ARG_width].u_int > 4096 || args[ARG_height].u_int < 1 || args[ARG_height].u_int > 4096)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("software_rotation requires SPI and native dimensions without rotations"));
+    }
+
     // create new object
-    s3lcd_obj_t *self = m_new_obj(s3lcd_obj_t);
+    s3lcd_obj_t *self;
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(args[ARG_bus].u_obj, &s3lcd_rgb_bus_type)) {
+        self = mp_obj_malloc_with_finaliser(s3lcd_obj_t, type);
+    } else
+#endif
+    {
+        self = m_new_obj(s3lcd_obj_t);
+    }
+    memset(self, 0, sizeof(*self));
     self->base.type = &s3lcd_type;
     self->bus = args[ARG_bus].u_obj;
 
     // set s3lcd parameters
+    self->software_rotation = software_rotation;
+    self->dual_cs[0] = self->dual_cs[1] = -1;
+    if (args[ARG_dual_cs].u_obj != mp_const_none) {
+        if (!software_rotation || (args[ARG_height].u_int & 1)) {
+            mp_raise_ValueError(MP_ERROR_TEXT("dual_cs requires software_rotation and even height"));
+        }
+        s3lcd_spi_bus_obj_t *spi = MP_OBJ_TO_PTR(self->bus);
+        if (spi->cs_gpio_num != -1 || spi->quadwp_io_num >= 0 || spi->flags.octal_mode) {
+            mp_raise_ValueError(MP_ERROR_TEXT("dual_cs requires SPI without hardware CS"));
+        }
+        mp_obj_t *pins;
+        mp_obj_get_array_fixed_n(args[ARG_dual_cs].u_obj, 2, &pins);
+        for (int i = 0; i < 2; ++i) {
+            int pin = mp_obj_get_int(pins[i]);
+            if (pin < 0 || pin >= GPIO_NUM_MAX || !GPIO_IS_VALID_OUTPUT_GPIO(pin) ||
+                pin == spi->sclk_io_num || pin == spi->mosi_io_num || pin == spi->dc_gpio_num ||
+                pin == args[ARG_reset].u_int || pin == self->dual_cs[0]) {
+                mp_raise_ValueError(MP_ERROR_TEXT("invalid dual_cs pin"));
+            }
+            self->dual_cs[i] = pin;
+        }
+    }
     self->rst = args[ARG_reset].u_int;
     self->width = args[ARG_width].u_int;
     self->height = args[ARG_height].u_int;
 
     uint16_t longest_axis = ((self->width > self->height) ? self->width : self->height);
     self->dma_rows = args[ARG_dma_rows].u_int;
-    self->dma_buffer_size = self->dma_rows * longest_axis * 2;
-    self->dma_buffer = heap_caps_malloc(self->dma_buffer_size, MALLOC_CAP_DMA);
-    memset(self->dma_buffer, 0, self->dma_buffer_size);
-    if (self->dma_buffer == NULL) {
-        mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("Failed to allocate DMA buffer"));
+    self->dma_buffer_size = (size_t)self->dma_rows * (software_rotation ? self->width : longest_axis) * 2;
+#if S3LCD_HAS_RGB
+    if (mp_obj_is_type(self->bus, &s3lcd_rgb_bus_type)) {
+        int w = args[ARG_width].u_int, h = args[ARG_height].u_int;
+        if (w < 1 || w > 4096 || h < 1 || h > 4096 ||
+            args[ARG_dma_rows].u_int < 1 || args[ARG_dma_rows].u_int > 4096 ||
+            args[ARG_rotations].u_obj != MP_OBJ_NULL || args[ARG_custom_init].u_obj != MP_OBJ_NULL ||
+            args[ARG_reset].u_int != -1 || args[ARG_color_space].u_int != ESP_LCD_COLOR_SPACE_RGB) {
+            mp_raise_ValueError(MP_ERROR_TEXT("invalid RGB display configuration"));
+        }
+        s3lcd_rgb_bus_obj_t *bus = MP_OBJ_TO_PTR(self->bus);
+        if (bus->zero_copy && args[ARG_rotation].u_int % 4) {
+            mp_raise_ValueError(MP_ERROR_TEXT("zero_copy requires rotation 0"));
+        }
+    } else
+#endif
+    {
+        self->dma_buffer = heap_caps_malloc(self->dma_buffer_size, MALLOC_CAP_DMA);
+        if (self->dma_buffer == NULL) {
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("Failed to allocate DMA buffer"));
+        }
+        memset(self->dma_buffer, 0, self->dma_buffer_size);
+        if (!software_rotation) {
+            self->rotations = set_rotations(self->width, self->height);
+        }
     }
-
-    self->rotations = set_rotations(self->width, self->height);
+    if (!self->rotations) {
+        int w = self->width, h = self->height;
+        // Generate native and transposed dimensions for SPI software rotation and RGB.
+        self->rotations = m_new(s3lcd_rotation_t, 4);
+        for (int r = 0; r < 4; ++r) {
+            bool swap = r & 1;
+            self->rotations[r] = (s3lcd_rotation_t) {
+                .width = swap ? h : w, .height = swap ? w : h,
+                .swap_xy = swap, .mirror_x = r == 1 || r == 2, .mirror_y = r >= 2,
+            };
+        }
+    }
     self->rotations_len = 4;
 
     if (args[ARG_rotations].u_obj != MP_OBJ_NULL) {
@@ -2883,6 +3227,9 @@ static const mp_map_elem_t s3lcd_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_map_bitarray_to_rgb565), (mp_obj_t)&s3lcd_map_bitarray_to_rgb565_obj},
     {MP_ROM_QSTR(MP_QSTR_ESPLCD), (mp_obj_t)&s3lcd_type},
     {MP_ROM_QSTR(MP_QSTR_I80_BUS), (mp_obj_t)&s3lcd_i80_bus_type},
+#if S3LCD_HAS_RGB
+    {MP_ROM_QSTR(MP_QSTR_RGB_BUS), (mp_obj_t)&s3lcd_rgb_bus_type},
+#endif
     {MP_ROM_QSTR(MP_QSTR_SPI_BUS), (mp_obj_t)&s3lcd_spi_bus_type},
 
     {MP_ROM_QSTR(MP_QSTR_RGB), MP_ROM_INT(ESP_LCD_COLOR_SPACE_RGB)},
