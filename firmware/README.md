@@ -1,33 +1,49 @@
 # ESP32-S3 Firmware
 
-The firmware.bin files have been tested on the devices listed below.
+These images include all 40 Python modules in [`modules/`](../modules/).
+Fonts and helpers such as `vga1_8x8`, `NotoSans_32`, and `sdcard` can be
+imported directly without copying files to the device.
 
-## GENERIC_S3_4M: with or without Quad SPIRAM 4M Flash
+## Guition ESP32-4848S040C_I
 
-  - T-QT Pro
+[firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,
+the RGB display driver, `tft_config` and `gt911` for the 16 MB flash and
+8 MB octal PSRAM board. Flash at offset 0.
+[Build instructions and display test](../boards/ESP32_4848S040C_I/)
 
-## GENERIC_S3_8M: with or without Quad SPIRAM 8M Flash
+## Unexpected Maker
 
-  - M5STACK ATOM-S3
+The [FeatherS3](UM_FEATHERS3/firmware.bin), [NanoS3](UM_NANOS3/firmware.bin),
+[ProS3](UM_PROS3/firmware.bin), and [TinyS3](UM_TINYS3/firmware.bin) images
+also include their respective `feathers3`, `nanos3`, `pros3`, and `tinys3`
+modules. [TinyWATCH S3](UM_TINYWATCHS3/firmware.bin) uses the standard
+ESP32 manifest plus the project modules.
 
-## GENERIC_S3_16M: with or without Quad SPIRAM 16M Flash
+These MicroPython v1.29.0 builds use the upstream board settings. MicroPython
+detects the physical flash capacity at startup and uses the space after the
+first 2 MiB for the filesystem.
 
-  - T-Dongle-S3
-  - T-Embed
-  - WT32-SC01 Plus
-  - M5STACK CORES3
+## Generic ESP32-S3
 
-## GENERIC_S3_32M: with or without Quad SPIRAM 16M Flash
+These MicroPython v1.29.0 images include s3lcd. Match the flash capacity
+and PSRAM interface to your board. The capacity in the filename refers to
+flash, independent of how much PSRAM is installed. Flash the combined image
+at offset 0. Supply a `tft_config.py` for the display wiring.
 
-## GENERIC_S3_OCT_4M: Octal SPIRAM 4M Flash
+| Flash | Quad PSRAM or no PSRAM | Octal PSRAM |
+| --- | --- | --- |
+| 4 MiB | [firmware_4MiB.bin](ESP32_GENERIC_S3/firmware_4MiB.bin) | [firmware_SPIRAM_OCT_4MiB.bin](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_4MiB.bin) |
+| 8 MiB | [firmware_8MiB.bin](ESP32_GENERIC_S3/firmware_8MiB.bin) | [firmware_SPIRAM_OCT_8MiB.bin](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_8MiB.bin) |
+| 16 MiB | [firmware_16MiB.bin](ESP32_GENERIC_S3/firmware_16MiB.bin) | [firmware_SPIRAM_OCT_16MiB.bin](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) |
+| 32 MiB | [firmware_32MiB.bin](ESP32_GENERIC_S3/firmware_32MiB.bin) | [firmware_SPIRAM_OCT_32MiB.bin](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_32MiB.bin) |
 
-## GENERIC_S3_OCT_8M: Octal SPIRAM 8M Flash
+### Choosing an image for a display board
 
-## GENERIC_S3_16M: Octal SPIRAM 16M Flash
+Use the [board and configuration table](../README.md#supported-devices)
+to match your model and memory variant to a firmware image, `tft_config.py`
+and any additional files. Check the PSRAM interface independently of the
+display bus. For example, the T-Display-S3 LCD and AMOLED use the same
+16 MiB octal image with different display configurations.
 
-  - T-Display-S3
-  - T-HMI
-  - ESP32-S3-BOX
-  - ESP32-S3-BOX-LITE
-
-## GENERIC_S3_32M: Octal SPIRAM 16M Flash
+Run `make firmware-generic` from the repository root to rebuild all eight images.
+See the [build instructions](../README.md#generic-esp32-s3-flash-sizes).
