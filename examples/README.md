@@ -1,5 +1,90 @@
 # Example Programs
 
+## Example installer
+
+[utils/examples.py](../utils/examples.py) replaces `upload-examples.sh` and
+`test_examples`. Run the commands below from the repository root with
+Python 3.9 or later. You can also use the script's full path from another
+directory. Running it without arguments opens the interactive board and
+example prompts.
+
+### Choose a board and preview an upload
+
+```sh
+python3 utils/examples.py --list
+python3 utils/examples.py --board t-display-s3-amoled --list
+python3 utils/examples.py --board t-display-s3-amoled --run mahjong --dry-run
+```
+
+These commands work offline. The [board table](../README.md#supported-devices)
+links to the matching firmware and configuration files. Use `t-qt-pro`
+for the 4 MiB FN4R2 and `t-qt-pro-n8` for the 8 MiB N8. The LCD and
+AMOLED T-Display-S3 models have separate entries.
+
+Use `t-track` for the [LilyGO T-Track display and trackball test](../README.md#lilygo-t-track).
+
+### Upload and run
+
+Install [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.html)
+and use `mpremote connect list` to find your port. Replace the example
+port with your own, such as `COM7` on Windows. Without `--port` the utility
+requires exactly one detected USB serial port. It uses the same port for
+every step. Selecting a port does not identify the display model.
+
+```sh
+python3 utils/examples.py --board t-dongle-s3 --port /dev/ttyACM0 --run tinylander
+python3 utils/examples.py --board esp32-4848s040c_i --port /dev/ttyUSB0 --run mahjong
+python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --upload
+python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --test
+```
+
+| Action | What happens |
+| --- | --- |
+| `--run NAME` | Install one example and its dependencies, then run it in the foreground. |
+| `--upload` | Install all compatible examples and assets. |
+| `--test` | Upload once and step through the examples. Press Enter to run, `s` to skip or `q` to quit. |
+| `--dry-run` | Print the planned files and actions without invoking tools or accessing the device. |
+
+Press Ctrl-C to stop an active example. Uploads interrupt any program on
+the board and replace files with matching names. Back up local
+customizations first. Mahjong installs under `/mahjong` and leaves saved
+deals alone. Guition uses its frozen display and touch modules. CoreS3
+gets its power management helper automatically.
+
+The board list reports skipped demos. For example, the bundled NASA
+backgrounds, watch faces and full-screen logos do not include 536 × 240
+or 480 × 480 versions. Check the [button mappings](../README.md#memory-variants-and-buttons)
+for demos that require external controls.
+
+### Optional firmware flashing
+
+Install [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html)
+4 or later. Check your model, flash capacity and PSRAM against the board
+table. Back up device files before flashing. Only `--flash` writes firmware.
+
+```sh
+python3 utils/examples.py --board t-display-s3-amoled --port /dev/ttyACM0 --flash --dry-run
+python3 utils/examples.py --board t-display-s3-amoled --port /dev/ttyACM0 --flash --run mahjong
+```
+
+The utility checks the local image and requested files before asking you
+to type `FLASH`. It writes the combined image at offset 0. Add
+`--erase-all` only when you want to erase **all device data**. With no
+other action, `--flash` stops after flashing. For combined actions, wait
+for MicroPython to restart before continuing. If the port changes, cancel
+with Ctrl-C and repeat the upload or run command on the new port without
+`--flash`.
+
+### Optional asset compilation
+
+The examples include compiled fonts and sprites. After editing their
+Python sources, pass `--mpy-cross PATH` with a compiler matching your
+MicroPython version. Temporary output goes under `NOTES/` and is removed
+after the upload. The checked-in modules stay unchanged.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micropython/mpy-cross/build/mpy-cross
+```
 
 ## bitarray.py
 
@@ -52,6 +137,12 @@
     bigbuckbunny.jpg (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org
 
 
+## [Mini Mahjong](mahjong/)
+
+Match 16 pairs across six layouts on the 480 × 480 Guition or 480 × 222 T-Display-S3 Pro touchscreen
+or with the two buttons on a LilyGO T-Display-S3 (320 × 170) or T-Display-S3 AMOLED (536 × 240).
+Includes hints, undo, automatic saves and a scripted test of every layout.
+
 ### mono_fonts.py
     mono_fonts.py test for monofont2bitmap converter and bitmap method. This is the older method of
     converting monofonts to bitmaps.  See the newer method in prop_fonts/chango.py that works with
@@ -80,6 +171,12 @@
     Smoothly scroll all characters of a font up the display.
     Fonts heights must be even multiples of the screen height (i.e. 8 or 16 pixels high).
 
+
+## [TinyLander](tiny_lander/)
+
+Land a vector spacecraft on the green pad. Watch the demo, control descent
+with one button, or steer and fire the engine with two or three buttons.
+Requires at least 128 × 80 pixels.
 
 ## tiny_toasters.py
 
