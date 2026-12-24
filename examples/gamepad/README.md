@@ -7,9 +7,26 @@ on an ESP32-S3 display. The **s3pad** driver handles Bluetooth Low Energy
 Tested with a LilyGO T-Display-S3 LCD running MicroPython 1.29.0 with
 s3lcd and an Xbox Wireless Controller model 1708 running firmware 5.23.6.0.
 
-## Install and run the monitor
+## Install s3pad
 
-Keep the two repositories side by side so the installer can find the driver.
+The monitor and Xbox games use **s3pad v0.1.0**. If you already have
+that version beside s3lcd, skip the clone step.
+
+Look for the `s3pad` repository under the same account that hosts
+`s3lcd`. If you have access to both and your s3lcd origin ends in
+`/s3lcd.git`, run these commands from the s3lcd root in a POSIX shell.
+
+```sh
+origin=$(git remote get-url origin)
+git clone --branch v0.1.0 --depth 1 "${origin%/s3lcd.git}/s3pad.git" ../s3pad
+```
+
+For a fork or a different host, use the clone URL from the s3pad project
+page in place of `"${origin%/s3lcd.git}/s3pad.git"` above.
+
+Alternatively, download the source archive for tag `v0.1.0` and extract it
+beside s3lcd. Rename the extracted directory to `s3pad`. Check that
+`s3pad.py` is directly inside that directory before running the installer.
 
 ```text
 MicroPython/
@@ -21,6 +38,23 @@ MicroPython/
         ├── __init__.py
         └── xbox.py
 ```
+
+## Monitor compatibility
+
+The installer offers `gamepad_monitor` for these landscape layouts.
+
+| Pixels | Board profiles |
+| --- | --- |
+| 160 × 80 | `t-dongle-s3` |
+| 320 × 170 | `bpi-centi-s3`, `t-display-s3`, `t-embed` |
+| 480 × 320 | `wt32-sc01-plus` |
+
+If the installer reports **no controller layout for this display**, check
+the [game compatibility table](../README.md#game-compatibility). Games
+draw their own connection prompts. For example, on the T-RGB H583 you
+can pair directly in Mahjong, Roids or TinyLander.
+
+## Install and run the monitor
 
 Connect the board by USB. From the **s3lcd repository root**, run the
 following commands with Python 3 and `mpremote` installed. Replace

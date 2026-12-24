@@ -170,6 +170,12 @@ square Guition has the same 480 × 480 resolution.
 python3 utils/examples.py --board t-rgb --run mahjong
 ```
 
+For [Xbox controls](#xbox-controls), use the same layout and saved deals.
+
+```sh
+python3 utils/examples.py --board t-rgb --run mahjong --gamepad xbox
+```
+
 ## LilyGO T-Embed
 
 Use the original 320 × 170 T-Embed with the wheel on the right. From the
@@ -324,8 +330,8 @@ mpremote connect /dev/ttyACM0 exec "import sys; sys.path.insert(0,'/mahjong'); i
 
 ## Display and artwork
 
-The Guition uses rotation 0 for both display and touch. It calls `show()`
-once per visible change and uses RGB dirty tracking to preserve unchanged
+The Guition and T-RGB H583 use rotation 0 for both display and touch.
+The game calls `show()` once per visible change and uses RGB dirty tracking to preserve unchanged
 areas across buffer swaps. Tile selection redraws only the affected free
 tiles. A match redraws the stack from the bottom up.
 

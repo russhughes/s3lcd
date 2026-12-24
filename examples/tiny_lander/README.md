@@ -35,6 +35,30 @@ To run from RAM with the board configuration and `tinylander_core.py` installed,
 `mpremote run examples/tiny_lander/tinylander.py`. Press Ctrl-C to exit.
 The PNG above is a screenshot. The game draws the scenery and ship in code.
 
+## LilyGO T-RGB H583
+
+For one-button descent on the [H583](../../README.md#lilygo-t-rgb-h583),
+run this from the s3lcd root.
+
+```sh
+python3 utils/examples.py --board t-rgb --run tinylander
+```
+
+Press and release BOOT to start or retry. The ship starts above the pad.
+Hold BOOT to thrust and release it to fall. For steering as well as
+thrust, install the [Xbox launcher](#xbox-controls) instead.
+
+```sh
+python3 utils/examples.py --board t-rgb --run tinylander --gamepad xbox
+```
+
+The 332 × 332 flight area fits inside the 480 × 480 panel. The thrust
+bar sits above it and the angle gauge below it. Player flights allow
+30% higher touchdown speeds than the demo and up to three steps
+(16.875°) from upright. Xbox flights start with 25% less horizontal
+drift than the demo. At rotation 0, the game redraws each frame directly
+into the idle RGB buffer with `zero_copy=True`.
+
 ## Waveshare ESP32-S3-LCD-1.28
 
 From the s3lcd root, run
@@ -123,7 +147,7 @@ Each frame includes the terrain, stars, instruments and lander. One
 Keep both speeds green as you descend. Upward motion turns **Y** red
 because the ship must be level or descending at touchdown. Both feet must be over the pad
 and the ship must be within two rotation steps (11.25 degrees) of upright
-unless using the round Waveshare settings above.
+except on the T-RGB H583 and round Waveshare, which allow three steps.
 
 ## Tuning the flight
 

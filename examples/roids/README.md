@@ -33,6 +33,22 @@ For another board, change `--board` to its configuration name. Check its
 launcher for all five actions on that board, or wire and configure more
 buttons.
 
+### LilyGO T-RGB H583
+
+Roids requires an Xbox controller on the [H583](../../README.md#lilygo-t-rgb-h583).
+Keep the s3pad checkout next to s3lcd and run this from the s3lcd root.
+
+```sh
+python3 utils/examples.py --board t-rgb --run roids --gamepad xbox
+```
+
+Follow the [Xbox pairing steps](#xbox-controls). Steer with the D-pad or
+left stick, hold A to fire, hold B for thrust and tap X for hyperspace.
+Objects wrap across the circle. Asteroids start at one-third speed and
+reach normal speed over 12 seconds. Shots travel at most 240 pixels.
+The game uses dirty tracking to update moving objects without copying
+the entire 480 × 480 frame.
+
 ### Waveshare ESP32-S3-LCD-1.28
 
 ```sh

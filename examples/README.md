@@ -1,5 +1,70 @@
 # Example Programs
 
+## Choosing an example
+
+1. Find your profile in the [board table](../README.md#supported-devices).
+   With the matching firmware installed, start with `color_test` to check
+   orientation and colors. Substitute your profile for `t-display-s3` below.
+2. Run `--list` to see the default programs and reasons for skipped ones.
+   Try `tiny_hello` for small text or [blit_bounce](#images-and-bitmaps)
+   for moving graphics. The T-Touch Bar currently offers only `color_test`.
+3. For a game, check the [controls](#game-compatibility) before uploading.
+   Add `--dry-run` to any install command to preview the files.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --run color_test
+python3 utils/examples.py --board t-display-s3 --list
+python3 utils/examples.py --board t-display-s3 --run blit_bounce
+```
+
+## Game compatibility
+
+Each cell lists the available control options for that game. **Xbox**
+provides the full game controls, even when the board's own buttons have
+limited functions. A dash means the installer skips that combination.
+**Demo** means TinyLander flies automatically without a controller.
+The table describes installer support. Hardware testing varies by board.
+
+| Board profile | [Mahjong](mahjong/) | [TinyLander](tiny_lander/) | [Roids](roids/) | [Pinball](#pinball) |
+| --- | --- | --- | --- | --- |
+| `bpi-centi-s3` | — | 2 buttons / Xbox | Xbox only | 2 buttons |
+| `esp32-s3-box` | Touch / Xbox | Demo or Xbox | Xbox only | — |
+| `esp32-s3-box-lite` | — | Demo or Xbox | Xbox only | — |
+| `esp32-s3-lcd-1.28` | Tilt, tap, BOOT / Xbox | Tilt, BOOT / Xbox | Tilt, BOOT / Xbox | — |
+| `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Xbox only | — |
+| `m5stack-atom-s3` | — | External / Xbox | External rotation / Xbox | External |
+| `m5stack-cores3` | — | External / Xbox | External rotation / Xbox | External |
+| `t-display-s3` | 2 buttons / Xbox | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
+| `t-display-s3-amoled` | 2 buttons / Xbox | 2 buttons / Xbox | Xbox only | 2 buttons |
+| `t-display-s3-pro` | Touch / Xbox | 3 buttons / Xbox | Xbox only | 2 buttons |
+| `t-dongle-s3` | — | BOOT / Xbox | Shared BOOT / Xbox | Both flippers on BOOT |
+| `t-embed` | Wheel and press / Xbox | External / Xbox | External rotation / Xbox | External |
+| `t-hmi` | Touch / Xbox | External / Xbox | External, no hyperspace / Xbox | External |
+| `t-qt-pro` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
+| `t-qt-pro-n8` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
+| `t-rgb` | Touch / Xbox | BOOT / Xbox | Xbox only | — |
+| `t-touch-bar` | — | — | — | — |
+| `t-track` | — | Trackball / Xbox | Trackball and BOOT / Xbox | Trackball |
+| `wt32-sc01-plus` | Touch / Xbox | 2 inputs / Xbox | Buttons rotate only / Xbox | 2 inputs |
+
+On the **T-Display-S3 LCD**, the two onboard buttons rotate the ship.
+For rotation, fire, thrust and hyperspace, use the [Xbox launcher](#roids).
+
+```sh
+python3 utils/examples.py --board t-display-s3 --run roids --gamepad xbox
+```
+
+- On the **T-RGB H583**, we tested touch Mahjong, BOOT descent and all
+  three Xbox games on the 2.1-inch display.
+- **External** requires switches on Port A for AtomS3 and CoreS3, or
+  GROVE pins for T-Embed and T-HMI. Check the board's `tft_buttons.py`
+  under [configs](configs/) before wiring. The T-Dongle-S3 maps both
+  rotation inputs to BOOT and has no fire or thrust. Use Xbox for Roids.
+- For Xbox, [install s3pad](gamepad/README.md#install-s3pad) and add
+  `--gamepad xbox` to a single `--run mahjong`, `--run tinylander` or
+  `--run roids` command. This can enable Roids even when `--list` skips
+  its local controls. Bulk uploads and tests omit the Xbox launchers.
+
 ## Example installer
 
 [utils/examples.py](../utils/examples.py) replaces `upload-examples.sh` and
@@ -21,6 +86,8 @@ links to the matching firmware and configuration files. Use `t-qt-pro`
 for the 4 MiB FN4R2 and `t-qt-pro-n8` for the 8 MiB N8. The LCD and
 AMOLED T-Display-S3 models have separate entries.
 
+Use `t-rgb` for the [LilyGO T-RGB H583](../README.md#lilygo-t-rgb-h583)
+with the 2.1-inch half-circle display and FT3267 touch controller.
 Use `t-track` for the [LilyGO T-Track display and trackball test](../README.md#lilygo-t-track).
 
 ### Upload and run
@@ -58,7 +125,10 @@ for demos that require external controls.
 
 ### Xbox gamepad monitor
 
-See the [s3pad guide](gamepad/README.md) for pairing, diagnostics and a game input example.
+Follow the [s3pad setup guide](gamepad/README.md#install-s3pad) first.
+The [monitor layouts](gamepad/README.md#monitor-compatibility) cover
+160 × 80, 320 × 170 and 480 × 320. Xbox games have their own layouts
+and can pair directly without the monitor.
 
 Keep the s3pad checkout next to s3lcd. This example is opt-in and excluded
 from bulk uploads and tests. The command copies the monitor, display
@@ -128,20 +198,24 @@ python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micro
     Proportional font test for font2bitmap converter.
 
 
-## clock.py
+## Color and text tests
 
-    Displays a clock over a background image on the display.
+- [color_test](color_test.py) cycles through labeled colors. Check for
+  swapped red and blue or upside-down text.
+- [tiny_hello](tiny_hello.py) draws greetings with an 8 × 8 font.
+- [mono_fonts](mono_fonts/mono_fonts.py) demonstrates the bundled
+  Inconsolata fonts at several sizes.
 
-    The buttons on the module can be used to set the time.
+## NASA images and clock
 
-    Background images courtesy of the NASA image and video gallery available at
-    https://images.nasa.gov/
+Use `--run nasa_images` for a [slideshow](nasa/nasa_images.py) or
+`--run nasa_clock` for a [clock](nasa/nasa_clock.py) over the images.
+The installer selects artwork by resolution. The clock's optional
+hour and minute button callbacks are commented out by default.
 
-    The Font is Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
-    This Font Software is licensed under the SIL Open Font License, Version 1.1.
-    This license is copied below, and is also available with a FAQ at:
-    http://scripts.sil.org/OFL
-
+Images courtesy of the [NASA Image and Video Library](https://images.nasa.gov/).
+Pacifico is copyright 2018 The Pacifico Project Authors and is distributed
+under the [SIL Open Font License 1.1](https://github.com/googlefonts/Pacifico).
 
 ## feathers.py
 
@@ -157,17 +231,41 @@ python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micro
 
     Demo program that draws greetings on display cycling thru hershey fonts and colors.
 
-## jpg.py
+## Images and bitmaps
 
-    Draw a full screen jpg using the slower but less memory intensive method of blitting
-    each Minimum Coded Unit (MCU) block. Usually 8×8pixels but can be other multiples of 8.
+Use the name in the first column with `--run`. The installer includes
+the required image files.
 
-    bigbuckbunny.jpg (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org
+| Example | What it demonstrates |
+| --- | --- |
+| [blit_bounce](blit_tests/blit_bounce.py) | Decode a JPEG once and move the RGB565 buffer across the edges of the screen. |
+| [jpg_bounce](jpg_tests/jpg_bounce.py) | Draw a moving JPEG to check clipping. |
+| [jpg_logo](jpg_tests/jpg_logo.py) | Display a full-screen logo where matching artwork exists. |
+| [jpg_tests](jpg_tests/jpg_tests.py) | Compare drawing a JPEG from a file, memory and a decoded bitmap. |
+| [alien](png_tests/alien.py) | Draw a PNG at random positions. |
+| [png_bounce](png_tests/png_bounce.py) | Move a PNG across the edges of the display. |
+| [png_write](png_tests/png_write.py) | Save the greeting area as `hello.png` on the board. This replaces any file of that name. |
 
+## Pinball
+
+[Pinball](pinball/pinball.py) uses the tall orientation. On a T-Display-S3,
+run this from the s3lcd root.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --run pinball
+```
+
+Play starts automatically. Use the left and right buttons to move the
+corresponding flippers. After Game Over, release both buttons and press
+either one to play again. Press Ctrl-C to exit. On the T-Dongle-S3,
+BOOT moves both flippers together. See [game compatibility](#game-compatibility)
+for boards that require external buttons.
 
 ## [Mini Mahjong](mahjong/)
 
-Match 16 pairs across six layouts. Use the touchscreen on the Guition (480 × 480),
+Match 16 pairs across six layouts. Use the touchscreen on the
+[LilyGO T-RGB H583](mahjong/README.md#lilygo-t-rgb-h583) (480 × 480),
+Guition (480 × 480),
 ESP32-S3-BOX (320 × 240), T-HMI (320 × 240), T-Display-S3 Pro (480 × 222)
 or WT32-SC01 Plus (480 × 320). Two-button controls are available on the
 LilyGO T-Display-S3 (320 × 170) or T-Display-S3 AMOLED (536 × 240).
@@ -178,12 +276,6 @@ tilt to move, tap to select and hold BOOT for the menu.
 For [Xbox controls](mahjong/README.md#xbox-controls), add `--gamepad xbox`
 to `--run mahjong` on any supported board. The game includes hints, undo,
 automatic saves and a scripted test of every layout.
-
-### mono_fonts.py
-    mono_fonts.py test for monofont2bitmap converter and bitmap method. This is the older method of
-    converting monofonts to bitmaps.  See the newer method in prop_fonts/chango.py that works with
-    mono and proportional fonts using the write method.
-
 
 ## noto_fonts.py
 
@@ -236,19 +328,19 @@ finally:
 
 ## [Roids](roids/README.md)
 
-Run `--run roids` for the board's usual button mapping. Once installed,
-`import roids` starts the game. Press Ctrl-C to exit and call `roids.main()`
-to play again. Both launchers use [roids_core.py](roids/roids_core.py).
+The [T-RGB H583](roids/README.md#lilygo-t-rgb-h583) requires
+`--run roids --gamepad xbox`. At the REPL, use `import roids_xbox` to start
+and `roids_xbox.main()` to replay after Ctrl-C.
+
+On boards with local controls, use `--run roids`. The corresponding REPL
+commands are `import roids` and `roids.main()`. Both launchers use [roids_core.py](roids/roids_core.py).
 The uploader includes it automatically. If copying files manually, install
 it alongside the launcher. The [round Waveshare](roids/README.md#waveshare-esp32-s3-lcd-128)
 uses tilt steering and thrust, automatic fire and BOOT for hyperspace.
 
 To use the [Xbox
-launcher](roids/roids_xbox.py) with the 1708, keep s3pad next to s3lcd and run this from the s3lcd checkout.
-
-```sh
-python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run roids --gamepad xbox
-```
+launcher](roids/roids_xbox.py) with the 1708, follow the [s3pad setup instructions](gamepad/README.md#install-s3pad)
+and run the [T-Display-S3 example](#game-compatibility) with your board profile.
 
 | Xbox input | Action |
 | --- | --- |
@@ -295,7 +387,12 @@ not start Bluetooth.
 
 Compare in-place and DMA scrolling on a buffered display. The example reports
 shift time, frame rate including `show()`, and extra MicroPython heap use.
-Use the default buffered configuration for your board.
+Use the default buffered configuration for your board. This benchmark runs
+directly through mpremote after display setup, outside the installer catalog.
+
+```sh
+mpremote run examples/scroll_dma.py
+```
 
 ## scroll.py
 
@@ -307,6 +404,8 @@ Use the default buffered configuration for your board.
 
 Land a vector spacecraft on the green pad. Watch the demo, control descent
 with one button, or steer and fire the engine with two or three buttons.
+On the [T-RGB H583](tiny_lander/README.md#lilygo-t-rgb-h583), press and
+release BOOT to start, then hold it for thrust.
 On the round Waveshare, tap to start and tilt to steer and control thrust.
 Xbox controls are available with
 `--run tinylander --gamepad xbox`. Manual installs need `tinylander_core.py`.

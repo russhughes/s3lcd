@@ -53,9 +53,9 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
 | [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | 80 | 79.43 | 63.23 / 63.08 / 75.10 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py)<br>[tft_rotary.py](examples/configs/t-embed/tft_rotary.py) |
 | [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_touch.py](examples/configs/t-hmi/tft_touch.py) (XPT2046)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
-| [LilyGO T-RGB H583](#lilygo-t-rgb-h583) | 480×480 | RGB | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-rgb/tft_config.py)<br>[tft_touch.py](examples/configs/t-rgb/tft_touch.py) (FT3267)<br>[tft_buttons.py](examples/configs/t-rgb/tft_buttons.py) |
 | [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | 80 | 226.33 | 189.40 / 137.03 / 179.18 | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-RGB H583](https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB) | 480×480 | RGB | 8 | 27.19 | 26.87 / 27.08 / 26.83 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-rgb/tft_config.py)<br>[tft_touch.py](examples/configs/t-rgb/tft_touch.py) (FT3267)<br>[tft_buttons.py](examples/configs/t-rgb/tft_buttons.py) |
 | [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320×40 | SPI | 40 | 164.47 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
 | [LilyGO T-Track](https://lilygo.cc/products/t-track) | 294×126 | SPI | 40 | 57.50 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-track/tft_config.py)<br>[tft_buttons.py](examples/configs/t-track/tft_buttons.py) (trackball) |
 | [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
@@ -87,7 +87,7 @@ Each scrolling test shifts left one pixel with black fill at the listed clock an
 - **Combined** times [`show_scroll_dma()`](#show-and-scroll), which shows
   the current frame and prepares the next shift.
 
-The Guition uses buffered RGB for these measurements. The panel may
+The Guition and T-RGB H583 use buffered RGB for these measurements. The panel may
 refresh at a different rate. To repeat the [benchmark](examples/scroll_dma.py),
 set the listed clock in `tft_config.py` first.
 
@@ -219,6 +219,34 @@ If the colors look right, try the [examples](#examples).
 | `import tft_config` fails | Check the filename and location on the device, or use the dedicated Guition image. |
 | The screen stays dark without a Python error | Check the exact panel revision, configuration and power or backlight settings in the [board notes](#board-specific-notes). |
 
+### RGB display troubleshooting
+
+If a frame shifts sideways, check whether it moves again during drawing.
+Start with the board's default configuration at rotation 0. On the
+[T-RGB H583](#lilygo-t-rgb-h583), run the ring test and drag a finger.
+The rings should stay centered. If they move under load, restore the
+tested 8 MHz pixel clock before changing sync timings. A fixed offset
+after every reset is a reason to check the panel revision and the sync
+tuple order (GPIO, pulse width, back porch, front porch).
+
+Use the default buffered mode for rotated displays. At rotation 0, choose
+a mode based on how the application draws each frame.
+
+| Symptom | What to try |
+| --- | --- |
+| Old pixels reappear on alternate frames | For partial redraws, use `tft_config.config(dirty_tracking=True)` so unchanged pixels survive buffer swaps. |
+| The image shifts during full redraws | Try `tft_config.config(zero_copy=True)` and redraw the entire scene before each `show()`, as TinyLander does on the H583. |
+| Direct mode raises `ValueError` after rotation | Use rotation 0 or turn off both `zero_copy` and `dirty_tracking`. |
+
+See [RGB_BUS](#rgb_bus) for details. To compare full-screen updates and
+scrolling with the installed board configuration, run the benchmark from
+the repository root. It stops the current program and turns off the
+display when finished.
+
+```sh
+mpremote connect "$PORT" run examples/scroll_dma.py
+```
+
 ## Board-specific notes
 
 Use the [supported devices table](#supported-devices) for downloads.
@@ -230,7 +258,7 @@ Check [T-Embed](#lilygo-t-embed), [T-QT Pro](#lilygo-t-qt-pro) and
 [WT32-SC01 Plus](#wt32-sc01-plus) for memory variants. For limited or external
 controls, see [Banana Pi](#banana-pi-bpi-centi-s3), [ESP32-S3-BOX](#espressif-esp32-s3-box-and-box-lite),
 [T-Dongle-S3](#lilygo-t-dongle-s3), [T-Embed](#lilygo-t-embed),
-[AtomS3](#m5stack-atoms3), [CoreS3](#m5stack-cores3) and
+[T-RGB H583](#lilygo-t-rgb-h583), [AtomS3](#m5stack-atoms3), [CoreS3](#m5stack-cores3) and
 [Waveshare](#waveshare-esp32-s3-lcd-128).
 
 ### Banana Pi BPI-Centi-S3
@@ -322,27 +350,6 @@ Both directions map to the single GPIO 0 button. Two independent controls
 require a different input mapping. The board has no PSRAM, so scrolling
 uses the [CPU fallback](#dma-implementation-and-limitations).
 
-### LilyGO T-RGB H583
-
-Use the `t-rgb` profile for the 2.1-inch half-circle model with FT3267 touch.
-The [LilyGO variants](https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB)
-use different touch controllers. This profile initializes the ST7701S and
-resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
-
-After installing the generic 16 MiB octal image, run these commands from
-the repository root to check the display and touch.
-
-```sh
-mpremote fs cp examples/configs/t-rgb/tft_config.py examples/configs/t-rgb/tft_touch.py :
-mpremote run examples/configs/t-rgb/test_display.py
-```
-
-Check the rings and color labels. The first touch clears the color bars.
-Drag a finger to move the yellow dot and check that the rings stay still.
-Press Ctrl-C to exit. Use touch for [Mahjong](examples/mahjong/README.md#lilygo-t-rgb-h583)
-and BOOT for one-button TinyLander. Xbox controls are available for both
-games and required for Roids on this board.
-
 ### LilyGO T-Embed
 
 Use the octal image for the original 16 MiB model with OPI PSRAM.
@@ -398,6 +405,40 @@ The [display configuration](examples/configs/t-qt-pro/tft_config.py) uses
 the flash size reported by `esp.flash_size()` to select the SPI clock.
 The 4 MiB FN4R2 defaults to 80 MHz. The 8 MiB N8 stays at 40 MHz.
 If you see display artifacts, set `PCLK = 40_000_000` in `tft_config.py`.
+
+### LilyGO T-RGB H583
+
+Use the `t-rgb` profile for the 2.1-inch half-circle model with FT3267 touch.
+The [LilyGO variants](https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB)
+use different touch controllers. This profile initializes the ST7701S and
+resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
+The [H583 configuration](examples/configs/t-rgb/tft_config.py) uses an
+8 MHz RGB pixel clock. At 12 MHz the image shifted during touch testing.
+The [touch driver](examples/configs/t-rgb/tft_touch.py) polls the FT3267
+directly and tolerates occasional I²C timeouts.
+
+After installing the generic 16 MiB octal image, run these commands from
+the repository root to check the display and touch.
+
+```sh
+mpremote fs cp examples/configs/t-rgb/tft_config.py examples/configs/t-rgb/tft_touch.py :
+mpremote run examples/configs/t-rgb/test_display.py
+```
+
+Check the rings and color labels. The first touch clears the color bars.
+Drag a finger to move the yellow dot and check that the rings stay still.
+Press Ctrl-C to exit.
+
+| Game | Onboard controls | Xbox controls |
+| --- | --- | --- |
+| [Mini Mahjong](examples/mahjong/README.md#lilygo-t-rgb-h583) | Touch | Optional |
+| [TinyLander](examples/tiny_lander/README.md#lilygo-t-rgb-h583) | BOOT for vertical descent | Optional for steering and thrust |
+| [Roids](examples/roids/README.md#lilygo-t-rgb-h583) | None | Required |
+
+At rotation 0, Mahjong and Roids use `dirty_tracking=True` to preserve
+unchanged areas between frames. TinyLander redraws the entire scene, so
+it uses `zero_copy=True` to draw directly into the idle RGB buffer.
+See [RGB_BUS](#rgb_bus) for buffer and rotation requirements.
 
 ### LilyGO T-Touch Bar LCD
 
@@ -535,6 +576,10 @@ uses rotation 1 on both devices.
 
 ## Examples
 
+Start with [Choosing an example](examples/README.md#choosing-an-example)
+or check the [game compatibility table](examples/README.md#game-compatibility)
+for local controls, external buttons and Xbox options.
+
 With the [first display test](#first-display-test) working, run
 [Hello](examples/hello.py) on the configured T-Display-S3 LCD.
 Press Ctrl-C to stop it.
@@ -584,13 +629,15 @@ After a board reset, use the first import again.
 ### Xbox controls with s3pad
 
 The optional s3pad driver reads an Xbox Wireless Controller over Bluetooth
-Low Energy. Keep the `s3pad` and `s3lcd` checkouts side by side so the
-installer can find the driver. The tested setup uses a T-Display-S3 LCD
+Low Energy. Follow the [s3pad v0.1.0 setup guide](examples/gamepad/README.md#install-s3pad)
+to place the driver next to s3lcd. The tested setup uses a T-Display-S3 LCD
 running MicroPython 1.29.0 with s3lcd and a model 1708 controller running
 firmware 5.23.6.0.
 
 From the s3lcd root, run one of these commands with `PORT` set to your
 board's serial port. The first starts the [gamepad monitor](examples/gamepad/README.md).
+The monitor has [three supported resolutions](examples/gamepad/README.md#monitor-compatibility).
+Xbox games also work on other displays, including the H583.
 The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
 actions. The stock T-Display-S3 buttons alone only rotate the ship.
 The third starts TinyLander with Xbox steering and thrust.
@@ -609,6 +656,8 @@ rapidly. Release all controls once connected. All four examples share the
 saved bond, so power on normally next time. In the monitor, press View
 to switch between [controls](docs/gamepad_monitor.png) and
 [diagnostics](docs/gamepad_diagnostics.png).
+If the controller was paired elsewhere, follow the
+[reconnection steps](examples/gamepad/README.md#pair-and-reconnect).
 
 ## Driver API
 
@@ -853,7 +902,8 @@ and rotation after initialization.
 - [T-QT Pro](examples/configs/t-qt-pro/tft_config.py) initializes a 128 × 128 GC9107.
 - [Waveshare ESP32-S3-LCD-1.28](examples/configs/gc9a01/tft_config.py) uses a
   GC9A01 sequence with zero offsets in all four rotations.
-- [Guition](examples/configs/esp32-4848s040c_i/tft_config.py) initializes its
+- [Guition](examples/configs/esp32-4848s040c_i/tft_config.py) and
+  [T-RGB H583](examples/configs/t-rgb/tft_config.py) initialize the
   ST7701S separately before the RGB bus begins scanning.
 
 ### Custom rotations
@@ -1455,6 +1505,7 @@ include it.
 | --- | ---: | ---: | ---: | ---: |
 | [T-Display-S3 Pro](#lilygo-t-display-s3-pro) · 222 × 480, 40 MHz SPI | 6.18 ms | 5.95 ms | 18.73 | 18.78 |
 | [Guition](boards/ESP32_4848S040C_I/README.md#software-scrolling) · 480 × 480, 12 MHz RGB | 16.83 ms | 16.30 ms | 29.3 | 30.4 |
+| [T-RGB H583](#lilygo-t-rgb-h583) · 480 × 480, 8 MHz RGB | 15.42 ms | 14.52 ms | 26.87 | 27.08 |
 
 On the Pro, sending each frame took about 47 ms, so the faster shift barely
 changed the frame rate. On the Guition, switching to zero-copy RGB with
