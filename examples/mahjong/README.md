@@ -13,6 +13,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-Display-S3](#t-display-s3)
 - [LilyGO T-Display-S3 AMOLED](#t-display-s3-amoled)
 - [LilyGO T-Display-S3 Pro](#t-display-s3-pro)
+- [LilyGO T-HMI](#lilygo-t-hmi)
 
 ## Play
 
@@ -128,6 +129,22 @@ mpremote connect /dev/ttyACM0 fs cp examples/mahjong/game.py examples/mahjong/la
     examples/mahjong/ui536.bin :mahjong/
 mpremote connect /dev/ttyACM0 run examples/mahjong/play.py
 ```
+
+## LilyGO T-HMI
+
+The T-HMI uses the [same 320 × 240 layout as the BOX](#esp32-s3-box) in
+landscape rotation 1. Press and release a tile to select it. Use **Shade base**
+at the top right to distinguish the lower layer. A blunt plastic stylus
+helps with small targets on the resistive screen.
+
+From the repository root, install and run the game with
+
+```sh
+python3 utils/examples.py --board t-hmi --port /dev/ttyACM0 --run mahjong
+```
+
+The installer copies the [T-HMI drivers](../configs/t-hmi/), game modules
+and `ui320x240.bin`. Existing saves stay in `/mahjong`.
 
 ## Guition ESP32-4848S040C_I
 

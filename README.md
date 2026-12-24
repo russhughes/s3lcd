@@ -51,7 +51,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480×222 | SPI | 80 | 42.49 | 33.60 / 33.89 / 40.99 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
 | [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py) |
-| [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
+| [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_touch.py](examples/configs/t-hmi/tft_touch.py) (XPT2046)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
 | [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320×40 | SPI | 40 | 164.47 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
@@ -332,6 +332,18 @@ The [T-HMI configuration](examples/configs/t-hmi/tft_config.py) uses the
 `pclk=20_000_000,` after `cs=6,` in the `s3lcd.I80_BUS()` call. The test
 pattern looked correct at both speeds, and framebuffer checks passed in
 all four rotations.
+
+The [XPT2046 driver](examples/configs/t-hmi/tft_touch.py) uses SPI1 with
+[LilyGO's pin assignments](https://github.com/Xinyuan-LilyGO/T-HMI/blob/master/examples/factory/pins.h)
+(SCK 1, MOSI 3, MISO 4, CS 2, IRQ 9). Set `Touch(rotation=tft_config.WIDE)`
+for landscape. The resistive panel needs light pressure. Try a blunt plastic
+stylus for precise taps in [Mini Mahjong](examples/mahjong/README.md#lilygo-t-hmi).
+
+`touch.read()` returns a pixel coordinate pair or `None` on release. The
+default calibration comes from one panel. If taps are offset, use
+`touch.read_raw()` in landscape at (24, 24) and (295, 215). For readings
+`(a, b)` and `(c, d)`, set `CALIBRATION = (b, d, a, c)` in the board's
+`tft_touch.py` before uploading. The two ADC axes are swapped in landscape.
 
 See the [I80 benchmarks](#performance-comparisons) for results at both clocks.
 

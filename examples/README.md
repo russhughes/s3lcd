@@ -140,7 +140,7 @@ python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micro
 ## [Mini Mahjong](mahjong/)
 
 Match 16 pairs across six layouts. Use the touchscreen on the Guition (480 × 480),
-ESP32-S3-BOX (320 × 240) or T-Display-S3 Pro (480 × 222), or the two buttons
+ESP32-S3-BOX (320 × 240), T-HMI (320 × 240) or T-Display-S3 Pro (480 × 222), or the two buttons
 on a LilyGO T-Display-S3 (320 × 170) or T-Display-S3 AMOLED (536 × 240).
 Includes hints, undo, automatic saves and a scripted test of every layout.
 

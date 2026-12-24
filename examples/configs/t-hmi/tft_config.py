@@ -3,6 +3,7 @@
 from machine import freq, Pin
 import s3lcd
 
+BOARD = "t-hmi"
 LCD_POWER = Pin(10, Pin.OUT)
 BL = Pin(38, Pin.OUT)
 

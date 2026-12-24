@@ -48,7 +48,7 @@ BOARDS = {
                               mahjong=True, touch=True),
     "t-dongle-s3": Board("t-dongle-s3", "160x80", 16),
     "t-embed": Board("t-embed", "320x170", 16, octal=True),
-    "t-hmi": Board("t-hmi", "320x240", 16, octal=True),
+    "t-hmi": Board("t-hmi", "320x240", 16, octal=True, touch=True, mahjong=True),
     "t-qt-pro": Board("t-qt-pro", "128x128", 4),
     "t-qt-pro-n8": Board("t-qt-pro", "128x128", 8),
     "t-touch-bar": Board("t-touch-bar", "320x40", 16, octal=True, touch=True),
@@ -80,7 +80,7 @@ def unavailable(board):
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
     if not board.mahjong:
-        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition or T-Display-S3 LCD, AMOLED or Pro"
+        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI or T-Display-S3 LCD, AMOLED or Pro"
     if board.frozen or board.config == "esp32_s3_box":
         skipped["pinball"] = skipped["roids"] = "no button mapping"
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):
