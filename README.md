@@ -53,7 +53,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
 | [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | 80 | 79.43 | 63.23 / 63.08 / 75.10 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py)<br>[tft_rotary.py](examples/configs/t-embed/tft_rotary.py) |
 | [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_touch.py](examples/configs/t-hmi/tft_touch.py) (XPT2046)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
-| [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
+| [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | 80 | 226.33 | 189.40 / 137.03 / 179.18 | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320×40 | SPI | 40 | 164.47 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
 | [LilyGO T-Track](https://lilygo.cc/products/t-track) | 294×126 | SPI | 40 | 57.50 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-track/tft_config.py)<br>[tft_buttons.py](examples/configs/t-track/tft_buttons.py) (trackball) |
@@ -371,6 +371,11 @@ See the [I80 benchmarks](#performance-comparisons) for results at both clocks.
 Both versions share the same display configuration. Check the
 [LilyGO part numbers](https://github.com/Xinyuan-LilyGO/T-QT) and select
 the 4 MiB image for FN4R2 or the 8 MiB image for N8.
+
+The [display configuration](examples/configs/t-qt-pro/tft_config.py) uses
+the flash size reported by `esp.flash_size()` to select the SPI clock.
+The 4 MiB FN4R2 defaults to 80 MHz. The 8 MiB N8 stays at 40 MHz.
+If you see display artifacts, set `PCLK = 40_000_000` in `tft_config.py`.
 
 ### LilyGO T-Touch Bar LCD
 

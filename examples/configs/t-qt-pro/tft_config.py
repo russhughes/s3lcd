@@ -1,7 +1,11 @@
 """LILYGO T-QT Pro GC9107 128x128 display"""
 
-from machine import Pin, SPI, freq
+import esp
+from machine import Pin, freq
 import s3lcd
+
+# The 4 MiB FN4R2 was tested at 80 MHz. Keep the N8 at 40 MHz.
+PCLK = 80_000_000 if esp.flash_size() == 4 * 1024 * 1024 else 40_000_000
 
 TFA = 0
 BFA = 0
@@ -77,14 +81,13 @@ def config(rotation=0, options=0):
         (128, 128, 1, 2, True, True, False),
     )
 
-    # Some displays and wiring support 80 MHz. Start with 40 MHz.
     bus = s3lcd.SPI_BUS(
         1,
         mosi=2,
         sck=3,
         dc=6,
         cs=5,
-        pclk=40_000_000,
+        pclk=PCLK,
         swap_color_bytes=True,
     )
 
