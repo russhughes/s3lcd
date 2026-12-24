@@ -4,6 +4,7 @@ from machine import Pin, freq
 import s3lcd
 
 
+BOARD = "wt32-sc01-plus"
 BL = Pin(45, Pin.OUT)
 
 TFA = 0
@@ -43,7 +44,7 @@ def config(rotation=0, options=0):
         (9, 46, 3, 8, 18, 17, 16, 15),
         dc=0,
         wr=47,
-        cs=6,
+        cs=-1,  # LCD is always selected. GPIO6 is touchscreen SDA.
         pclk=20_000_000,
         swap_color_bytes=True,
         reverse_color_bits=False,

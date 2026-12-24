@@ -59,7 +59,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
 | [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320×240 | SPI | — | — | — | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
 | [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240×240 | SPI | 80 | — | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
-| [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480×320 | I80 | — | — | — | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
+| [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480×320 | I80 | 20 | 35.66 | 20.30 / 20.50 / 25.51 | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_touch.py](examples/configs/wt32-sc01-plus/tft_touch.py) (FT6336)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
 
 ### Firmware filenames
 
@@ -466,8 +466,17 @@ python3 utils/examples.py --board esp32-s3-lcd-1.28 --run color_test
 
 ### WT32-SC01 Plus
 
-The table covers the N16R2 configuration. Check the module marking before
-using this image on another revision.
+The `wt32-sc01-plus` profile targets 16 MiB flash and 2 MiB quad PSRAM.
+Check the physical flash capacity with [esptool](#host-tools-and-serial-port)
+before flashing. On our N16R2 board, the previous MicroPython image
+reported only 8 MiB. The original WT32-SC01 uses a different processor.
+
+The [FT6336 driver](examples/configs/wt32-sc01-plus/tft_touch.py) uses
+I2C0 at address `0x38` (SDA 6, SCL 5). Update the
+[display configuration](examples/configs/wt32-sc01-plus/tft_config.py)
+alongside it. Older configurations assigned GPIO6 to LCD chip select.
+Initialize the display before creating `Touch` because both devices share
+reset on GPIO4.
 
 ## Examples
 

@@ -53,7 +53,7 @@ BOARDS = {
     "t-qt-pro-n8": Board("t-qt-pro", "128x128", 8),
     "t-touch-bar": Board("t-touch-bar", "320x40", 16, octal=True, touch=True),
     "t-track": Board("t-track", "294x126", 16, octal=True),
-    "wt32-sc01-plus": Board("wt32-sc01-plus", "480x320", 16),
+    "wt32-sc01-plus": Board("wt32-sc01-plus", "480x320", 16, touch=True),
 }
 
 # One entry per runnable program. The key is also the --run argument.
