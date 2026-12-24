@@ -175,7 +175,8 @@ On the [T-Embed](mahjong/README.md#lilygo-t-embed), turn the wheel to move,
 press to select and hold to open the menu. On the
 [round Waveshare](mahjong/README.md#waveshare-esp32-s3-lcd-128),
 tilt to move, tap to select and hold BOOT for the menu.
-The game includes hints, undo,
+For [Xbox controls](mahjong/README.md#xbox-controls), add `--gamepad xbox`
+to `--run mahjong` on any supported board. The game includes hints, undo,
 automatic saves and a scripted test of every layout.
 
 ### mono_fonts.py

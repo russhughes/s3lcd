@@ -78,14 +78,11 @@ def rotary_actions(wheel):
         time.sleep_ms(5)
 
 
-class Compact:
-    """Keep physical buttons separate from cursor movement and game rules."""
-    def __init__(self, display, assets, saves=None, rotary=False):
-        self.rotary = rotary
+class CursorBoard:
+    """Shared tile focus, selection, menu commands and save state."""
+
+    def __init__(self, display, assets, saves=None):
         self.layout = for_display(display)
-        if self.layout.button_menu is None:
-            raise ValueError("This layout requires touch controls")
-        self.side, self.height = self.layout.button_menu
         self.d, self.assets, self.saves = display, assets, saves
         saved = saves.load() if saves else None
         self.game, self.shaded = saved or (Game(), False)
@@ -103,6 +100,23 @@ class Compact:
             self.cursor = index
         else:
             self.cursor = self.free[0] if self.free else None
+
+    def neighbor(self, indices, horizontal, vertical):
+        """Find the nearest candidate in a 90-degree cone, then farther off axis."""
+        positions = self.game.board.positions
+        x, y = self.layout.origin(positions[self.cursor])
+        best = None
+        for index in indices:
+            tx, ty = self.layout.origin(positions[index])
+            dx, dy = tx - x, ty - y
+            forward = dx * horizontal + dy * vertical
+            if forward <= 0:
+                continue
+            side = abs(dx * vertical - dy * horizontal)
+            rank = (side > forward, dx*dx + dy*dy, side, index)
+            if best is None or rank < best:
+                best = rank
+        return best[-1] if best else self.cursor
 
     def action(self, key):
         g = self.game
@@ -154,6 +168,16 @@ class Compact:
     def blit(self, name, x, y):
         pixels, w, h = self.assets[name]
         self.d.blit_buffer(pixels, x, y, w, h)
+
+
+class Compact(CursorBoard):
+    """Keep physical buttons separate from cursor movement and game rules."""
+    def __init__(self, display, assets, saves=None, rotary=False):
+        self.rotary = rotary
+        super().__init__(display, assets, saves)
+        if self.layout.button_menu is None:
+            raise ValueError("This layout requires touch controls")
+        self.side, self.height = self.layout.button_menu
 
     def scale(self, n):
         return (n*self.height + 85)//170

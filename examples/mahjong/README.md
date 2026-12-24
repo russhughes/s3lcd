@@ -41,6 +41,45 @@ Tap anywhere else to cancel. The game automatically saves completed moves,
 the deal and the shading preference in alternating `save0.json` and `save1.json` files in
 `/mahjong`. The next launch resumes the latest valid save.
 
+## Xbox controls
+
+All nine board profiles above have an Xbox installation option. Keep
+the s3pad and s3lcd checkouts side by side. From the s3lcd root, run
+
+```sh
+python3 utils/examples.py --board esp32-s3-lcd-1.28 --run mahjong --gamepad xbox
+```
+
+Replace the board name for other displays. The installer copies
+`mahjong_xbox.py` to the board root, the game and its matching artwork
+to `/mahjong`, and the s3pad driver and controller decoder alongside
+the launcher. The default installation still uses the board controls.
+Both modes share the same saves.
+
+On the first connection, hold the controller's Pair button until the
+logo flashes rapidly. Release the sticks, buttons and triggers when
+prompted. On later runs, power on the controller normally.
+
+| Xbox input | Action |
+| --- | --- |
+| D-pad or left stick | Move to a nearby free tile or navigate a menu. Hold to repeat. |
+| A | Select a tile or activate the highlighted menu item. |
+| B | Clear the selection or hint, cancel a confirmation or close the menu. |
+| Menu | Open or close the menu. |
+| X | Show a hint on the board. |
+| Y | Undo the last match, including after a win. |
+
+The cyan cursor moves between playable tiles. Gold marks the selection
+and purple marks hints. Use Menu to toggle shading, restart or deal
+again. Restart and New Deal both open with Cancel highlighted.
+
+At the REPL, `import mahjong_xbox` starts the game. Press Ctrl-C to exit,
+then call `mahjong_xbox.main()` to replay. If the controller disconnects,
+the game waits for reconnection and neutral input, then redraws the
+current deal and any open menu. If the controller was paired elsewhere,
+exit with Ctrl-C and follow the [shared pairing recovery instructions](../gamepad/README.md#pair-and-reconnect).
+Clearing the board's bond affects all s3pad games.
+
 ## Waveshare ESP32-S3-LCD-1.28
 
 From the s3lcd root, install the game on the round 240 × 240 display.

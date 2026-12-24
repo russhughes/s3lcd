@@ -44,23 +44,6 @@ class RoundBoard(compact.Compact):
         self.exposed = [i for i, above in enumerate(g.board.above)
                         if g.mask & (1 << i) and not g.mask & above]
 
-    def neighbor(self, horizontal, vertical):
-        """Find the nearest exposed tile in a 90-degree cone, then farther off axis."""
-        positions = self.game.board.positions
-        x, y = self.layout.origin(positions[self.cursor])
-        best = None
-        for index in self.exposed:
-            tx, ty = self.layout.origin(positions[index])
-            dx, dy = tx - x, ty - y
-            forward = dx * horizontal + dy * vertical
-            if forward <= 0:
-                continue
-            side = abs(dx * vertical - dy * horizontal)
-            rank = (side > forward, dx*dx + dy*dy, side, index)
-            if best is None or rank < best:
-                best = rank
-        return best[-1] if best else self.cursor
-
     def action(self, key):
         """Use spatial movement on the board and sequential movement in menus."""
         if (key == "select" and self.menu is None and self.cursor is not None
@@ -87,7 +70,7 @@ class RoundBoard(compact.Compact):
                 self.paint()
             return
         if self.cursor is not None:
-            target = self.neighbor(horizontal, vertical)
+            target = self.neighbor(self.exposed, horizontal, vertical)
             if target != self.cursor:
                 self.cursor = target
                 self.paint()

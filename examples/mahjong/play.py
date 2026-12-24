@@ -98,8 +98,8 @@ def demo(screen):
         time.sleep_ms(500)
 
 
-def run(autoplay=False, trace=False, buttons=None):
-    """Use board controls or override compact input with a two-button object."""
+def run(autoplay=False, trace=False, buttons=None, xbox=False):
+    """Play with board controls, an optional button override or an Xbox pad."""
     board = getattr(tft_config, "BOARD", "")
     # The Guition firmware predates the BOARD field and uses native RGB rotation.
     guition = board in ("", "esp32-4848s040c_i") and buttons is None
@@ -114,6 +114,9 @@ def run(autoplay=False, trace=False, buttons=None):
         layout = for_display(d)
         assets = load_assets(layout.archive)
         saves = None if autoplay else Saves(ROOT)
+        if xbox and not autoplay:
+            import xbox_controls
+            return xbox_controls.run(d, assets, saves, trace)
         if layout.button_menu is not None:
             import compact
             if layout.round_panel:

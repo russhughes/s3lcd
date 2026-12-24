@@ -70,6 +70,7 @@ PROGRAMS = {Path(path).stem: path for path in (
 PROGRAMS["gamepad_monitor"] = "gamepad/gamepad_monitor.py"
 PROGRAMS["mahjong"] = "mahjong/play.py"
 XBOX_PROGRAMS = {
+    "mahjong": "mahjong/mahjong_xbox.py",
     "roids": "roids/roids_xbox.py",
     "tinylander": "tiny_lander/tinylander_xbox.py",
 }
@@ -150,7 +151,10 @@ def upload_plan(board, names, gamepad=None):
             layout = displays[tuple(map(int, board.size.split("x")))]
             for file in ("game.py", "layouts.py", "saves.py", "screen.py", "play.py", layout.archive):
                 add(f"mahjong/{file}", f"mahjong/{file}")
-            if layout.button_menu is not None:
+            if xbox:
+                add("mahjong/compact.py", "mahjong/compact.py")
+                add("mahjong/xbox_controls.py", "mahjong/xbox_controls.py")
+            elif layout.button_menu is not None:
                 controls = "tft_rotary" if board.config == "t-embed" else "tft_buttons"
                 add(f"{config}/{controls}.py")
                 add("mahjong/compact.py", "mahjong/compact.py")
@@ -289,14 +293,14 @@ def arguments(argv):
     parser.add_argument("--erase-all", action="store_true", help="Erase all device data with --flash")
     parser.add_argument("--dry-run", action="store_true", help="Check paths and print the plan offline")
     parser.add_argument("--mpy-cross", metavar="PATH", help="Rebuild .mpy assets using this compiler")
-    parser.add_argument("--gamepad", choices=("xbox",), help="Use Xbox controls with --run roids or --run tinylander")
+    parser.add_argument("--gamepad", choices=("xbox",), help="Use Xbox controls with --run mahjong, roids or tinylander")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--upload", action="store_true", help="Install all compatible examples")
     action.add_argument("--run", choices=PROGRAMS, metavar="NAME", help="Install and run a single example")
     action.add_argument("--test", action="store_true", help="Install and step through compatible examples")
     args = parser.parse_args(argv)
     if args.gamepad and args.run not in XBOX_PROGRAMS:
-        parser.error("--gamepad xbox requires --run roids or --run tinylander")
+        parser.error("--gamepad xbox requires --run mahjong, roids or tinylander")
     if args.erase_all and not args.flash:
         parser.error("--erase-all requires --flash")
     if args.port in ("auto", "list", "") or (args.port and args.port.startswith(("id:", "-"))):
