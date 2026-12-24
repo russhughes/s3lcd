@@ -11,6 +11,7 @@ Choose a launcher based on how you want to play. Both use the same game loop.
 | [roids.py](roids.py) | Play with the board's controls. Bluetooth stays off. |
 | [roids_xbox.py](roids_xbox.py) | Play with an Xbox Wireless Controller over Bluetooth Low Energy (BLE) using s3pad. |
 | [roids_core.py](roids_core.py) | Draw the game, move the ship and asteroids, and handle collisions. Importing this module alone does not start a game. |
+| [roids_tilt.py](roids_tilt.py) | Provide tilt steering, thrust, automatic fire and BOOT hyperspace for the round Waveshare ESP32-S3-LCD-1.28. The board launcher loads it automatically on this model. |
 
 ## Install and play
 
@@ -59,7 +60,8 @@ for manual fire and hyperspace. The installer copies
 ### LilyGO T-RGB H583
 
 Roids requires an Xbox controller on the [H583](../../README.md#lilygo-t-rgb-h583).
-Keep the s3pad checkout next to s3lcd and run this from the s3lcd root.
+Follow the [s3pad setup guide](../gamepad/README.md#install-s3pad)
+and run this from the s3lcd root.
 
 ```sh
 python3 utils/examples.py --board t-rgb --run roids --gamepad xbox
@@ -101,7 +103,8 @@ Append `--gamepad xbox` for manual fire and Xbox controls without tilt.
 
 ### Xbox controls
 
-Keep the `s3pad` and `s3lcd` checkouts side by side. The Xbox launcher was
+Place the [s3pad v0.2 driver](../gamepad/README.md#install-s3pad) at
+`../s3pad/s3pad.py` relative to the s3lcd root. The Xbox launcher was
 tested with an Xbox Wireless Controller model 1708 running BLE firmware
 5.23.6.0. To install and start it on the T-Display-S3, run
 
@@ -166,21 +169,36 @@ A short press leaves automatic retries enabled. A failed scan keeps the
 previous saved bond. A successful pairing replaces it. Use normal power-on
 next time.
 
-On other boards, exit with Ctrl-C and follow the [monitor's instructions
-for clearing the saved bond](../gamepad/README.md#pair-and-reconnect).
-Then start Xbox Roids again with the controller in pairing mode.
+On other boards, exit with Ctrl-C and follow the
+[pairing recovery instructions](../gamepad/README.md#pair-and-reconnect).
+After pairing succeeds, restart Xbox Roids and power on normally.
 
 ## Files on the board
 
-The uploader includes `roids_core.py` for both launchers. If you copy files
-manually, put the launcher and `roids_core.py` together at the board's root
-and provide the board's `tft_config.py`.
+**Manual installation.** Choose one row. Copy every file in that row to
+the board's root directory.
+Get the `tft_*` files from [your board's configuration folder](../configs/).
+Then run the command in the last column at the MicroPython REPL.
 
-- **Board controls** use `tft_buttons.py` with a `Buttons` class except on the T-Embed, which uses `tft_rotary.py`.
-- **Xbox controls** require `s3pad.py`, `controllers/__init__.py` and
-  `controllers/xbox.py`. Preserve the `controllers` directory. The launcher
-  uses the firmware's `vga1_8x8` font and also needs `tft_buttons.py` on the
-  T-Display-S3 for the recovery button.
+| Controller | Files to copy | Start the game |
+| --- | --- | --- |
+| Board buttons, external switches or T-Track trackball | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>`tft_config.py`<br>`tft_buttons.py` | `import roids` |
+| T-Embed wheel | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[tft_config.py](../configs/t-embed/tft_config.py)<br>[tft_rotary.py](../configs/t-embed/tft_rotary.py) | `import roids` |
+| Waveshare ESP32-S3-LCD-1.28 tilt | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_tilt.py](roids_tilt.py)<br>[tft_config.py](../configs/gc9a01/tft_config.py)<br>[tft_buttons.py](../configs/gc9a01/tft_buttons.py)<br>[tft_tilt.py](../configs/gc9a01/tft_tilt.py) | `import roids` |
+| Xbox Wireless Controller | [roids_xbox.py](roids_xbox.py)<br>[roids_core.py](roids_core.py)<br>`tft_config.py`<br>`s3pad.py` | `import roids_xbox` |
+
+**Xbox files.** [s3pad v0.2](../gamepad/README.md#install-s3pad) includes
+the BLE driver and decoder in `s3pad.py`.
+The Xbox launcher uses `roids_core.py` directly. You can leave out `roids.py`
+and the tilt modules even on the Waveshare.
+
+**Board exceptions**
+
+- **T-Display-S3 LCD with Xbox** also needs [tft_buttons.py](../configs/t-display-s3/tft_buttons.py) for the pairing recovery button.
+- **M5Stack CoreS3** also needs [m5cores3.py](../configs/m5stack-cores3/m5cores3.py) for either launcher.
+- **Guition ESP32-4848S040C_I** with dedicated firmware already has `tft_config.py` frozen in firmware. Use the Xbox row and skip that file.
+
+### Custom controllers
 
 To add a different controller, import `roids_core` and call
 `roids_core.main(buttons)`. Provide `left`, `right`, `fire`, `thrust` and

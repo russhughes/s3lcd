@@ -11,6 +11,8 @@ follow [Getting started](#getting-started) to draw a test pattern.
 
 This driver is a work in progress. Check your board revision before flashing.
 
+[Build the searchable HTML guides and API reference](sphinx/README.md).
+
 ## Contents
 
 - [Features](#features) · [Supported devices](#supported-devices)
@@ -616,8 +618,12 @@ After a board reset, use the first import again.
 ### Xbox controls with s3pad
 
 The optional s3pad driver reads an Xbox Wireless Controller over Bluetooth
-Low Energy. Follow the [s3pad v0.1.0 setup guide](examples/gamepad/README.md#install-s3pad)
-to place the driver next to s3lcd. The tested setup uses a T-Display-S3 LCD
+Low Energy. Follow the [s3pad v0.2 setup guide](examples/gamepad/README.md#install-s3pad)
+to put `s3pad.py` at `../s3pad/s3pad.py` relative to the s3lcd root.
+This file includes the report decoder. When upgrading, reinstall the
+monitor or Xbox game with the matching driver.
+
+The tested setup uses a T-Display-S3 LCD
 running MicroPython 1.29.0 with s3lcd and a model 1708 controller running
 firmware 5.23.6.0.
 

@@ -44,17 +44,18 @@ the deal and the shading preference in alternating `save0.json` and `save1.json`
 
 ## Xbox controls
 
-All ten board profiles above have an Xbox installation option. Keep
-the s3pad and s3lcd checkouts side by side. From the s3lcd root, run
+All ten board profiles above support Xbox controls. Follow the
+[s3pad v0.2 setup guide](../gamepad/README.md#install-s3pad) to put the
+driver at `../s3pad/s3pad.py`. From the s3lcd root, run
 
 ```sh
 python3 utils/examples.py --board esp32-s3-lcd-1.28 --run mahjong --gamepad xbox
 ```
 
 Replace the board name for other displays. The installer copies
-`mahjong_xbox.py` to the board root, the game and its matching artwork
-to `/mahjong`, and the s3pad driver and controller decoder alongside
-the launcher. The default installation still uses the board controls.
+`mahjong_xbox.py` and `s3pad.py` to the board root and puts the game
+and matching artwork in `/mahjong`. The decoder is part of `s3pad.py`.
+The default installation uses the board controls.
 Both modes share the same saves.
 
 On the first connection, hold the controller's Pair button until the
@@ -79,7 +80,7 @@ then call `mahjong_xbox.main()` to replay. If the controller disconnects,
 the game waits for reconnection and neutral input, then redraws the
 current deal and any open menu. If the controller was paired elsewhere,
 exit with Ctrl-C and follow the [shared pairing recovery instructions](../gamepad/README.md#pair-and-reconnect).
-Clearing the board's bond affects all s3pad games.
+The monitor and all Xbox games share the replacement bond.
 
 ## Waveshare ESP32-S3-LCD-1.28
 

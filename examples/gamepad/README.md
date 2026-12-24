@@ -9,34 +9,26 @@ s3lcd and an Xbox Wireless Controller model 1708 running firmware 5.23.6.0.
 
 ## Install s3pad
 
-The monitor and Xbox games use **s3pad v0.1.0**. If you already have
-that version beside s3lcd, skip the clone step.
-
-Look for the `s3pad` repository under the same account that hosts
-`s3lcd`. If you have access to both and your s3lcd origin ends in
-`/s3lcd.git`, run these commands from the s3lcd root in a POSIX shell.
+Use the single-file **s3pad v0.2** driver with polling-based connections.
+Keep a matching checkout alongside s3lcd. If both repositories share an
+owner and host, run these commands from the s3lcd root in a POSIX shell.
 
 ```sh
 origin=$(git remote get-url origin)
-git clone --branch v0.1.0 --depth 1 "${origin%/s3lcd.git}/s3pad.git" ../s3pad
+origin=${origin%.git}
+git clone --depth 1 "${origin%/s3lcd}/s3pad.git" ../s3pad
 ```
 
-For a fork or a different host, use the clone URL from the s3pad project
-page in place of `"${origin%/s3lcd.git}/s3pad.git"` above.
+Alternatively, place the new driver at `../s3pad/s3pad.py`. The installer
+copies only that file for controller support. It includes the BLE driver
+and `s3pad.Decoder`. Upgrade the monitor and Xbox launchers with the
+driver so they can use `pad.state` and polling-based connections.
 
-Alternatively, download the source archive for tag `v0.1.0` and extract it
-beside s3lcd. Rename the extracted directory to `s3pad`. Check that
-`s3pad.py` is directly inside that directory before running the installer.
+For a manual install, run this from the s3lcd root to copy the driver.
+Then copy your chosen example and its display configuration.
 
-```text
-MicroPython/
-├── s3lcd/
-│   └── examples/gamepad/gamepad_monitor.py
-└── s3pad/
-    ├── s3pad.py
-    └── controllers/
-        ├── __init__.py
-        └── xbox.py
+```sh
+mpremote connect /dev/ttyACM0 cp ../s3pad/s3pad.py :
 ```
 
 ## Monitor compatibility
@@ -80,7 +72,7 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run gamepad
 ```
 
 The [example installer](../README.md#example-installer) copies the monitor,
-display configuration and three s3pad files to the board, then starts the
+display configuration and `s3pad.py` to the board, then starts the
 monitor. It leaves the firmware intact. Add `--dry-run` to preview the
 files. Bulk uploads and tests skip this example.
 
@@ -105,14 +97,29 @@ can [re-pair in Roids](../README.md#re-pair-in-roids-on-the-t-display-s3).
 The monitor uses the same saved bond. The RIGHT button shortcut is specific
 to Roids.
 
-To switch controllers or replace a stale bond, stop the monitor and run
-the following at the board REPL. This removes the saved s3pad bond used
-by both the monitor and Roids. Start the monitor again and pair.
+To switch controllers or replace a stale bond, stop the running example
+with **Ctrl-C**. Hold Pair until the logo flashes rapidly, then run this
+at the board REPL. Release the controls once connected.
 
 ```python
+import time
 import s3pad
-s3pad.Gamepad(persist=True).forget()
+
+with s3pad.Gamepad(reconnect=False) as pad:
+    pad.pair()
+    while not pad.poll():
+        if pad.state == "failed":
+            print(pad.error)
+            break
+        time.sleep_ms(10)
+    else:
+        print("Controller ready")
 ```
+
+Call `pair()` once. The next poll starts fresh pairing. The previous
+bond stays saved until the driver stores its replacement. Restart the
+monitor or game after pairing. Use `s3pad.Gamepad().forget()` only to
+erase the shared bond for the monitor and all Xbox games.
 
 ## Read the display
 
@@ -136,35 +143,30 @@ show the same recorded input with the left stick pushed left and A+B held.
 ## Use s3pad in your own game
 
 After installing the driver, this example runs without a display. Press
-A to print the left stick position or Menu to exit. It also exits on
-disconnect. The monitor shows how to retry in a loop.
+A to print the left stick position or Menu to exit. It retries automatically
+after a disconnect.
 
 ```python
 import time
 import s3pad
 
-pad = s3pad.Gamepad(persist=True)
-try:
-    if pad.remembered:
-        pad.connect()
-    else:
-        pad.pair()
-
-    while pad.connected:
+with s3pad.Gamepad() as pad:
+    while True:
         if pad.poll():
             if pad.pressed(s3pad.MENU):
                 break
             if pad.pressed(s3pad.A):
                 print("Left stick", pad.lx, pad.ly)
+        elif pad.state == "failed":
+            print(pad.error)
+            break
         time.sleep_ms(16)
-finally:
-    pad.close()
 ```
 
-Call `poll()` once per game frame. It returns immediately and reports
-whether input is ready. Use `held()` for continuous actions and `pressed()`
-or `released()` for transitions. A short tap can produce both transitions
-in one frame.
+Call `poll()` once per frame, including while disconnected. It advances
+connection setup, retries after three seconds and returns true when input
+is ready. Check `pad.state` for prompts. A quick tap can produce both a
+press and a release during one frame.
 
 | API | Meaning |
 | --- | --- |
@@ -175,8 +177,9 @@ in one frame.
 | `pad.connected`, `pad.ready` | BLE link subscribed and neutral input received, respectively |
 
 The driver owns the MicroPython BLE interrupt handler. Use one session at
-a time. By default `Gamepad()` keeps keys in RAM. The monitor uses
-`persist=True` to store the bond in ESP32 nonvolatile storage (NVS).
+a time. Leaving the `with` block calls `pad.close()`. By default the driver
+stores the bond in ESP32 nonvolatile storage (NVS). Use
+`s3pad.Gamepad(persist=False)` for a session without a saved bond.
 The driver adds no encryption at rest. Treat board backups as sensitive.
 
 For a playable example, see [Roids with Xbox controls](../roids/roids_xbox.py).

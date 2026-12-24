@@ -115,18 +115,25 @@ descent. To request that mode explicitly after Ctrl-C, run
 
 ## Xbox controls
 
-Place the s3pad checkout next to s3lcd. Use the same command with
-`--gamepad xbox`. For the first connection, hold Xbox Pair until the
-logo flashes rapidly. Release all controls after connecting. Press A
-to start or retry. Steer with the D-pad or left stick and hold B for
-thrust. The game pauses when disconnected. Turn the controller back
-on and release the controls to resume.
+Follow the [s3pad v0.2 setup guide](../gamepad/README.md#install-s3pad)
+to put the driver at `../s3pad/s3pad.py`. From the s3lcd root, run
+
+```sh
+python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run tinylander --gamepad xbox
+```
+
+For a manual install, copy `tinylander_core.py`, `tinylander_xbox.py`
+and `s3pad.py` to the board root along with your board's `tft_config.py`
+and any helpers it imports.
+
+For the first connection, hold Xbox Pair until the logo flashes rapidly.
+Release all controls after connecting. Press A to start or retry. Steer
+with the D-pad or left stick and hold B for thrust. The game pauses on
+disconnect. Turn the controller back on and release the controls to resume.
 
 At the REPL use `import tinylander_xbox`, then `tinylander_xbox.main()`
-after Ctrl-C. If the pad was paired elsewhere and reconnect fails,
-press Ctrl-C and run `import s3pad` followed by
-`s3pad.Gamepad(persist=True).forget()`. This clears the board's shared
-s3pad bond for all examples. Restart Xbox mode and pair again.
+after Ctrl-C. If the controller was paired elsewhere, follow the
+[pairing recovery instructions](../gamepad/README.md#pair-and-reconnect).
 
 ## Button controls
 

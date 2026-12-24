@@ -131,9 +131,9 @@ The [monitor](gamepad/README.md#monitor-compatibility) scales to fit
 a visible area of at least 160 × 80 pixels. Xbox games have their own layouts
 and can pair directly without the monitor.
 
-Keep the s3pad checkout next to s3lcd. This example is opt-in and excluded
-from bulk uploads and tests. The command copies the monitor, display
-configuration, s3pad driver and Xbox decoder. Use the board's USB port.
+The installer reads `../s3pad/s3pad.py` from the s3lcd root. The monitor
+is excluded from bulk uploads and tests. The command copies the monitor, display
+configuration and single-file s3pad driver. Use the board's USB port.
 
 ```sh
 python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run gamepad_monitor
@@ -142,8 +142,8 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run gamepad
 Power on a saved Xbox with the logo button. For a first connection, hold
 Pair until the light flashes quickly. The monitor saves one bond in ESP32
 NVS, retries on disconnect and waits for neutral before displaying input.
-To change controllers, stop the monitor and run
-`import s3pad; s3pad.Gamepad(persist=True).forget()` at the board REPL.
+To switch controllers or replace a stale bond, follow the
+[pairing recovery instructions](gamepad/README.md#pair-and-reconnect).
 
 ![Xbox controls with left stick, A and B held](../docs/gamepad_monitor.png)
 ![Raw values for the same report](../docs/gamepad_diagnostics.png)
@@ -411,10 +411,12 @@ On the [T-RGB H583](tiny_lander/README.md#lilygo-t-rgb-h583), press and
 release BOOT to start, then hold it for thrust.
 On the [T-Embed](tiny_lander/README.md#lilygo-t-embed), press to start, turn to steer and hold for thrust.
 On the round Waveshare, tap to start and tilt to steer and control thrust.
-Xbox controls are available with
-`--run tinylander --gamepad xbox`. Manual installs need `tinylander_core.py`.
-Requires at least 128 × 80 pixels. At the board REPL, use `import tinylander`
-to start. Press Ctrl-C to exit and call `tinylander.main()` to play again.
+TinyLander requires at least 128 × 80 pixels. Both launchers use
+`tinylander_core.py`. At the REPL, use `import tinylander` for board
+controls. For [Xbox controls](tiny_lander/README.md#xbox-controls),
+install with `--run tinylander --gamepad xbox` and use
+`import tinylander_xbox`. After Ctrl-C, call `tinylander.main()` or
+`tinylander_xbox.main()` to play again.
 
 ## tiny_toasters.py
 
