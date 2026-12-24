@@ -2,9 +2,17 @@
 
 ![Diamond layout on the 480 × 480 Guition display](board.png)
 
-Match 16 pairs on the [Guition ESP32-4848S040C_I](../../boards/ESP32_4848S040C_I/), the [ESP32-S3-BOX](#esp32-s3-box), the [LilyGO T-Display-S3](#t-display-s3), the [T-Display-S3 AMOLED](#t-display-s3-amoled) or the [T-Display-S3 Pro](#t-display-s3-pro).
-This port of [Mini Mahjong for the LilyGO T5 4.7](https://github.com/russhughes/lilygo_t547)
-keeps the six layouts, eight tile designs, solvable deals and save format of the original.
+Match 16 pairs to clear the board. This port of
+[Mini Mahjong for the LilyGO T5 4.7](https://github.com/russhughes/lilygo_t547)
+keeps the original game's six layouts, eight tile designs, solvable deals and save format.
+
+## Supported boards
+
+- [Guition ESP32-4848S040C_I](#guition-esp32-4848s040c_i)
+- [Espressif ESP32-S3-BOX](#esp32-s3-box)
+- [LilyGO T-Display-S3](#t-display-s3)
+- [LilyGO T-Display-S3 AMOLED](#t-display-s3-amoled)
+- [LilyGO T-Display-S3 Pro](#t-display-s3-pro)
 
 ## Play
 
@@ -124,7 +132,8 @@ mpremote connect /dev/ttyACM0 run examples/mahjong/play.py
 ## Guition ESP32-4848S040C_I
 
 Use the [Guition firmware](../../firmware/ESP32_4848S040C_I/firmware.bin)
-with `s3lcd`, `tft_config` and `gt911`. The game needs no separate fonts.
+with `s3lcd`, `tft_config` and `gt911`. See the [Guition board guide](../../boards/ESP32_4848S040C_I/)
+for setup instructions. The game needs no separate fonts.
 Run the following commands from the repository root, replacing
 `/dev/ttyUSB0` if necessary. Skip the directory creation on updates.
 
