@@ -174,31 +174,28 @@ def message(d, text):
 
 def connect(pad, display):
     """Wait for a neutral report without modifying the deal or pending action."""
-    while True:
-        if not pad.connected:
-            try:
-                if pad.remembered:
-                    message(display, "Power on Xbox")
-                    pad.connect()
-                else:
-                    message(display, "Hold Xbox Pair")
-                    pad.pair()
-            except (OSError, RuntimeError, ValueError) as error:
-                print("Xbox connection failed:", error)
+    state = None
+    while not pad.poll() or pad.buttons:
+        if state != pad.state:
+            state = pad.state
+            if state == "failed":
+                raise RuntimeError(pad.error)
+            if state == "retry":
+                print("Xbox connection failed:", pad.error)
                 message(display, "Retry in 3s")
-                time.sleep_ms(3000)
-                continue
-        message(display, "Release controls")
-        while pad.connected:
-            if pad.poll() and not pad.buttons:
-                return
-            time.sleep_ms(10)
+            elif state == "connecting":
+                message(display, "Power on Xbox")
+            elif state == "pairing":
+                message(display, "Hold Xbox Pair")
+            else:
+                message(display, "Release controls")
+        time.sleep_ms(10)
 
 
 def run(display, assets, saves, trace=False):
     """Pair or reconnect, resume the saved game and release BLE on Ctrl-C."""
     board = XboxBoard(display, assets, saves)
-    pad = s3pad.Gamepad(persist=True)
+    pad = s3pad.Gamepad()
     try:
         while True:
             connect(pad, display)

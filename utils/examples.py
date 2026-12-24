@@ -153,8 +153,7 @@ def upload_plan(board, names, gamepad=None):
         if xbox and name in XBOX_PROGRAMS:
             add(XBOX_PROGRAMS[name])
         if name == "gamepad_monitor" or (xbox and name in XBOX_PROGRAMS):
-            for path in ("s3pad.py", "controllers/__init__.py", "controllers/xbox.py"):
-                files[path] = ROOT.parent / "s3pad" / path
+            files["s3pad.py"] = ROOT.parent / "s3pad/s3pad.py"
         if name == "mahjong":
             # Load just the portable display table, without importing the device game.
             layouts = runpy.run_path(str(EXAMPLES / "mahjong/layouts.py"))

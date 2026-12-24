@@ -430,8 +430,13 @@ class Display:
             self.stars.append((x, y, s3lcd.WHITE if i % 6 == 0 else STAR))
         self.update(flight)
 
-    def countdown(self, flight):
-        """Draw three large vector digits before the first player flight."""
+    def countdown(self, flight, wait=utime.sleep_ms):
+        """Draw the three countdown digits before the first player flight.
+
+        Args:
+            flight: Flight to draw behind the digits.
+            wait: Delay function accepting milliseconds.
+        """
         size = min(self.width, self.height) // 10
         x = self.width // 2 - size // 2
         y = (self.height + self.hud_height) // 2 - size
@@ -450,7 +455,7 @@ class Display:
                 self.tft.line(x + a * size, y + b * size,
                               x + c * size, y + d * size, AMBER)
             self.tft.show()
-            utime.sleep_ms(1000)
+            wait(1000)
 
     def background(self, flight):
         """Draw the sky, terrain and landing pad into the current buffer."""
@@ -623,6 +628,8 @@ def demo_step(flight):
 
 def play(display, buttons, controller=None):
     """Show demo flights until a button starts the first player flight."""
+    animation_wait = getattr(controller, "wait_animation", utime.sleep_ms)
+
     def pressed():
         if controller:
             return controller.start(display.tft)
@@ -674,7 +681,7 @@ def play(display, buttons, controller=None):
                     if wait_for_tap(FRAME_MS):
                         return True
                 else:
-                    utime.sleep_ms(FRAME_MS)
+                    animation_wait(FRAME_MS)
 
         if demo:
             for _ in range(DEMO_PAUSE_MS // BUTTON_POLL_MS):
@@ -704,7 +711,7 @@ def play(display, buttons, controller=None):
         if controller:
             controller.prepare(display.tft)
         if first_game:
-            display.countdown(flight)
+            display.countdown(flight, animation_wait)
             if isinstance(controller, WheelControls):
                 controller.prepare(display.tft)
             first_game = False

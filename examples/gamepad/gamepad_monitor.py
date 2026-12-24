@@ -187,62 +187,59 @@ class Screen:
 
 
 def run(ui, pad):
+    """Update the monitor as the driver connects and recovers.
+
+    Args:
+        ui: Screen for the board's display.
+        pad: Gamepad owned by the caller.
+    """
     details = False
+    state = None
+    last = since = time.ticks_ms()
+    count, rate = pad.reports, 0
     while True:
-        if pad.remembered:
-            ui.status("Connecting", "Power on Xbox")
-        else:
-            ui.status("Pairing", "Hold Pair to flash")
-        try:
-            if pad.remembered:
-                pad.connect()
+        ready = pad.poll()
+        now = time.ticks_ms()
+        changed = state != pad.state
+        if changed:
+            previous, state = state, pad.state
+            if state == "connecting":
+                ui.status("Connecting", "Power on Xbox")
+            elif state == "pairing":
+                ui.status("Pairing", "Hold Pair to flash")
+            elif state == "retry":
+                ui.status(pad.error, "Retry in 3 seconds")
+            elif state == "failed":
+                ui.status(pad.error, "Ctrl-C to exit")
+            elif state == "neutral":
+                ui.status("Connected", "Release controls")
+            if pad.connected and previous not in ("ready", "neutral"):
+                print("Model", pad.model or "unknown", "firmware", pad.firmware or "unknown")
+        if pad.pressed(s3pad.VIEW):
+            details = not details
+        elapsed = time.ticks_diff(now, since)
+        if elapsed >= 1000:
+            rate = (pad.reports-count)*1000//elapsed
+            count, since = pad.reports, now
+        if ready and (changed or time.ticks_diff(now, last) >= 33):
+            last = now
+            if details:
+                ui.diagnostics(pad, rate)
             else:
-                pad.pair()
-        except (RuntimeError, OSError) as exc:
-            ui.status(str(exc), "Retry in 3 seconds")
-            time.sleep_ms(3000)
-            continue
-        ui.status("Connected", "Release controls")
-        print("Model", pad.model or "unknown", "firmware", pad.firmware or "unknown")
-        last = since = time.ticks_ms()
-        count, rate = pad.reports, 0
-        waiting = True
-        while pad.connected:
-            ready = pad.poll()
-            now = time.ticks_ms()
-            if pad.pressed(s3pad.VIEW):
-                details = not details
-            elapsed = time.ticks_diff(now, since)
-            if elapsed >= 1000:
-                rate = (pad.reports-count)*1000//elapsed
-                count, since = pad.reports, now
-            if not ready:
-                if not waiting:
-                    ui.status("Connected", "Release controls")
-                waiting = True
-            elif waiting or time.ticks_diff(now, last) >= 33:
-                waiting, last = False, now
-                if details:
-                    ui.diagnostics(pad, rate)
-                else:
-                    ui.controls(pad, rate)
-                ui.d.show()
-            time.sleep_ms(4)
-        ui.status("Disconnected", "Retry in 3 seconds")
-        time.sleep_ms(3000)
+                ui.controls(pad, rate)
+            ui.d.show()
+        time.sleep_ms(4)
 
 
 def main():
+    """Run the monitor and release the radio and display on exit."""
     d = tft_config.config(tft_config.WIDE)
-    pad = s3pad.Gamepad(persist=True, info=True)
     d.init()
     try:
-        run(Screen(d), pad)
+        with s3pad.Gamepad(info=True) as pad:
+            run(Screen(d), pad)
     finally:
-        try:
-            pad.close()
-        finally:
-            d.deinit()
+        d.deinit()
 
 
 if __name__ == "__main__":

@@ -23,32 +23,27 @@ class Xbox:
     action = "A"
 
     def __init__(self):
-        self.pad = s3pad.Gamepad(persist=True)
+        self.pad = s3pad.Gamepad()
 
     def poll(self, display):
         """Pause until a connection and neutral input are available."""
         pad = self.pad
-        if pad.poll():
-            return
-        while True:
-            if not pad.connected:
-                try:
-                    if pad.remembered:
-                        message(display, "Power on Xbox")
-                        pad.connect()
-                    else:
-                        message(display, "Hold Xbox Pair")
-                        pad.pair()
-                except (OSError, RuntimeError, ValueError) as error:
-                    print("Xbox connection failed:", error)
+        state = None
+        while not pad.poll():
+            if state != pad.state:
+                state = pad.state
+                if state == "failed":
+                    raise RuntimeError(pad.error)
+                if state == "retry":
+                    print("Xbox connection failed:", pad.error)
                     message(display, "Retry in 3s")
-                    time.sleep_ms(3000)
-                    continue
-            message(display, "Release controls")
-            while pad.connected:
-                if pad.poll():
-                    return
-                time.sleep_ms(10)
+                elif state == "connecting":
+                    message(display, "Power on Xbox")
+                elif state == "pairing":
+                    message(display, "Hold Xbox Pair")
+                else:
+                    message(display, "Release controls")
+            time.sleep_ms(10)
 
     def active(self, bit):
         """Include taps that ended between two polls."""
@@ -61,6 +56,19 @@ class Xbox:
 
     def prepare(self, display):
         """The gamepad has already passed its neutral check."""
+
+    def wait_animation(self, ms):
+        """Service BLE during countdown and crash frames without advancing play.
+
+        Args:
+            ms: Animation delay in milliseconds.
+        """
+        start = time.ticks_ms()
+        remaining = ms
+        while remaining > 0:
+            time.sleep_ms(min(20, remaining))
+            self.pad.poll()
+            remaining = ms - time.ticks_diff(time.ticks_ms(), start)
 
     def sample(self, display):
         """Read both steering directions and thrust from the same frame."""

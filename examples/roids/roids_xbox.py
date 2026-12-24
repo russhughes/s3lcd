@@ -115,31 +115,29 @@ class Controls:
         cannot trigger actions when play resumes.
         """
         pad = self.pad
-        if pad.poll():
-            return
-        force_pair = False
-        while True:
-            if not pad.connected:
-                try:
-                    if not force_pair and pad.remembered:
-                        message(display, "Roids paused", "Power on Xbox")
-                        pad.connect()
-                    else:
-                        hint = "Release RIGHT. Hold Xbox Pair" if force_pair else "Hold Pair"
-                        message(display, "Pair Xbox", hint)
+        state = None
+        while not pad.poll():
+            if state != pad.state:
+                state = pad.state
+                if state == "failed":
+                    raise RuntimeError(pad.error)
+                if state == "retry":
+                    print("Xbox connection failed:", pad.error)
+                    if self._retry(display):
                         pad.pair()
-                except (OSError, RuntimeError, ValueError) as exc:
-                    print("Xbox connection failed:", exc)
-                    force_pair = self._retry(display)
-                    continue
-                force_pair = False
-                self._wait_release = False
-            message(display, "Connected", "Release controls")
-            while pad.connected:
-                if pad.poll():
-                    display.fill(0)
-                    return
-                time.sleep_ms(10)
+                    else:
+                        pad.connect()
+                elif state == "connecting":
+                    message(display, "Roids paused", "Power on Xbox")
+                elif state == "pairing":
+                    hint = "Release RIGHT. Hold Xbox Pair" if self._wait_release else "Hold Pair"
+                    message(display, "Pair Xbox", hint)
+                else:
+                    message(display, "Connected", "Release controls")
+            time.sleep_ms(10)
+        self._wait_release = False
+        if state is not None:
+            display.fill(0)
 
 
 def main():
@@ -148,7 +146,7 @@ def main():
     if getattr(tft_config, "BOARD", None) == "t-display-s3":
         import tft_buttons
         pair_button = tft_buttons.Buttons().right
-    pad = s3pad.Gamepad(persist=True)
+    pad = s3pad.Gamepad()
     try:
         roids_core.main(Controls(pad, pair_button))
     finally:
