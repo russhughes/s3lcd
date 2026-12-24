@@ -1,24 +1,21 @@
-"""
-roids.py - Asteroids style game demo using polygons.
-"""
+"""Shared Roids game loop for board buttons and Xbox controls."""
 
 import math
 import random
 import utime
-import micropython
 import s3lcd
 import tft_config
-import tft_buttons as Buttons
 
 
-tft = tft_config.config(tft_config.WIDE)
-buttons = Buttons.Buttons()
-
-
-def main():
-    '''
-    Game on!
-    '''
+def main(buttons=None):
+    """Play with board pins, or inject five active-low controls."""
+    if buttons is None:
+        import tft_buttons
+        buttons = tft_buttons.Buttons()
+        poll = None
+    else:
+        poll = getattr(buttons, "poll", None)
+    tft = tft_config.config(tft_config.WIDE)
 
     class Poly():
         '''
@@ -284,6 +281,9 @@ def main():
 
         # game loop
         while True:
+            # A disconnected controller waits here, before advancing physics.
+            if poll is not None:
+                poll(tft)
             last_frame = utime.ticks_ms()
 
             # add roids if there are none
@@ -328,7 +328,7 @@ def main():
                 if buttons.fire and buttons.fire.value() == 0 and len(missiles) < missile_max:
 
                     # limit missiles firing to once every missile_rate ms
-                    if last_frame - missile_last > missile_rate:
+                    if utime.ticks_diff(last_frame, missile_last) > missile_rate:
 
                         # fire missile in direction ship in facing
                         v_y = math.sin(ship.angle) * missile_velocity
@@ -364,10 +364,9 @@ def main():
 
             # wait until frame time expires
             tft.show()
-            while utime.ticks_ms() - last_frame < frame_time:
-                pass
+            remaining = frame_time - utime.ticks_diff(utime.ticks_ms(), last_frame)
+            if remaining > 0:
+                utime.sleep_ms(remaining)
 
     finally:
         tft.deinit()
-
-main()

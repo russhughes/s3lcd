@@ -61,9 +61,9 @@ PROGRAMS = {Path(path).stem: path for path in (
     "bitarray.py", "bitmap_fonts.py", "blit_tests/blit_bounce.py", "chango/chango.py",
     "color_test.py", "feathers.py", "hello.py", "hershey.py", "jpg_tests/jpg_bounce.py",
     "jpg_tests/jpg_logo.py", "jpg_tests/jpg_tests.py", "mono_fonts/mono_fonts.py",
-    "nasa/nasa_clock.py", "nasa/nasa_images.py", "noto_fonts.py", "pinball.py",
+    "nasa/nasa_clock.py", "nasa/nasa_images.py", "noto_fonts.py", "pinball/pinball.py",
     "png_tests/png_bounce.py", "png_tests/alien.py", "png_tests/png_write.py",
-    "proverbs/proverbs.py", "roids.py", "scroll.py", "tiny_hello.py",
+    "proverbs/proverbs.py", "roids/roids.py", "scroll.py", "tiny_hello.py",
     "tiny_lander/tinylander.py", "tiny_toasters/tiny_toasters.py", "toasters/toasters.py",
     "toasters_jpg/toasters_jpg.py", "watch/watch.py",
 )}
@@ -113,6 +113,8 @@ def upload_plan(board, names):
             add(f"{config}/tft_buttons.py")
 
     for name in names:
+        if name == "roids":
+            add("roids/roids_core.py")
         if name == "mahjong":
             # Load just the portable display table, without importing the device game.
             displays = runpy.run_path(str(EXAMPLES / "mahjong/layouts.py"))["DISPLAYS"]
