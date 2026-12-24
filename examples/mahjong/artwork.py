@@ -7,7 +7,7 @@ import zlib
 from PIL import Image, ImageDraw, ImageFont
 
 from game import NAMES
-from layouts import BUTTONS, DISPLAYS
+from layouts import BUTTONS, DISPLAYS, T_RGB
 from screen import GROUND
 from tiles import SYMBOLS, INK, MID, EDGE, PAPER
 
@@ -383,6 +383,6 @@ def build(filename, images):
 
 
 if __name__ == "__main__":
-    for layout in DISPLAYS.values():
+    for layout in (*DISPLAYS.values(), T_RGB):
         generate = button_sprites if layout.button_menu is not None else touch_sprites
         build(layout.archive, generate(layout))

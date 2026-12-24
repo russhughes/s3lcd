@@ -14,6 +14,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-Display-S3 AMOLED](#t-display-s3-amoled)
 - [LilyGO T-Display-S3 Pro](#t-display-s3-pro)
 - [LilyGO T-Embed](#lilygo-t-embed)
+- [LilyGO T-RGB H583](#lilygo-t-rgb-h583)
 - [LilyGO T-HMI](#lilygo-t-hmi)
 - [WT32-SC01 Plus](#wt32-sc01-plus)
 - [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128)
@@ -43,7 +44,7 @@ the deal and the shading preference in alternating `save0.json` and `save1.json`
 
 ## Xbox controls
 
-All nine board profiles above have an Xbox installation option. Keep
+All ten board profiles above have an Xbox installation option. Keep
 the s3pad and s3lcd checkouts side by side. From the s3lcd root, run
 
 ```sh
@@ -158,6 +159,16 @@ python3 utils/examples.py --board t-display-s3-pro --port /dev/ttyACM0 --run mah
 
 The installer copies the display and touch drivers, game modules and
 `ui480x222.bin`. Saved games stay in `/mahjong`.
+
+## LilyGO T-RGB H583
+
+The 2.1-inch half-circle display uses a centered grid and inset touch controls.
+The installer selects `ui_h583.bin` using the board profile because the
+square Guition has the same 480 × 480 resolution.
+
+```sh
+python3 utils/examples.py --board t-rgb --run mahjong
+```
 
 ## LilyGO T-Embed
 
@@ -325,7 +336,8 @@ Tile positions use half-grid units so raised tiles can overlap two rows.
 
 | Screen | Tile spacing | Input | RGB565 archive |
 | --- | --- | --- | --- |
-| 480 × 480 | 76 × 86 | Touch | `ui.bin` |
+| 480 × 480 H583 | 58 × 62 | Touch | `ui_h583.bin` |
+| 480 × 480 Guition | 76 × 86 | Touch | `ui.bin` |
 | 480 × 320 | 60 × 76 | Touch | `ui480x320.bin` |
 | 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
 | 320 × 240 | 52 × 43 | Touch | `ui320x240.bin` |

@@ -103,7 +103,7 @@ def run(autoplay=False, trace=False, buttons=None, xbox=False):
     board = getattr(tft_config, "BOARD", "")
     # The Guition firmware predates the BOARD field and uses native RGB rotation.
     guition = board in ("", "esp32-4848s040c_i") and buttons is None
-    if not guition:
+    if not guition and board != "t-rgb":
         rotation = tft_config.WIDE
         d = tft_config.config(rotation=rotation)
     else:

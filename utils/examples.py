@@ -47,6 +47,7 @@ BOARDS = {
     "t-display-s3-pro": Board("t-display-s3-pro", "480x222", 16, octal=True,
                               mahjong=True, touch=True),
     "t-dongle-s3": Board("t-dongle-s3", "160x80", 16),
+    "t-rgb": Board("t-rgb", "480x480", 16, octal=True, touch=True, mahjong=True),
     "t-embed": Board("t-embed", "320x170", 16, octal=True, mahjong=True),
     "t-hmi": Board("t-hmi", "320x240", 16, octal=True, touch=True, mahjong=True),
     "t-qt-pro": Board("t-qt-pro", "128x128", 4),
@@ -95,7 +96,9 @@ def unavailable(board, gamepad=None):
         skipped["pinball"] = skipped["roids"] = "no button mapping"
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):
         skipped["roids"] = "incomplete roids button mapping"
-    if board.config == "gc9a01":
+    if board.config == "t-rgb":
+        skipped["roids"] = "requires an Xbox controller"
+    if board.config in ("gc9a01", "t-rgb"):
         skipped["pinball"] = "only one onboard button"
     if gamepad == "xbox":
         # Xbox supplies every gameplay action. The recovery button is optional.
@@ -147,8 +150,8 @@ def upload_plan(board, names, gamepad=None):
                 files[path] = ROOT.parent / "s3pad" / path
         if name == "mahjong":
             # Load just the portable display table, without importing the device game.
-            displays = runpy.run_path(str(EXAMPLES / "mahjong/layouts.py"))["DISPLAYS"]
-            layout = displays[tuple(map(int, board.size.split("x")))]
+            layouts = runpy.run_path(str(EXAMPLES / "mahjong/layouts.py"))
+            layout = layouts["for_size"](tuple(map(int, board.size.split("x"))), board.config)
             for file in ("game.py", "layouts.py", "saves.py", "screen.py", "play.py", layout.archive):
                 add(f"mahjong/{file}", f"mahjong/{file}")
             if xbox:

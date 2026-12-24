@@ -213,7 +213,7 @@ class Flight:
 
     def ease_round_flights(self):
         """Apply the round panel settings once, before the first player reset."""
-        self.pad_width = 42
+        self.pad_width = max(42, self.pad_width)
         self.start_vx = round(self.start_vx * 0.75)
         self.safe_vx = round(self.safe_vx * 1.3)
         self.safe_vy = round(self.safe_vy * 1.3)
@@ -393,9 +393,9 @@ class Display:
         self.demo_only = demo_only
         self.action = "PRESS"
         self.tft = tft
-        # Inscribe the complete flight area in the round 240-pixel panel.
+        # Inscribe the complete flight area in the round panel.
         self.round_panel = round_panel
-        self.offset = 37 if round_panel else 0
+        self.offset = tft.width() * 37 // 240 if round_panel else 0
         self.width = tft.width() - 2 * self.offset
         self.height = tft.height() - 2 * self.offset
 
@@ -571,20 +571,23 @@ class Display:
             draw_ship(self.tft, x + o - self.width, y + o, flight)
         if o:
             # Hide the overflow of both copies at the wrap seam.
-            self.tft.fill_rect(0, 0, o, 240, s3lcd.BLACK)
-            self.tft.fill_rect(o + self.width, 0, o, 240, s3lcd.BLACK)
+            cx = self.tft.width() // 2
+            top = o // 2 - 1
+            bottom = self.tft.height() - o // 2 - 5
+            self.tft.fill_rect(0, 0, o, self.tft.height(), s3lcd.BLACK)
+            self.tft.fill_rect(o + self.width, 0, o, self.tft.height(), s3lcd.BLACK)
             if self.demo or flight.state != 'flying':
-                self.tft.text(font, "TinyLander", 80, 17, STAR)
+                self.tft.text(font, "TinyLander", cx - 40, top, STAR)
             else:
-                self.tft.text(font, "THR", 80, 17, AMBER)
-                self.tft.rect(110, 17, 50, 8, STAR)
+                self.tft.text(font, "THR", cx - 40, top, AMBER)
+                self.tft.rect(cx - 10, top, 50, 8, STAR)
                 power = round(48 * flight.throttle)
                 if power:
-                    self.tft.fill_rect(111, 18, power, 6, ORANGE)
-                self.tft.hline(90, 217, 61, STAR)
-                self.tft.vline(120, 212, 11, s3lcd.WHITE)
+                    self.tft.fill_rect(cx - 9, top + 1, power, 6, ORANGE)
+                self.tft.hline(cx - 30, bottom, 61, STAR)
+                self.tft.vline(cx, bottom - 5, 11, s3lcd.WHITE)
                 turn = flight.heading
-                self.tft.fill_circle(120 + max(-30, min(30, turn * 3)), 217, 3,
+                self.tft.fill_circle(cx + max(-30, min(30, turn * 3)), bottom, 3,
                                      s3lcd.GREEN if abs(turn) <= flight.safe_tilt else AMBER)
         self.instruments(flight)
 
@@ -734,10 +737,11 @@ def main(rotation=None, buttons=None, controller=None):
     """Use board controls, one to three active-low pins, () for demo or a controller."""
     import tft_config
 
-    round_panel = getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28"
+    waveshare = getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28"
+    round_panel = waveshare or getattr(tft_config, "ROUND", False)
     if rotation is None:
         rotation = tft_config.WIDE
-    use_tilt = round_panel and buttons is None and controller is None and rotation == 0
+    use_tilt = waveshare and buttons is None and controller is None and rotation == 0
     if controller is not None:
         buttons = ()
     elif buttons is None:
@@ -748,7 +752,11 @@ def main(rotation=None, buttons=None, controller=None):
         if not callable(getattr(pin, 'value', None)) or pin in buttons[:i]:
             raise ValueError("Use distinct active-low button inputs")
 
-    tft = tft_config.config(rotation=rotation)
+    if getattr(tft_config, "BOARD", None) == "t-rgb" and rotation == 0:
+        # Every frame is redrawn, so draw directly into the idle RGB buffer.
+        tft = tft_config.config(rotation=rotation, zero_copy=True)
+    else:
+        tft = tft_config.config(rotation=rotation)
     tft.init()
     try:
         if use_tilt and len(buttons) == 1:

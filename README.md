@@ -53,6 +53,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
 | [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | 80 | 79.43 | 63.23 / 63.08 / 75.10 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py)<br>[tft_rotary.py](examples/configs/t-embed/tft_rotary.py) |
 | [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_touch.py](examples/configs/t-hmi/tft_touch.py) (XPT2046)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
+| [LilyGO T-RGB H583](#lilygo-t-rgb-h583) | 480×480 | RGB | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-rgb/tft_config.py)<br>[tft_touch.py](examples/configs/t-rgb/tft_touch.py) (FT3267)<br>[tft_buttons.py](examples/configs/t-rgb/tft_buttons.py) |
 | [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | 80 | 226.33 | 189.40 / 137.03 / 179.18 | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-Touch Bar LCD](https://lilygo.cc/products/t-touch-bar) | 320×40 | SPI | 40 | 164.47 | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-touch-bar/tft_config.py)<br>[tft_touch.py](examples/configs/t-touch-bar/tft_touch.py) (FT6336U)<br>[test_touch.py](examples/configs/t-touch-bar/test_touch.py) (optional test) |
@@ -320,6 +321,27 @@ RGB565 blits can still use DMA automatically.
 Both directions map to the single GPIO 0 button. Two independent controls
 require a different input mapping. The board has no PSRAM, so scrolling
 uses the [CPU fallback](#dma-implementation-and-limitations).
+
+### LilyGO T-RGB H583
+
+Use the `t-rgb` profile for the 2.1-inch half-circle model with FT3267 touch.
+The [LilyGO variants](https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB)
+use different touch controllers. This profile initializes the ST7701S and
+resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
+
+After installing the generic 16 MiB octal image, run these commands from
+the repository root to check the display and touch.
+
+```sh
+mpremote fs cp examples/configs/t-rgb/tft_config.py examples/configs/t-rgb/tft_touch.py :
+mpremote run examples/configs/t-rgb/test_display.py
+```
+
+Check the rings and color labels. The first touch clears the color bars.
+Drag a finger to move the yellow dot and check that the rings stay still.
+Press Ctrl-C to exit. Use touch for [Mahjong](examples/mahjong/README.md#lilygo-t-rgb-h583)
+and BOOT for one-button TinyLander. Xbox controls are available for both
+games and required for Roids on this board.
 
 ### LilyGO T-Embed
 

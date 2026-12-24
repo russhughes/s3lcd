@@ -37,7 +37,11 @@ def main(buttons=None):
         poll = None
     else:
         poll = getattr(buttons, "poll", None)
-    tft = tft_config.config(tft_config.WIDE)
+    if getattr(tft_config, "BOARD", None) == "t-rgb":
+        # Preserve unchanged pixels when swapping the two RGB buffers.
+        tft = tft_config.config(tft_config.WIDE, dirty_tracking=True)
+    else:
+        tft = tft_config.config(tft_config.WIDE)
 
     class Poly():
         '''
@@ -272,7 +276,8 @@ def main(buttons=None):
         tft.fill(s3lcd.BLACK)
         width = tft.width()
         height = tft.height()
-        round_panel = getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28"
+        round_panel = (getattr(tft_config, "ROUND", False) or
+                       getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28")
         center = width // 2
 
         rad_max = 2 * math.pi               # 360' in radians

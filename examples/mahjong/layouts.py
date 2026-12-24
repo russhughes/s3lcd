@@ -63,8 +63,29 @@ DISPLAYS = {
 }
 
 
-def for_display(display):
-    size = display.width(), display.height()
+# Keep the corners of the tile grid and both toolbars inside the H583 bezel.
+T_RGB = Layout(
+    "ui_h583.bin", (58, 62), (66, 112), (53, 56),
+    title=(84, 78, 110, 28), counter=(194, 78, 92, 28),
+    toggle=(286, 78, 110, 28), touch_buttons=(98, 366, 68, 38, 4, 72, 0),
+    highlight=(1, 4))
+
+
+def for_size(size, board):
+    """Distinguish the H583 from the square Guition at the same resolution."""
+    if size == (480, 480) and board == "t-rgb":
+        return T_RGB
     if size not in DISPLAYS:
         raise ValueError("Unsupported Mahjong display: %d x %d" % size)
     return DISPLAYS[size]
+
+
+def for_display(display):
+    """Select geometry using the installed board profile when available."""
+    try:
+        import tft_config
+    except ImportError:
+        board = ""
+    else:
+        board = getattr(tft_config, "BOARD", "")
+    return for_size((display.width(), display.height()), board)
