@@ -48,10 +48,11 @@ from this folder. Add `tft_config.py`, `tft_buttons.py` and `tft_tilt.py`
 from the [round board configuration](../configs/gc9a01/).
 
 Hold the board in a comfortable position with the screen facing up.
-Tap the display once or press and release rear BOOT to start or retry.
-Hold still during HOLD LEVEL to set neutral. The accelerometer detects
-a jolt, so a bump to the case can also start a flight. Timer 0 samples
-for taps while waiting. Tap detection stops before calibration and flight.
+Tap the display firmly or press and release rear BOOT to start or retry.
+Hold still during HOLD LEVEL to set neutral. The QMI8658 hardware detector
+uses the FIRM preset and accepts only Z-axis taps. A double tap counts
+as one action. Detection stops during flight and resumes at the retry
+prompt. Timer 0 stays available.
 Release BOOT before resetting the board.
 
 - Tilt left to rotate right and tilt right to rotate left. Steering

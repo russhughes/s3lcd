@@ -39,9 +39,10 @@ buttons.
 python3 utils/examples.py --board esp32-s3-lcd-1.28 --port /dev/ttyACM0 --run roids
 ```
 
-Hold the screen face up. Tap the display or press and release rear BOOT.
-Stay still during HOLD LEVEL to set neutral. The accelerometer senses the
-tap, so a bump can also start the game. Tap detection stops during play.
+Hold the screen face up. Tap firmly or press and release rear BOOT.
+Stay still during HOLD LEVEL to set neutral. The QMI8658 hardware detector
+uses the FIRM preset and accepts only Z-axis taps. Detection stops during
+play and leaves Timer 0 available.
 After calibration a three-second countdown gives you time to get ready.
 The first two asteroids appear near the rim. Asteroids start at one-third
 speed and gradually reach normal speed over 12 seconds. Steering and

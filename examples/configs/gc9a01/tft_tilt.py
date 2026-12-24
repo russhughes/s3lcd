@@ -211,9 +211,13 @@ class HardwareTilt(Tilt):
 
     def tap(self):
         """Consume a hardware single or double Z tap as one action, either polarity."""
-        if not (self._read(0x2F) & 2):
-            return False
-        event = self._read(0x59)
+        try:
+            if not (self._read(0x2F) & 2):
+                return False
+            event = self._read(0x59)
+        except OSError:
+            self.failed = True
+            raise
         return (event & 0x30) == 0x30 and (event & 3) in (1, 2)
 
     def wait_tap(self, timeout_ms):
@@ -237,3 +241,24 @@ class HardwareTilt(Tilt):
                 self._saved_tap = None
         finally:
             super().close()
+
+
+class FlightTilt(HardwareTilt):
+    """Use FIRM Z taps only at the launch and retry prompts."""
+
+    paused = False
+
+    def prepare(self, display):
+        """Keep steering active but stop detecting impacts during flight."""
+        self._write(9, 0x80)
+        self.paused = True
+        super().prepare(display)
+
+    def start(self, display):
+        """Rearm at touchdown and discard any pending event before retry."""
+        if self.paused:
+            self._read(0x2F)
+            self._read(0x59)
+            self._write(9, 0x81)
+            self.paused = False
+        return super().start(display)

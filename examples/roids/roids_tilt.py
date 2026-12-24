@@ -5,7 +5,7 @@
 
 import utime
 import vga1_8x8 as font
-from tft_tilt import Tilt
+from tft_tilt import FlightTilt
 
 
 class Action:
@@ -31,7 +31,7 @@ class Controls:
         self.ready = False
         self.held = self.raw = False
         self.changed = utime.ticks_ms()
-        self.tilt = Tilt(button)
+        self.tilt = FlightTilt(button)
 
     def launch(self, display):
         """Wait for a tap or BOOT, then measure the player's neutral pose."""
@@ -47,7 +47,7 @@ class Controls:
             display.text(font, text, 120 - len(text) * 4, y, color)
         display.show()
         while not self.tilt.start(display):
-            utime.sleep_ms(15)
+            utime.sleep_ms(1)
         while self.tilt.start(display):
             utime.sleep_ms(15)
         display.fill(0)
@@ -79,5 +79,5 @@ class Controls:
             self.changed = now
 
     def close(self):
-        """Release the tap timer and restore the accelerometer."""
+        """Restore the QMI8658 registers on exit."""
         self.tilt.close()

@@ -628,6 +628,13 @@ def play(display, buttons, controller=None):
                 return True
         return False
 
+    def wait_for_tap(ms):
+        """Use idle time between demo frames to catch brief hardware events."""
+        if controller and hasattr(controller, "wait_tap"):
+            return controller.wait_tap(ms)
+        utime.sleep_ms(ms)
+        return False
+
     def fly(demo):
         """Run one flight and return early on a demo start request."""
         while flight.state == 'flying':
@@ -645,7 +652,12 @@ def play(display, buttons, controller=None):
                 flight.step(not buttons[0].value(), not buttons[1].value(), burn)
             display.update(flight)
             elapsed = utime.ticks_diff(utime.ticks_ms(), start)
-            utime.sleep_ms(max(0, FRAME_MS - elapsed))
+            delay = max(0, FRAME_MS - elapsed)
+            if demo:
+                if wait_for_tap(delay):
+                    return True
+            else:
+                utime.sleep_ms(delay)
 
         if flight.state == 'crashed':
             for age in range(1, BURST_FRAMES):
@@ -653,13 +665,16 @@ def play(display, buttons, controller=None):
                     return True
                 flight.burst = age
                 display.update(flight)
-                utime.sleep_ms(FRAME_MS)
+                if demo:
+                    if wait_for_tap(FRAME_MS):
+                        return True
+                else:
+                    utime.sleep_ms(FRAME_MS)
 
         if demo:
             for _ in range(DEMO_PAUSE_MS // BUTTON_POLL_MS):
-                if pressed():
+                if pressed() or wait_for_tap(BUTTON_POLL_MS):
                     return True
-                utime.sleep_ms(BUTTON_POLL_MS)
         return False
 
     flight = Flight(display.width, display.height)
@@ -692,7 +707,8 @@ def play(display, buttons, controller=None):
         while pressed():
             utime.sleep_ms(BUTTON_POLL_MS)
         while not pressed():
-            utime.sleep_ms(BUTTON_POLL_MS)
+            if wait_for_tap(BUTTON_POLL_MS):
+                break
 
 
 def controls():
@@ -737,8 +753,8 @@ def main(rotation=None, buttons=None, controller=None):
     try:
         if use_tilt and len(buttons) == 1:
             try:
-                from tft_tilt import Tilt
-                controller = Tilt(buttons[0])
+                from tft_tilt import FlightTilt
+                controller = FlightTilt(buttons[0])
             except (ImportError, OSError, ValueError) as error:
                 print("Tilt unavailable, using one-button descent:", error)
         display = Display(tft, not buttons and not controller, round_panel)
