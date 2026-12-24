@@ -38,7 +38,8 @@ product page or documentation. **Pixels** gives the landscape resolution.
 - **Files** lists the display and input modules. Match `tft_config.py` to the
   panel and wiring, even when two boards use the same firmware. CoreS3 also
   needs `m5cores3.py`. The dedicated Guition image includes both listed modules.
-  Copy button and touch modules only if your application uses them.
+  Copy `tft_buttons.py`, `tft_touch.py`, or both as required by your application
+  or the example you want to run.
 
 | Board | Pixels | Bus | Max<br>MHz | Show<br>FPS | Scroll FPS<br>CPU / DMA / Combined | Flash /<br>PSRAM | Firmware | Files |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
