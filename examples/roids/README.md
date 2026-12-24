@@ -33,6 +33,32 @@ For another board, change `--board` to its configuration name. Check its
 launcher for all five actions on that board, or wire and configure more
 buttons.
 
+### Waveshare ESP32-S3-LCD-1.28
+
+```sh
+python3 utils/examples.py --board esp32-s3-lcd-1.28 --port /dev/ttyACM0 --run roids
+```
+
+Hold the screen face up. Tap the display or press and release rear BOOT.
+Stay still during HOLD LEVEL to set neutral. The accelerometer senses the
+tap, so a bump can also start the game. Tap detection stops during play.
+After calibration a three-second countdown gives you time to get ready.
+The first two asteroids appear near the rim. Asteroids start at one-third
+speed and gradually reach normal speed over 12 seconds. Steering and
+automatic fire respond at the usual rate.
+
+- Tilt left to turn right or right to turn left, as in TinyLander.
+  Return to neutral to stop turning.
+- Lift the edge closest to you to increase thrust. Lower it to neutral
+  to coast. The ship fires automatically while alive.
+- Press BOOT for one hyperspace jump. Release before jumping again.
+  The ship respawns at the center after a collision.
+
+Objects wrap to the opposite side of the circle. For manual installation
+include [roids_tilt.py](roids_tilt.py) and
+[tft_tilt.py](../configs/gc9a01/tft_tilt.py) with the usual board files.
+Append `--gamepad xbox` for manual fire and Xbox controls without tilt.
+
 ### Xbox controls
 
 Keep the `s3pad` and `s3lcd` checkouts side by side. The Xbox launcher was
@@ -62,6 +88,9 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run roids -
 | Hyperspace | Roll down | Unassigned | Tap X once per jump |
 
 You can turn, thrust and fire together. Up to eight missiles can be in flight.
+Shots can cross an edge but travel at most 75% of the shorter display
+dimension, capped at 240 pixels. On the round Waveshare the maximum
+range is 180 pixels.
 
 ## Restart from the MicroPython REPL
 

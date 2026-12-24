@@ -236,7 +236,8 @@ Run `--run roids` for the board's usual button mapping. Once installed,
 `import roids` starts the game. Press Ctrl-C to exit and call `roids.main()`
 to play again. Both launchers use [roids_core.py](roids/roids_core.py).
 The uploader includes it automatically. If copying files manually, install
-it alongside the launcher.
+it alongside the launcher. The [round Waveshare](roids/README.md#waveshare-esp32-s3-lcd-128)
+uses tilt steering and thrust, automatic fire and BOOT for hyperspace.
 
 To use the [Xbox
 launcher](roids/roids_xbox.py) with the 1708, keep s3pad next to s3lcd and run this from the s3lcd checkout.

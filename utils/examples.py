@@ -95,7 +95,7 @@ def unavailable(board, gamepad=None):
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):
         skipped["roids"] = "incomplete roids button mapping"
     if board.config == "gc9a01":
-        skipped["pinball"] = skipped["roids"] = "only one onboard button"
+        skipped["pinball"] = "only one onboard button"
     if gamepad == "xbox":
         # Xbox supplies every gameplay action. The recovery button is optional.
         skipped.pop("roids", None)
@@ -133,10 +133,12 @@ def upload_plan(board, names, gamepad=None):
             add(f"{config}/tft_rotary.py")
         if name == "roids":
             add("roids/roids_core.py")
+            if not xbox and board.config == "gc9a01":
+                add("roids/roids_tilt.py")
         if name == "tinylander":
             add("tiny_lander/tinylander_core.py")
-            if not xbox and board.config == "gc9a01":
-                add(f"{config}/tft_tilt.py")
+        if name in ("tinylander", "roids") and not xbox and board.config == "gc9a01":
+            add(f"{config}/tft_tilt.py")
         if xbox and name in XBOX_PROGRAMS:
             add(XBOX_PROGRAMS[name])
         if name == "gamepad_monitor" or (xbox and name in XBOX_PROGRAMS):
