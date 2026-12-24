@@ -29,9 +29,18 @@ python3 utils/examples.py --board t-track --port /dev/ttyACM0 --run roids
 
 For another board, change `--board` to its configuration name. Check its
 `tft_buttons.py` in [configs](../configs/) for available actions.
-**The stock T-Display-S3 mapping only supports rotation.** Use the Xbox
-launcher for all five actions on that board, or wire and configure more
-buttons.
+
+### T-Display-S3 LCD
+
+```sh
+python3 utils/examples.py --board t-display-s3 --run roids
+```
+
+The ship fires automatically. Hold either button to rotate or both together
+to thrust without turning. Release both to coast. This mode has no
+hyperspace. Use [Xbox controls](#xbox-controls) for manual fire, simultaneous
+steering and thrust, and hyperspace. Assigning a fire, thrust or hyperspace
+pin in `tft_buttons.py` switches the launcher to the custom mapping.
 
 ### LilyGO T-RGB H583
 
@@ -100,11 +109,11 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run roids -
 | --- | --- | --- | --- |
 | Rotate left | Roll left | Left (GPIO 0) | D-pad or left stick left |
 | Rotate right | Roll right | Right (GPIO 14) | D-pad or left stick right |
-| Fire | BOOT | Unassigned | Hold A to repeat |
-| Thrust | Roll up | Unassigned | Hold B |
+| Fire | BOOT | Automatic | Hold A to repeat |
+| Thrust | Roll up | Both buttons | Hold B |
 | Hyperspace | Roll down | Unassigned | Tap X once per jump |
 
-You can turn, thrust and fire together. Up to eight missiles can be in flight.
+With Xbox controls you can turn, thrust and fire together. Up to eight missiles can be in flight.
 Shots can cross an edge but travel at most 75% of the shorter display
 dimension, capped at 240 pixels. On the round Waveshare the maximum
 range is 180 pixels.

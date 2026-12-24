@@ -4,10 +4,49 @@ import roids_core
 import tft_config
 
 
+class _Action:
+    """Present a sampled game action as an active-low button."""
+
+    def __init__(self, pressed=False):
+        self.pressed = pressed
+
+    def value(self):
+        return 0 if self.pressed else 1
+
+
+class TwoButtonControls:
+    """Turn with either button, thrust with both and fire automatically."""
+
+    def __init__(self, pins):
+        self.pins = pins
+        self.left = _Action()
+        self.right = _Action()
+        self.thrust = _Action()
+        self.fire = _Action(True)
+        self.hyper = None
+
+    def poll(self, display):
+        """Sample each pin once so thrust and steering are mutually exclusive."""
+        left = not self.pins.left.value()
+        right = not self.pins.right.value()
+        self.left.pressed = left and not right
+        self.right.pressed = right and not left
+        self.thrust.pressed = left and right
+
+
 def main(buttons=None):
-    """Use tilt on the Waveshare unless the caller supplied other controls."""
-    if buttons is not None or getattr(tft_config, "BOARD", None) != "esp32-s3-lcd-1.28":
+    """Select the board controls unless the caller supplied an override."""
+    if buttons is not None:
         return roids_core.main(buttons)
+    board = getattr(tft_config, "BOARD", None)
+    if board == "t-display-s3":
+        import tft_buttons
+        pins = tft_buttons.Buttons()
+        if not (pins.fire or pins.thrust or pins.hyper):
+            return roids_core.main(TwoButtonControls(pins))
+        return roids_core.main(pins)
+    if board != "esp32-s3-lcd-1.28":
+        return roids_core.main()
 
     import tft_buttons
     import roids_tilt

@@ -639,7 +639,7 @@ board's serial port. The first starts the [gamepad monitor](examples/gamepad/REA
 The monitor has [three supported resolutions](examples/gamepad/README.md#monitor-compatibility).
 Xbox games also work on other displays, including the H583.
 The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
-actions. The stock T-Display-S3 buttons alone only rotate the ship.
+actions. The T-Display-S3 also supports [two-button play](examples/roids/README.md#t-display-s3-lcd) with automatic fire.
 The third starts TinyLander with Xbox steering and thrust.
 The fourth starts [Mini Mahjong](examples/mahjong/README.md#xbox-controls)
 with D-pad or left-stick navigation.

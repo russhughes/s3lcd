@@ -34,7 +34,7 @@ The table describes installer support. Hardware testing varies by board.
 | `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Xbox only | — |
 | `m5stack-atom-s3` | — | External / Xbox | External rotation / Xbox | External |
 | `m5stack-cores3` | — | External / Xbox | External rotation / Xbox | External |
-| `t-display-s3` | 2 buttons / Xbox | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
+| `t-display-s3` | 2 buttons / Xbox | 2 buttons / Xbox | Assisted / Xbox | 2 buttons |
 | `t-display-s3-amoled` | 2 buttons / Xbox | 2 buttons / Xbox | Xbox only | 2 buttons |
 | `t-display-s3-pro` | Touch / Xbox | 3 buttons / Xbox | Xbox only | 2 buttons |
 | `t-dongle-s3` | — | BOOT / Xbox | Shared BOOT / Xbox | Both flippers on BOOT |
@@ -47,8 +47,9 @@ The table describes installer support. Hardware testing varies by board.
 | `t-track` | — | Trackball / Xbox | Trackball and BOOT / Xbox | Trackball |
 | `wt32-sc01-plus` | Touch / Xbox | 2 inputs / Xbox | Buttons rotate only / Xbox | 2 inputs |
 
-On the **T-Display-S3 LCD**, the two onboard buttons rotate the ship.
-For rotation, fire, thrust and hyperspace, use the [Xbox launcher](#roids).
+On the [T-Display-S3 LCD](roids/README.md#t-display-s3-lcd), press either
+button to rotate or both to thrust. The ship fires automatically.
+For manual fire and hyperspace, use the [Xbox launcher](#roids).
 
 ```sh
 python3 utils/examples.py --board t-display-s3 --run roids --gamepad xbox
