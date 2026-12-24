@@ -4,7 +4,7 @@ BUTTONS = ("Undo", "Hint", "Restart", "New Deal")
 
 
 class Layout:
-    def __init__(self, archive, pitch, origin, face, *, button_menu=None,
+    def __init__(self, archive, pitch, origin, face, *, button_menu=None, round_panel=False,
                  title=None, counter=None, toggle=None, touch_buttons=None, highlight=None):
         if (button_menu is None) == (touch_buttons is None):
             raise ValueError("Choose a physical button menu or touchscreen buttons")
@@ -14,6 +14,7 @@ class Layout:
         self.w, self.h = face
         # Button displays scale the menu from the 170-pixel design.
         self.button_menu = button_menu
+        self.round_panel = round_panel
         # Touch displays use rectangles for both painting and hit testing.
         self.title = title
         self.counter = counter
@@ -35,6 +36,8 @@ class Layout:
 # Button grid: x, y, width, height, columns, horizontal and vertical pitch.
 # The face excludes the tile shadow. Pitch includes the full sprite.
 DISPLAYS = {
+    (240, 240): Layout("ui240.bin", (30, 36), (30, 48), (28, 33),
+                       button_menu=(0, 240), round_panel=True),
     (480, 480): Layout(
         "ui.bin", (76, 86), (12, 64), (70, 78),
         title=(12, 4, 164, 54), counter=(176, 4, 130, 54),

@@ -16,6 +16,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-Embed](#lilygo-t-embed)
 - [LilyGO T-HMI](#lilygo-t-hmi)
 - [WT32-SC01 Plus](#wt32-sc01-plus)
+- [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128)
 
 ## Play
 
@@ -39,6 +40,49 @@ On the touchscreen, confirm Restart or New Deal on the other button.
 Tap anywhere else to cancel. The game automatically saves completed moves,
 the deal and the shading preference in alternating `save0.json` and `save1.json` files in
 `/mahjong`. The next launch resumes the latest valid save.
+
+## Waveshare ESP32-S3-LCD-1.28
+
+From the s3lcd root, install the game on the round 240 × 240 display.
+
+```sh
+python3 utils/examples.py --board esp32-s3-lcd-1.28 --run mahjong
+```
+
+Hold the screen face up. Tap once or press and release the rear BOOT
+button to start. Hold still for calibration.
+
+A pulsing cyan frame marks the cursor. The other tiles dim slightly,
+except for the gold selection and purple hints. Those colors stay visible
+even under the cursor.
+
+- On the board, tilt left to move right and right to move left.
+  Tilt up to move down and down to move up. Hold a direction for 0.18 seconds to move.
+  The cursor favors the nearest uncovered
+  tile within 45° of the movement direction and stays
+  put at the edge. Even partial coverage excludes a tile. If both sides
+  are blocked, trying to select the tile flashes its border red and keeps
+  your previous selection. On the board, movement repeats after a 0.7-second
+  pause and then every 0.38 seconds. Return to neutral to stop.
+- Tap the screen firmly or briefly press BOOT to select. The QMI8658
+  hardware detector uses the FIRM preset and accepts only Z-axis taps.
+  Tap location has no effect. A double tap counts as one selection.
+  To deselect, wait at least 0.45 seconds and tap again.
+- Hold rear BOOT (GPIO0) for 0.7 seconds and release at the menu prompt
+  to open or close the menu. Menus and confirmations use only vertical
+  tilt, with the same reversed direction as the board. A short tilt
+  moves one item. Hold for one second to repeat every 0.65 seconds.
+  The highlight stops at the first and last items. Tap to select.
+  Restart and New Deal default to Cancel.
+- To reset the level position, keep holding BOOT for two seconds until
+  the level prompt appears. Release and hold still in your preferred
+  position. The game keeps your selection and menu position.
+- After a win, tap to open the menu with New Deal highlighted.
+
+The installer adds `tft_buttons.py` and `tft_tilt.py` at the board root,
+plus `compact.py`, `round_board.py` and `ui240.bin` alongside the shared
+game files under `/mahjong`. The game reads hardware tap events over I²C and
+leaves Timer 0 available. Press Ctrl-C to restore the sensor and exit.
 
 ## ESP32-S3-BOX
 
@@ -219,7 +263,7 @@ mpremote connect /dev/ttyUSB0 exec "import sys; sys.path.insert(0,'/mahjong'); i
 
 ## Testing
 
-Use `play.run(trace=True)` to log wheel steps, button actions or touch coordinates.
+Use `play.run(trace=True)` to log tilt, wheel, button or touchscreen actions.
 Use `play.run(autoplay=True)` to solve all six layouts using the board's
 normal game actions without loading or changing your saves. For example,
 to run the T-Display-S3 test after installation, use
@@ -246,6 +290,7 @@ Tile positions use half-grid units so raised tiles can overlap two rows.
 | 480 × 320 | 60 × 76 | Touch | `ui480x320.bin` |
 | 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
 | 320 × 240 | 52 × 43 | Touch | `ui320x240.bin` |
+| 240 × 240 round | 30 × 36 | Tilt, tap and BOOT | `ui240.bin` |
 | 320 × 170 | 40 × 42 | Buttons | `ui320.bin` |
 | 536 × 240 | 60 × 60 | Buttons | `ui536.bin` |
 

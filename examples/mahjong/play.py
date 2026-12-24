@@ -1,4 +1,4 @@
-"""Mini Mahjong for s3lcd touchscreens, buttons and rotary controls."""
+"""Mini Mahjong for s3lcd touchscreens, buttons, rotary and tilt controls."""
 import sys
 import time
 import deflate
@@ -116,6 +116,9 @@ def run(autoplay=False, trace=False, buttons=None):
         saves = None if autoplay else Saves(ROOT)
         if layout.button_menu is not None:
             import compact
+            if layout.round_panel:
+                import round_board
+                return round_board.run(d, assets, saves, autoplay, trace, buttons)
             rotary = board == "t-embed" and buttons is None
             screen = compact.Compact(d, assets, saves, rotary=rotary)
             screen.paint()

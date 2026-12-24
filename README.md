@@ -491,7 +491,9 @@ python3 utils/examples.py --board esp32-s3-lcd-1.28 --run color_test
 [Roids](examples/roids/README.md#waveshare-esp32-s3-lcd-128) and
 [TinyLander](examples/tiny_lander/README.md#waveshare-esp32-s3-lcd-128)
 use the onboard accelerometer for tap detection, steering and thrust.
-The installer includes [tft_tilt.py](examples/configs/gc9a01/tft_tilt.py)
+[Mini Mahjong](examples/mahjong/README.md#waveshare-esp32-s3-lcd-128)
+uses tilt to move between uncovered tiles, a tap to select and a long BOOT
+press for the menu. The installer includes [tft_tilt.py](examples/configs/gc9a01/tft_tilt.py)
 for these games when using board controls.
 
 ### WT32-SC01 Plus

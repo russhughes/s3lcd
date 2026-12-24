@@ -291,6 +291,14 @@ def compact_sprites():
 
 def button_sprites(layout):
     """Scale from the supersampled artwork before converting to RGB565."""
+    if layout.round_panel:
+        # The round menu and status lines use the firmware font.
+        for style in range(7):
+            for i in range(len(SYMBOLS)):
+                image = tile(style, i)
+                yield "tile%d%d" % (style, i), image.resize(
+                    (layout.dx*S, layout.dy*S), Image.Resampling.LANCZOS)
+        return
     if layout is COMPACT:
         yield from compact_sprites()
         # The T-Embed shares this archive with the two-button T-Display-S3.

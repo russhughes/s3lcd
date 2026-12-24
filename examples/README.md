@@ -172,7 +172,10 @@ ESP32-S3-BOX (320 × 240), T-HMI (320 × 240), T-Display-S3 Pro (480 × 222)
 or WT32-SC01 Plus (480 × 320). Two-button controls are available on the
 LilyGO T-Display-S3 (320 × 170) or T-Display-S3 AMOLED (536 × 240).
 On the [T-Embed](mahjong/README.md#lilygo-t-embed), turn the wheel to move,
-press to select and hold to open the menu. The game includes hints, undo,
+press to select and hold to open the menu. On the
+[round Waveshare](mahjong/README.md#waveshare-esp32-s3-lcd-128),
+tilt to move, tap to select and hold BOOT for the menu.
+The game includes hints, undo,
 automatic saves and a scripted test of every layout.
 
 ### mono_fonts.py

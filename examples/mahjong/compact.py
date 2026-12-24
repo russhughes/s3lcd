@@ -108,7 +108,7 @@ class Compact:
         g = self.game
         if key == "blink":
             if self.menu is None and self.cursor is not None:
-                # Only free tiles receive focus, so no higher tile covers this one.
+                # No higher tile covers the focused tile.
                 self.visible = not self.visible
                 self.draw_tile(self.cursor)
                 self.d.show()
@@ -208,19 +208,24 @@ class Compact:
         elif i in g.hint:
             style = 6
         self.blit("tile%d%d" % (style, g.faces[i]), x, y)
-        if self.menu is None and i == self.cursor and self.visible:
-            # Keep the tile face and any selection or hint visible in both phases.
+        if self.menu is None and i == self.cursor:
+            self.draw_cursor(x, y)
+
+    def draw_cursor(self, x, y):
+        """Blink a black outline without obscuring the symbol."""
+        if self.visible:
             w, h = self.layout.w, self.layout.h
             for inset in range(self.layout.dx // 12):
-                d.rect(x + inset, y + inset, w - 2*inset, h - 2*inset, 0x0000)
+                self.d.rect(x + inset, y + inset, w - 2*inset, h - 2*inset, 0x0000)
 
 
 def demo(screen):
     """Play all six deals using the same actions as the buttons."""
     def select_tile(i):
         assert i in screen.free
+        # Integer steps scan the free list even on spatial cursor layouts.
         while screen.cursor != i:
-            screen.action("right")
+            screen.action(1)
         screen.action("select")
 
     def command(name):
