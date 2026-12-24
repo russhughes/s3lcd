@@ -540,7 +540,7 @@ controls and assets.
 
 [Roids](examples/roids/README.md) supports board controls or an Xbox
 controller. [TinyLander](examples/tiny_lander/README.md) supports one to
-three buttons and runs a demo without buttons. Once installed, each game
+three buttons, Waveshare tilt steering and Xbox controls. Once installed, each game
 starts on its first import at the MicroPython REPL. Press Ctrl-C to exit.
 After a board reset, use the first import again.
 
@@ -549,6 +549,7 @@ After a board reset, use the first import again.
 | Roids with board controls | `import roids` | `roids.main()` |
 | Roids with Xbox controls | `import roids_xbox` | `roids_xbox.main()` |
 | TinyLander | `import tinylander` | `tinylander.main()` |
+| TinyLander with Xbox controls | `import tinylander_xbox` | `tinylander_xbox.main()` |
 
 ### Xbox controls with s3pad
 
@@ -562,14 +563,16 @@ From the s3lcd root, run one of these commands with `PORT` set to your
 board's serial port. The first starts the [gamepad monitor](examples/gamepad/README.md).
 The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
 actions. The stock T-Display-S3 buttons alone only rotate the ship.
+The third starts TinyLander with Xbox steering and thrust.
 
 ```sh
 python3 utils/examples.py --board t-display-s3 --port "$PORT" --run gamepad_monitor
 python3 utils/examples.py --board t-display-s3 --port "$PORT" --run roids --gamepad xbox
+python3 utils/examples.py --board esp32-s3-lcd-1.28 --port "$PORT" --run tinylander --gamepad xbox
 ```
 
 On first use, hold the controller's Pair button until the logo flashes
-rapidly. Release all controls once connected. Both examples share the
+rapidly. Release all controls once connected. All three examples share the
 saved bond, so power on normally next time. In the monitor, press View
 to switch between [controls](docs/gamepad_monitor.png) and
 [diagnostics](docs/gamepad_diagnostics.png).

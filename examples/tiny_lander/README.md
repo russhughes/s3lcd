@@ -23,7 +23,7 @@ From the repository root, install your board's configuration and the game.
 For example, on the T-Dongle-S3 use
 
 ```sh
-mpremote cp examples/configs/t-dongle-s3/tft_config.py examples/configs/t-dongle-s3/tft_buttons.py examples/tiny_lander/tinylander.py :
+mpremote cp examples/configs/t-dongle-s3/tft_config.py examples/configs/t-dongle-s3/tft_buttons.py examples/tiny_lander/tinylander_core.py examples/tiny_lander/tinylander.py :
 mpremote exec "import tinylander"
 ```
 
@@ -31,11 +31,62 @@ At the board REPL, `import tinylander` starts the first game. Press Ctrl-C
 to exit. Call `tinylander.main()` to play again in the same session. After
 a board reset, use the import again.
 
-To run from RAM with an existing board configuration, use
+To run from RAM with the board configuration and `tinylander_core.py` installed, use
 `mpremote run examples/tiny_lander/tinylander.py`. Press Ctrl-C to exit.
 The PNG above is a screenshot. The game draws the scenery and ship in code.
 
-## Controls
+## Waveshare ESP32-S3-LCD-1.28
+
+From the s3lcd root, run
+
+```sh
+python3 utils/examples.py --board esp32-s3-lcd-1.28 --run tinylander
+```
+
+For manual installation, copy `tinylander.py` and `tinylander_core.py`
+from this folder. Add `tft_config.py`, `tft_buttons.py` and `tft_tilt.py`
+from the [round board configuration](../configs/gc9a01/).
+
+Hold the board in a comfortable position with the screen facing up.
+Tap the display once or press and release rear BOOT to start or retry.
+Hold still during HOLD LEVEL to set neutral. The accelerometer detects
+a jolt, so a bump to the case can also start a flight. Timer 0 samples
+for taps while waiting. Tap detection stops before calibration and flight.
+Release BOOT before resetting the board.
+
+- Tilt left to rotate right and tilt right to rotate left. Steering
+  starts at 10° and stops at 7°. The ship turns one step every three ticks, or every two past 22°.
+  Return to neutral to stop turning.
+- Lift the bottom edge closest to you to increase thrust. The THR bar fills from
+  6° to 26° of pitch relative to neutral. Return to neutral to cut power.
+  Partial thrust consumes fuel in proportion to engine power. Steering
+  and thrust work together.
+
+The 166 × 166 play area fits inside the circle. Player flights use a
+42-pixel pad, 25% less initial drift and 30% higher touchdown speed
+limits than the demo. The ship can land within three steps (16.875°)
+of upright. The lower gauge shows
+ship angle. Green means the ship is upright enough to land. Check both
+speed readings too. If tilt is unavailable, the game uses vertical
+descent. To request that mode explicitly after Ctrl-C, run
+`import tft_buttons` and `tinylander.main(buttons=(tft_buttons.Buttons().button,))`.
+
+## Xbox controls
+
+Place the s3pad checkout next to s3lcd. Use the same command with
+`--gamepad xbox`. For the first connection, hold Xbox Pair until the
+logo flashes rapidly. Release all controls after connecting. Press A
+to start or retry. Steer with the D-pad or left stick and hold B for
+thrust. The game pauses when disconnected. Turn the controller back
+on and release the controls to resume.
+
+At the REPL use `import tinylander_xbox`, then `tinylander_xbox.main()`
+after Ctrl-C. If the pad was paired elsewhere and reconnect fails,
+press Ctrl-C and run `import s3pad` followed by
+`s3pad.Gamepad(persist=True).forget()`. This clears the board's shared
+s3pad bond for all examples. Restart Xbox mode and pair again.
+
+## Button controls
 
 - **T-Dongle-S3 or one button** — Press and release BOOT to start. The
   lander starts directly above the pad. Hold the button to thrust and
@@ -70,7 +121,8 @@ Each frame includes the terrain, stars, instruments and lander. One
 
 Keep both speeds green as you descend. Upward motion turns **Y** red
 because the ship must be level or descending at touchdown. Both feet must be over the pad
-and the ship must be within two rotation steps (11.25 degrees) of upright.
+and the ship must be within two rotation steps (11.25 degrees) of upright
+unless using the round Waveshare settings above.
 
 ## Tuning the flight
 

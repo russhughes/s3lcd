@@ -69,7 +69,10 @@ PROGRAMS = {Path(path).stem: path for path in (
 )}
 PROGRAMS["gamepad_monitor"] = "gamepad/gamepad_monitor.py"
 PROGRAMS["mahjong"] = "mahjong/play.py"
-ROIDS_XBOX = "roids/roids_xbox.py"
+XBOX_PROGRAMS = {
+    "roids": "roids/roids_xbox.py",
+    "tinylander": "tiny_lander/tinylander_xbox.py",
+}
 
 CLOCK_FONT = {"160x80": 45, "128x128": 45, "320x170": 100, "320x240": 100,
               "480x320": 150}
@@ -111,17 +114,17 @@ def upload_plan(board, names, gamepad=None):
     def add(source, dest=None):
         files[dest or Path(source).name] = EXAMPLES / source
 
-    xbox_roids = gamepad == "xbox" and "roids" in names
+    xbox = gamepad == "xbox"
     config = f"configs/{board.config}"
     if not board.frozen:
         add(f"{config}/tft_config.py")
         if board.config == "m5stack-cores3":
             add(f"{config}/m5cores3.py")
-        if board.touch and not xbox_roids:
+        if board.touch and not xbox:
             add(f"{config}/tft_touch.py")
-        if xbox_roids and board.config == "t-display-s3":
+        if xbox and "roids" in names and board.config == "t-display-s3":
             add(f"{config}/tft_buttons.py")
-        elif not xbox_roids and (board.config == "t-track" or
+        elif not xbox and (board.config == "t-track" or
                                any(n in names for n in ("tinylander", "pinball", "roids"))):
             add(f"{config}/tft_buttons.py")
 
@@ -130,9 +133,13 @@ def upload_plan(board, names, gamepad=None):
             add(f"{config}/tft_rotary.py")
         if name == "roids":
             add("roids/roids_core.py")
-            if xbox_roids:
-                add(ROIDS_XBOX)
-        if name == "gamepad_monitor" or (name == "roids" and xbox_roids):
+        if name == "tinylander":
+            add("tiny_lander/tinylander_core.py")
+            if not xbox and board.config == "gc9a01":
+                add(f"{config}/tft_tilt.py")
+        if xbox and name in XBOX_PROGRAMS:
+            add(XBOX_PROGRAMS[name])
+        if name == "gamepad_monitor" or (xbox and name in XBOX_PROGRAMS):
             for path in ("s3pad.py", "controllers/__init__.py", "controllers/xbox.py"):
                 files[path] = ROOT.parent / "s3pad" / path
         if name == "mahjong":
@@ -260,7 +267,7 @@ def upload(remote, board, files):
 def run_example(remote, name, gamepad=None):
     print(f"Running {name}. Press Ctrl-C to stop.", flush=True)
     try:
-        entry = ROIDS_XBOX if gamepad == "xbox" else PROGRAMS[name]
+        entry = XBOX_PROGRAMS[name] if gamepad == "xbox" else PROGRAMS[name]
         subprocess.run(remote + ["run", str(EXAMPLES / entry)], check=True)
     except KeyboardInterrupt:
         # Interrupting the host's serial reader can leave the program running.
@@ -277,14 +284,14 @@ def arguments(argv):
     parser.add_argument("--erase-all", action="store_true", help="Erase all device data with --flash")
     parser.add_argument("--dry-run", action="store_true", help="Check paths and print the plan offline")
     parser.add_argument("--mpy-cross", metavar="PATH", help="Rebuild .mpy assets using this compiler")
-    parser.add_argument("--gamepad", choices=("xbox",), help="Use Xbox controls with --run roids")
+    parser.add_argument("--gamepad", choices=("xbox",), help="Use Xbox controls with --run roids or --run tinylander")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--upload", action="store_true", help="Install all compatible examples")
     action.add_argument("--run", choices=PROGRAMS, metavar="NAME", help="Install and run a single example")
     action.add_argument("--test", action="store_true", help="Install and step through compatible examples")
     args = parser.parse_args(argv)
-    if args.gamepad and args.run != "roids":
-        parser.error("--gamepad xbox requires --run roids")
+    if args.gamepad and args.run not in XBOX_PROGRAMS:
+        parser.error("--gamepad xbox requires --run roids or --run tinylander")
     if args.erase_all and not args.flash:
         parser.error("--erase-all requires --flash")
     if args.port in ("auto", "list", "") or (args.port and args.port.startswith(("id:", "-"))):
@@ -350,7 +357,7 @@ def main(argv=None):
                 path = src.relative_to(ROOT) if ROOT in src.parents else src
                 print(f"{path} -> /{dest}")
         if args.run or args.test:
-            print("Run:", ROIDS_XBOX if args.gamepad else ", ".join(names))
+            print("Run:", XBOX_PROGRAMS[args.run] if args.gamepad else ", ".join(names))
         return
 
     if (files or not args.port) and not shutil.which("mpremote"):

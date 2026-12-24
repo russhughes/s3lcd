@@ -302,6 +302,9 @@ Use the default buffered configuration for your board.
 
 Land a vector spacecraft on the green pad. Watch the demo, control descent
 with one button, or steer and fire the engine with two or three buttons.
+On the round Waveshare, tap to start and tilt to steer and control thrust.
+Xbox controls are available with
+`--run tinylander --gamepad xbox`. Manual installs need `tinylander_core.py`.
 Requires at least 128 × 80 pixels. At the board REPL, use `import tinylander`
 to start. Press Ctrl-C to exit and call `tinylander.main()` to play again.
 
