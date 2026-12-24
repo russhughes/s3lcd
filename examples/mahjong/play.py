@@ -1,4 +1,4 @@
-"""Mini Mahjong for s3lcd touchscreens and two-button displays."""
+"""Mini Mahjong for s3lcd touchscreens, buttons and rotary controls."""
 import sys
 import time
 import deflate
@@ -99,7 +99,7 @@ def demo(screen):
 
 
 def run(autoplay=False, trace=False, buttons=None):
-    """Use the configured touchscreen or supply two active-low pins for a button layout."""
+    """Use board controls or override compact input with a two-button object."""
     board = getattr(tft_config, "BOARD", "")
     # The Guition firmware predates the BOARD field and uses native RGB rotation.
     guition = board in ("", "esp32-4848s040c_i") and buttons is None
@@ -116,17 +116,29 @@ def run(autoplay=False, trace=False, buttons=None):
         saves = None if autoplay else Saves(ROOT)
         if layout.button_menu is not None:
             import compact
-            if buttons is None and not autoplay:
-                from tft_buttons import Buttons
-                buttons = Buttons()
-            screen = compact.Compact(d, assets, saves)
+            rotary = board == "t-embed" and buttons is None
+            screen = compact.Compact(d, assets, saves, rotary=rotary)
             screen.paint()
             if autoplay:
                 return compact.demo(screen)
-            for key in compact.actions(buttons):
-                if trace and key != "blink":
-                    print("Button", key)
-                screen.action(key)
+            wheel = None
+            try:
+                if rotary:
+                    from tft_rotary import Rotary
+                    wheel = Rotary()
+                    events = compact.rotary_actions(wheel)
+                else:
+                    if buttons is None:
+                        from tft_buttons import Buttons
+                        buttons = Buttons()
+                    events = compact.actions(buttons)
+                for key in events:
+                    if trace and key != "blink":
+                        print("Wheel" if rotary else "Button", key)
+                    screen.action(key)
+            finally:
+                if wheel is not None:
+                    wheel.deinit()
         else:
             screen = Screen(d, assets, saves=saves)
             screen.paint()

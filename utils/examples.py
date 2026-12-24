@@ -47,7 +47,7 @@ BOARDS = {
     "t-display-s3-pro": Board("t-display-s3-pro", "480x222", 16, octal=True,
                               mahjong=True, touch=True),
     "t-dongle-s3": Board("t-dongle-s3", "160x80", 16),
-    "t-embed": Board("t-embed", "320x170", 16, octal=True),
+    "t-embed": Board("t-embed", "320x170", 16, octal=True, mahjong=True),
     "t-hmi": Board("t-hmi", "320x240", 16, octal=True, touch=True, mahjong=True),
     "t-qt-pro": Board("t-qt-pro", "128x128", 4),
     "t-qt-pro-n8": Board("t-qt-pro", "128x128", 8),
@@ -86,7 +86,7 @@ def unavailable(board, gamepad=None):
     if board.size not in ("320x170", "160x80", "480x320"):
         skipped["gamepad_monitor"] = "no controller layout for this display"
     if not board.mahjong:
-        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI, WT32-SC01 Plus or T-Display-S3 LCD, AMOLED or Pro"
+        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI, T-Embed, WT32-SC01 Plus or T-Display-S3 LCD, AMOLED or Pro"
     if board.frozen or board.config == "esp32_s3_box":
         skipped["pinball"] = skipped["roids"] = "no button mapping"
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):
@@ -142,7 +142,8 @@ def upload_plan(board, names, gamepad=None):
             for file in ("game.py", "layouts.py", "saves.py", "screen.py", "play.py", layout.archive):
                 add(f"mahjong/{file}", f"mahjong/{file}")
             if layout.button_menu is not None:
-                add(f"{config}/tft_buttons.py")
+                controls = "tft_rotary" if board.config == "t-embed" else "tft_buttons"
+                add(f"{config}/{controls}.py")
                 add("mahjong/compact.py", "mahjong/compact.py")
             continue
         add(PROGRAMS[name])

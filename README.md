@@ -334,6 +334,9 @@ It reads GPIO 1 and 2 with MicroPython's hardware `machine.Encoder` and
 debounces the center switch on GPIO 0. Release the switch before resetting
 the board to avoid entering download mode.
 
+[Mini Mahjong](examples/mahjong/README.md#lilygo-t-embed) uses the wheel to
+move between free tiles. Press to select or hold to open the menu.
+
 Run the [rotary example](examples/README.md#rotary) to check direction,
 position and button presses on the display.
 

@@ -13,6 +13,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-Display-S3](#t-display-s3)
 - [LilyGO T-Display-S3 AMOLED](#t-display-s3-amoled)
 - [LilyGO T-Display-S3 Pro](#t-display-s3-pro)
+- [LilyGO T-Embed](#lilygo-t-embed)
 - [LilyGO T-HMI](#lilygo-t-hmi)
 - [WT32-SC01 Plus](#wt32-sc01-plus)
 
@@ -22,7 +23,7 @@ Select two matching **free** tiles. Both must be uncovered and have an open
 left or right side on their own layer. Select a tile again to deselect
 it. On the touchscreen, gold marks your selection and aqua marks the hint pair.
 
-On both button layouts, a thick black border blinks around the current
+On the button and wheel layouts, a thick black border blinks around the current
 tile. The tile face stays visible. Gold with a checkmark marks your
 selection and purple marks a hint. Blinking pauses in the menu.
 
@@ -74,6 +75,37 @@ python3 utils/examples.py --board t-display-s3-pro --port /dev/ttyACM0 --run mah
 
 The installer copies the display and touch drivers, game modules and
 `ui480x222.bin`. Saved games stay in `/mahjong`.
+
+## LilyGO T-Embed
+
+Use the original 320 × 170 T-Embed with the wheel on the right. From the
+s3lcd root, run the following command with your board's serial port.
+
+```sh
+python3 utils/examples.py --board t-embed --port /dev/ttyACM0 --run mahjong
+```
+
+| Wheel action | On the board | In the menu |
+| --- | --- | --- |
+| Turn clockwise | Next free tile | Next item |
+| Turn counterclockwise | Previous free tile | Previous item |
+| Press and release | Pick or deselect a tile | Choose the highlighted item |
+| Hold for 0.7 seconds | Open the menu | Close the menu or cancel confirmation |
+
+Release the button before turning. The cursor wraps at either end.
+Restart and New Deal ask for confirmation. Turn one click to change the
+choice and press to accept. After a win, press to open the menu at New Deal.
+
+The installer includes [tft_rotary.py](../configs/t-embed/tft_rotary.py).
+No external buttons are needed. Press Ctrl-C to exit. To restart the
+installed game from the REPL, run
+
+```python
+import sys
+sys.path.insert(0, "/mahjong")
+import play
+play.run()
+```
 
 ## T-Display-S3
 
@@ -187,7 +219,7 @@ mpremote connect /dev/ttyUSB0 exec "import sys; sys.path.insert(0,'/mahjong'); i
 
 ## Testing
 
-Use `play.run(trace=True)` to log button actions or touch coordinates.
+Use `play.run(trace=True)` to log wheel steps, button actions or touch coordinates.
 Use `play.run(autoplay=True)` to solve all six layouts using the board's
 normal game actions without loading or changing your saves. For example,
 to run the T-Display-S3 test after installation, use

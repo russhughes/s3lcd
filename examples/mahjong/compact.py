@@ -1,4 +1,4 @@
-"""Mini Mahjong for landscape displays with two active-low buttons."""
+"""Mini Mahjong for landscape displays with two buttons or a rotary encoder."""
 import time
 from game import Game, LAYOUTS
 from layouts import for_display
@@ -46,9 +46,42 @@ def actions(buttons):
         time.sleep_ms(8)
 
 
+def rotary_actions(wheel):
+    """Yield signed movement, select on release, or toggle the menu on hold.
+
+    Ignore turns while pressing the switch to avoid moving off the intended
+    tile. A hold consumes the release, including on confirmation screens.
+    """
+    start = None
+    held = False
+    phase_start = time.ticks_ms()
+    while True:
+        steps, pressed = wheel.read()
+        now = time.ticks_ms()
+        if pressed:
+            if start is None:
+                start = now
+            elif not held and time.ticks_diff(now, start) >= HOLD_MS:
+                held = True
+                yield "menu"
+        elif start is not None:
+            if not held:
+                yield "select"
+            start, held = None, False
+            phase_start = time.ticks_ms()
+        elif steps:
+            yield steps
+            phase_start = time.ticks_ms()
+        elif time.ticks_diff(now, phase_start) >= BLINK_MS:
+            yield "blink"
+            phase_start = time.ticks_ms()
+        time.sleep_ms(5)
+
+
 class Compact:
     """Keep physical buttons separate from cursor movement and game rules."""
-    def __init__(self, display, assets, saves=None):
+    def __init__(self, display, assets, saves=None, rotary=False):
+        self.rotary = rotary
         self.layout = for_display(display)
         if self.layout.button_menu is None:
             raise ValueError("This layout requires touch controls")
@@ -83,8 +116,9 @@ class Compact:
         if key == "menu":
             self.menu = 0 if self.menu is None else None
             self.pending = None
-        elif key in ("left", "right"):
-            step = 1 if key == "right" else -1
+        elif isinstance(key, int) or key in ("left", "right"):
+            # Apply a fast turn in one redraw, even when several clicks arrived.
+            step = key if isinstance(key, int) else (1 if key == "right" else -1)
             if self.menu is not None:
                 size = 2 if self.pending else len(MENU)
                 self.menu = (self.menu + step) % size
@@ -139,7 +173,13 @@ class Compact:
             status = g.status()
             count = str(len(g.solution) - len(g.history)) if status == "pairs left" else status
             self.blit(count, self.side, self.scale(47))
-            self.blit("help", self.side, self.scale(106))
+            if self.rotary:
+                import vga1_8x16 as font
+                for row, label in enumerate(("Turn:move", "Tap:pick", "Hold:menu")):
+                    x = (self.layout.x - len(label) * font.WIDTH) // 2
+                    self.d.text(font, label, x, 110 + row * 19, 0xFFFF, GROUND)
+            else:
+                self.blit("help", self.side, self.scale(106))
 
     def paint(self):
         g, d = self.game, self.d
@@ -149,6 +189,8 @@ class Compact:
         self.sidebar()
         if not g.mask:
             self.blit("win", self.layout.x, self.layout.y)
+            if self.rotary:
+                self.blit("rotaryPrompt", self.layout.x + 5, self.layout.y + 136)
         self.visible = True
         for i in range(len(g.board.positions)):
             if g.mask & (1 << i):

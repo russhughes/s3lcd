@@ -171,7 +171,9 @@ Match 16 pairs across six layouts. Use the touchscreen on the Guition (480 × 48
 ESP32-S3-BOX (320 × 240), T-HMI (320 × 240), T-Display-S3 Pro (480 × 222)
 or WT32-SC01 Plus (480 × 320). Two-button controls are available on the
 LilyGO T-Display-S3 (320 × 170) or T-Display-S3 AMOLED (536 × 240).
-Includes hints, undo, automatic saves and a scripted test of every layout.
+On the [T-Embed](mahjong/README.md#lilygo-t-embed), turn the wheel to move,
+press to select and hold to open the menu. The game includes hints, undo,
+automatic saves and a scripted test of every layout.
 
 ### mono_fonts.py
     mono_fonts.py test for monofont2bitmap converter and bitmap method. This is the older method of

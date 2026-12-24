@@ -293,6 +293,10 @@ def button_sprites(layout):
     """Scale from the supersampled artwork before converting to RGB565."""
     if layout is COMPACT:
         yield from compact_sprites()
+        # The T-Embed shares this archive with the two-button T-Display-S3.
+        prompt = canvas(230, 26, IVORY)
+        label(ImageDraw.Draw(prompt), 115, 13, "Press for New Deal", 14, JADE, bold=True)
+        yield "rotaryPrompt", prompt
         return
     dx, dy = layout.dx, layout.dy
     height = layout.button_menu[1]

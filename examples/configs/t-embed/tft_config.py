@@ -7,6 +7,7 @@ import s3lcd
 BL = Pin(15, Pin.OUT)
 POWER = Pin(46, Pin.OUT)
 
+BOARD = "t-embed"
 TFA = 0
 BFA = 0
 WIDE = 3  # Landscape with the rotary wheel on the right.
