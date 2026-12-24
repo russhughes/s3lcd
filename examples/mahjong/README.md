@@ -14,6 +14,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-Display-S3 AMOLED](#t-display-s3-amoled)
 - [LilyGO T-Display-S3 Pro](#t-display-s3-pro)
 - [LilyGO T-HMI](#lilygo-t-hmi)
+- [WT32-SC01 Plus](#wt32-sc01-plus)
 
 ## Play
 
@@ -146,6 +147,23 @@ python3 utils/examples.py --board t-hmi --port /dev/ttyACM0 --run mahjong
 The installer copies the [T-HMI drivers](../configs/t-hmi/), game modules
 and `ui320x240.bin`. Existing saves stay in `/mahjong`.
 
+## WT32-SC01 Plus
+
+![Diamond layout on the 480 × 320 WT32-SC01 Plus](board480x320.png)
+
+The 480 × 320 landscape layout places the controls in a column to the
+left of the tiles. Use rotation 1 for both the ST7796 and FT6336.
+With s3lcd firmware installed, run the following from the repository root.
+
+```sh
+python3 utils/examples.py --board wt32-sc01-plus --port /dev/ttyACM0 --run mahjong
+```
+
+The installer copies the
+[display and touch drivers](../configs/wt32-sc01-plus/), game modules and
+`ui480x320.bin`. Check the [memory variant](../../README.md#wt32-sc01-plus)
+before flashing firmware.
+
 ## Guition ESP32-4848S040C_I
 
 Use the [Guition firmware](../../firmware/ESP32_4848S040C_I/firmware.bin)
@@ -193,6 +211,7 @@ Tile positions use half-grid units so raised tiles can overlap two rows.
 | Screen | Tile spacing | Input | RGB565 archive |
 | --- | --- | --- | --- |
 | 480 × 480 | 76 × 86 | Touch | `ui.bin` |
+| 480 × 320 | 60 × 76 | Touch | `ui480x320.bin` |
 | 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
 | 320 × 240 | 52 × 43 | Touch | `ui320x240.bin` |
 | 320 × 170 | 40 × 42 | Buttons | `ui320.bin` |

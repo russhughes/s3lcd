@@ -53,7 +53,7 @@ BOARDS = {
     "t-qt-pro-n8": Board("t-qt-pro", "128x128", 8),
     "t-touch-bar": Board("t-touch-bar", "320x40", 16, octal=True, touch=True),
     "t-track": Board("t-track", "294x126", 16, octal=True),
-    "wt32-sc01-plus": Board("wt32-sc01-plus", "480x320", 16, touch=True),
+    "wt32-sc01-plus": Board("wt32-sc01-plus", "480x320", 16, touch=True, mahjong=True),
 }
 
 # One entry per runnable program. The key is also the --run argument.
@@ -80,7 +80,7 @@ def unavailable(board):
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
     if not board.mahjong:
-        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI or T-Display-S3 LCD, AMOLED or Pro"
+        skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI, WT32-SC01 Plus or T-Display-S3 LCD, AMOLED or Pro"
     if board.frozen or board.config == "esp32_s3_box":
         skipped["pinball"] = skipped["roids"] = "no button mapping"
     if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):

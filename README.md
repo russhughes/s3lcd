@@ -476,7 +476,8 @@ I2C0 at address `0x38` (SDA 6, SCL 5). Update the
 [display configuration](examples/configs/wt32-sc01-plus/tft_config.py)
 alongside it. Older configurations assigned GPIO6 to LCD chip select.
 Initialize the display before creating `Touch` because both devices share
-reset on GPIO4.
+reset on GPIO4. [Mini Mahjong](examples/mahjong/README.md#wt32-sc01-plus)
+uses rotation 1 on both devices.
 
 ## Examples
 
