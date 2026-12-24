@@ -1,12 +1,19 @@
-"""Example showing how to deocode glyph bitmaps from a font module"""
+"""Print glyph bitmaps from the bundled Noto Sans font in the terminal."""
 
-import proverbs_font as font
+import NotoSans_32 as font
 
-text = "师父领进门，修行在个人"
+text = "s3lcd"
 
 
 def get_bitmap_offset(index):
-    """Return the bitmap bit offset for the glyph at `index`"""
+    """Decode a glyph's starting position in the packed bitmap.
+
+    Args:
+        index: Glyph index in the font's character map.
+
+    Returns:
+        Bit offset of the glyph's first pixel.
+    """
     offset_first = index * font.OFFSET_WIDTH
     offset = 0
     for offset_byte in range(font.OFFSET_WIDTH):
@@ -15,7 +22,14 @@ def get_bitmap_offset(index):
 
 
 def get_pixel_color(bit):
-    """Return the color of the pixel starting at `bit` comprised of `font.BPP` bits"""
+    """Read one pixel from the packed bitmap.
+
+    Args:
+        bit: Starting bit offset of the pixel.
+
+    Returns:
+        The unsigned pixel value stored in font.BPP bits.
+    """
     pixel_color = 0
     for _ in range(font.BPP):
         pixel_color = (pixel_color << 1) | font.BITMAPS[bit // 8] & 1 << (7 - (bit % 8))
@@ -26,7 +40,7 @@ def get_pixel_color(bit):
 
 # Draw the string `text` one glyph at a time
 for glyph in text:
-    print({glyph})
+    print(glyph)
     glyph_index = font.MAP.index(glyph)
     glyph_width = font.WIDTHS[glyph_index]
     glyph_bitmap_data = get_bitmap_offset(glyph_index)
