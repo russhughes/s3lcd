@@ -5,6 +5,7 @@
 
 Install tinylander_core.py with the board's tft_config.py and optional tft_buttons.py.
 At the REPL, import tinylander to start. After Ctrl-C, call tinylander.main().
+On the original T-Embed, install tft_rotary.py, turn to steer and hold to thrust.
 Press any button to start. Steer left or right and press both to thrust,
 or use a dedicated thrust button. One button controls vertical descent. On the round
 Waveshare, install tft_tilt.py to tap to start and tilt to steer and thrust.

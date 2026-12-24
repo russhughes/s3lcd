@@ -34,6 +34,25 @@ class TwoButtonControls:
         self.thrust.pressed = left and right
 
 
+class WheelControls:
+    """Turn once per T-Embed detent, hold the switch to thrust and auto-fire."""
+
+    left = right = hyper = None
+
+    def __init__(self):
+        from tft_rotary import Rotary
+        self.thrust = _Action()
+        self.fire = _Action(True)
+        self.turn_steps = 0
+        self.wheel = Rotary()
+
+    def poll(self, display):
+        self.turn_steps, self.thrust.pressed = self.wheel.read()
+
+    def close(self):
+        self.wheel.deinit()
+
+
 def main(buttons=None):
     """Select the board controls unless the caller supplied an override."""
     if buttons is not None:
@@ -45,6 +64,12 @@ def main(buttons=None):
         if not (pins.fire or pins.thrust or pins.hyper):
             return roids_core.main(TwoButtonControls(pins))
         return roids_core.main(pins)
+    if board == "t-embed":
+        controls = WheelControls()
+        try:
+            return roids_core.main(controls)
+        finally:
+            controls.close()
     if board != "esp32-s3-lcd-1.28":
         return roids_core.main()
 

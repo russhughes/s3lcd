@@ -128,9 +128,13 @@ def upload_plan(board, names, gamepad=None):
             add(f"{config}/tft_touch.py")
         if xbox and "roids" in names and board.config == "t-display-s3":
             add(f"{config}/tft_buttons.py")
-        elif not xbox and (board.config == "t-track" or
-                               any(n in names for n in ("tinylander", "pinball", "roids"))):
-            add(f"{config}/tft_buttons.py")
+        elif not xbox:
+            flight_game = "tinylander" in names or "roids" in names
+            if board.config == "t-embed" and flight_game:
+                add(f"{config}/tft_rotary.py")
+            if ("pinball" in names or board.config == "t-track" or
+                    (flight_game and board.config != "t-embed")):
+                add(f"{config}/tft_buttons.py")
 
     for name in names:
         if name == "rotary":

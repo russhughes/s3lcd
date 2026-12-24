@@ -35,6 +35,23 @@ To run from RAM with the board configuration and `tinylander_core.py` installed,
 `mpremote run examples/tiny_lander/tinylander.py`. Press Ctrl-C to exit.
 The PNG above is a screenshot. The game draws the scenery and ship in code.
 
+## LilyGO T-Embed
+
+From the s3lcd root, run
+
+```sh
+python3 utils/examples.py --board t-embed --run tinylander
+```
+
+With the wheel on the right, press and release the center switch to start
+or retry. Turn one click per heading step. Hold the switch for thrust.
+You can turn and thrust together. Release to cut power. The first flight
+starts after the countdown. Turns during the demo and countdown are ignored.
+
+For manual installation, copy [tft_rotary.py](../configs/t-embed/tft_rotary.py)
+with the T-Embed display configuration and the two TinyLander files.
+The [Xbox launcher](#xbox-controls) leaves the encoder unused.
+
 ## LilyGO T-RGB H583
 
 For one-button descent on the [H583](../../README.md#lilygo-t-rgb-h583),

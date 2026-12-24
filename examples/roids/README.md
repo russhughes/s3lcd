@@ -42,6 +42,20 @@ hyperspace. Use [Xbox controls](#xbox-controls) for manual fire, simultaneous
 steering and thrust, and hyperspace. Assigning a fire, thrust or hyperspace
 pin in `tft_buttons.py` switches the launcher to the custom mapping.
 
+### LilyGO T-Embed
+
+Run this from the s3lcd root with the original T-Embed connected.
+
+```sh
+python3 utils/examples.py --board t-embed --run roids
+```
+
+Turn the wheel to rotate the ship one step per click. Hold the center
+switch for thrust and keep turning to steer while accelerating. Release
+to coast. The ship fires automatically. Use [Xbox controls](#xbox-controls)
+for manual fire and hyperspace. The installer copies
+[tft_rotary.py](../configs/t-embed/tft_rotary.py) for wheel control.
+
 ### LilyGO T-RGB H583
 
 Roids requires an Xbox controller on the [H583](../../README.md#lilygo-t-rgb-h583).
@@ -162,7 +176,7 @@ The uploader includes `roids_core.py` for both launchers. If you copy files
 manually, put the launcher and `roids_core.py` together at the board's root
 and provide the board's `tft_config.py`.
 
-- **Board controls** require `tft_buttons.py` with a `Buttons` class.
+- **Board controls** use `tft_buttons.py` with a `Buttons` class except on the T-Embed, which uses `tft_rotary.py`.
 - **Xbox controls** require `s3pad.py`, `controllers/__init__.py` and
   `controllers/xbox.py`. Preserve the `controllers` directory. The launcher
   uses the firmware's `vga1_8x8` font and also needs `tft_buttons.py` on the

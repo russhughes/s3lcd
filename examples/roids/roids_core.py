@@ -348,15 +348,14 @@ def main(buttons=None):
             ship.draw(s3lcd.BLACK)
 
             if ship_alive:
-                # if left button pressed
+                # A wheel can move several detents between frames.
+                turn = getattr(buttons, "turn_steps", 0)
                 if buttons.left and buttons.left.value() == 0:
-                    # rotate ship counter clockwise
-                    ship.rotate(-ship_rad_frame)
-
-                # if right button pressed
+                    turn -= 1
                 if buttons.right and buttons.right.value() == 0:
-                    # rotate ship clockwise
-                    ship.rotate(ship_rad_frame)
+                    turn += 1
+                if turn:
+                    ship.rotate(turn * ship_rad_frame)
 
                 # if hyperspace button pressed move ship to random location
                 if buttons.hyper and buttons.hyper.value() == 0:

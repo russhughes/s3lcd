@@ -38,7 +38,7 @@ The table describes installer support. Hardware testing varies by board.
 | `t-display-s3-amoled` | 2 buttons / Xbox | 2 buttons / Xbox | Xbox only | 2 buttons |
 | `t-display-s3-pro` | Touch / Xbox | 3 buttons / Xbox | Xbox only | 2 buttons |
 | `t-dongle-s3` | — | BOOT / Xbox | Shared BOOT / Xbox | Both flippers on BOOT |
-| `t-embed` | Wheel and press / Xbox | External / Xbox | External rotation / Xbox | External |
+| `t-embed` | Wheel and press / Xbox | Wheel and press / Xbox | Wheel and auto-fire / Xbox | External |
 | `t-hmi` | Touch / Xbox | External / Xbox | External, no hyperspace / Xbox | External |
 | `t-qt-pro` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
 | `t-qt-pro-n8` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
@@ -58,7 +58,7 @@ python3 utils/examples.py --board t-display-s3 --run roids --gamepad xbox
 - On the **T-RGB H583**, we tested touch Mahjong, BOOT descent and all
   three Xbox games on the 2.1-inch display.
 - **External** requires switches on Port A for AtomS3 and CoreS3, or
-  GROVE pins for T-Embed and T-HMI. Check the board's `tft_buttons.py`
+  GROVE pins for T-Embed Pinball and T-HMI button controls. Check the board's `tft_buttons.py`
   under [configs](configs/) before wiring. The T-Dongle-S3 maps both
   rotation inputs to BOOT and has no fire or thrust. Use Xbox for Roids.
 - For Xbox, [install s3pad](gamepad/README.md#install-s3pad) and add
@@ -338,6 +338,8 @@ commands are `import roids` and `roids.main()`. Both launchers use [roids_core.p
 The uploader includes it automatically. If copying files manually, install
 it alongside the launcher. The [round Waveshare](roids/README.md#waveshare-esp32-s3-lcd-128)
 uses tilt steering and thrust, automatic fire and BOOT for hyperspace.
+On the [T-Embed](roids/README.md#lilygo-t-embed), turn to steer and
+hold the center switch for thrust. Fire is automatic.
 
 To use the [Xbox
 launcher](roids/roids_xbox.py) with the 1708, follow the [s3pad setup instructions](gamepad/README.md#install-s3pad)
@@ -407,6 +409,7 @@ Land a vector spacecraft on the green pad. Watch the demo, control descent
 with one button, or steer and fire the engine with two or three buttons.
 On the [T-RGB H583](tiny_lander/README.md#lilygo-t-rgb-h583), press and
 release BOOT to start, then hold it for thrust.
+On the [T-Embed](tiny_lander/README.md#lilygo-t-embed), press to start, turn to steer and hold for thrust.
 On the round Waveshare, tap to start and tilt to steer and control thrust.
 Xbox controls are available with
 `--run tinylander --gamepad xbox`. Manual installs need `tinylander_core.py`.

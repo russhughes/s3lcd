@@ -659,6 +659,8 @@ def play(display, buttons, controller=None):
             if demo:
                 if wait_for_tap(delay):
                     return True
+            elif isinstance(controller, WheelControls):
+                controller.wait(delay)
             else:
                 utime.sleep_ms(delay)
 
@@ -703,6 +705,8 @@ def play(display, buttons, controller=None):
             controller.prepare(display.tft)
         if first_game:
             display.countdown(flight)
+            if isinstance(controller, WheelControls):
+                controller.prepare(display.tft)
             first_game = False
         fly(False)
 
@@ -712,6 +716,60 @@ def play(display, buttons, controller=None):
         while not pressed():
             if wait_for_tap(BUTTON_POLL_MS):
                 break
+
+
+class WheelControls:
+    """Use the T-Embed wheel for heading and its switch for launch and thrust."""
+
+    action = "PRESS"
+
+    def __init__(self):
+        from tft_rotary import Rotary
+        self.wheel = Rotary()
+        self.steps = 0
+        self.burn = False
+
+    def start(self, display):
+        """Discard turns outside flight and report the debounced switch."""
+        return self.wheel.read()[1]
+
+    def wait_tap(self, ms):
+        """Poll the switch between demo frames to catch a brief press."""
+        return self.wait(ms, True)
+
+    def wait(self, ms, demo=False):
+        """Accumulate turns and short burns between physics ticks."""
+        start = utime.ticks_ms()
+        remaining = ms
+        while remaining > 0:
+            steps, down = self.wheel.read()
+            if demo:
+                if down:
+                    return True
+            else:
+                self.steps += steps
+                self.burn = self.burn or down
+            utime.sleep_ms(min(5, remaining))
+            remaining = ms - utime.ticks_diff(utime.ticks_ms(), start)
+        return False
+
+    def prepare(self, display):
+        """Discard wheel motion from the countdown or the previous flight."""
+        self.wheel.read()
+        self.steps = 0
+        self.burn = False
+
+    def sample(self, display):
+        """Apply every detent, including turns made while holding thrust."""
+        steps, down = self.wheel.read()
+        steps += self.steps
+        burn = down or self.burn
+        self.steps = 0
+        self.burn = False
+        return max(0, -steps), max(0, steps), burn
+
+    def close(self):
+        self.wheel.deinit()
 
 
 def controls():
@@ -742,7 +800,9 @@ def main(rotation=None, buttons=None, controller=None):
     if rotation is None:
         rotation = tft_config.WIDE
     use_tilt = waveshare and buttons is None and controller is None and rotation == 0
-    if controller is not None:
+    use_wheel = (getattr(tft_config, "BOARD", None) == "t-embed" and
+                 buttons is None and controller is None)
+    if controller is not None or use_wheel:
         buttons = ()
     elif buttons is None:
         buttons = controls()
@@ -759,7 +819,9 @@ def main(rotation=None, buttons=None, controller=None):
         tft = tft_config.config(rotation=rotation)
     tft.init()
     try:
-        if use_tilt and len(buttons) == 1:
+        if use_wheel:
+            controller = WheelControls()
+        elif use_tilt and len(buttons) == 1:
             try:
                 from tft_tilt import FlightTilt
                 controller = FlightTilt(buttons[0])

@@ -365,6 +365,9 @@ the board to avoid entering download mode.
 
 [Mini Mahjong](examples/mahjong/README.md#lilygo-t-embed) uses the wheel to
 move between free tiles. Press to select or hold to open the menu.
+In [TinyLander](examples/tiny_lander/README.md#lilygo-t-embed) and
+[Roids](examples/roids/README.md#lilygo-t-embed), turn the wheel to steer
+and hold the center switch for thrust. Roids fires automatically.
 
 Run the [rotary example](examples/README.md#rotary) to check direction,
 position and button presses on the display.
@@ -615,7 +618,7 @@ controls and assets.
 
 [Roids](examples/roids/README.md) supports board controls or an Xbox
 controller. [TinyLander](examples/tiny_lander/README.md) supports one to
-three buttons, Waveshare tilt steering and Xbox controls. Once installed, each game
+three buttons, T-Embed wheel steering, Waveshare tilt steering and Xbox controls. Once installed, each game
 starts on its first import at the MicroPython REPL. Press Ctrl-C to exit.
 After a board reset, use the first import again.
 
