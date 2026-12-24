@@ -56,6 +56,34 @@ backgrounds, watch faces and full-screen logos do not include 536 × 240
 or 480 × 480 versions. Check the [button mappings](../README.md#memory-variants-and-buttons)
 for demos that require external controls.
 
+### Xbox gamepad monitor
+
+See the [s3pad guide](gamepad/README.md) for pairing, diagnostics and a game input example.
+
+Keep the s3pad checkout next to s3lcd. This example is opt-in and excluded
+from bulk uploads and tests. The command copies the monitor, display
+configuration, s3pad driver and Xbox decoder. Use the board's USB port.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run gamepad_monitor
+```
+
+Power on a saved Xbox with the logo button. For a first connection, hold
+Pair until the light flashes quickly. The monitor saves one bond in ESP32
+NVS, retries on disconnect and waits for neutral before displaying input.
+To change controllers, stop the monitor and run
+`import s3pad; s3pad.Gamepad(persist=True).forget()` at the board REPL.
+
+![Xbox controls with left stick, A and B held](../docs/gamepad_monitor.png)
+![Raw values for the same report](../docs/gamepad_diagnostics.png)
+
+View (V) toggles diagnostics. M is Menu. Press a stick inward to highlight
+its ring. The D-pad shows the physical hat independently of either stick.
+Diagnostics include unsigned axes, triggers, the button mask, total input
+reports and reports per second. Model and firmware appear when provided
+as text by the controller. Ctrl-C releases the display and BLE session.
+The screenshots show a recorded input replayed on the T-Display-S3.
+
 ### Optional firmware flashing
 
 Install [esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html)
@@ -163,9 +191,60 @@ Includes hints, undo, automatic saves and a scripted test of every layout.
     Displays what I hope are chinese proverbs in simplified chinese to test UTF-8 font support.
 
 
-## roids.py
+## [Roids](roids/README.md)
 
-    Asteroids style game demo using polygons.
+Run `--run roids` for the board's usual button mapping. Once installed,
+`import roids` starts the game. Press Ctrl-C to exit and call `roids.main()`
+to play again. Both launchers use [roids_core.py](roids/roids_core.py).
+The uploader includes it automatically. If copying files manually, install
+it alongside the launcher.
+
+To use the [Xbox
+launcher](roids/roids_xbox.py) with the 1708, keep s3pad next to s3lcd and run this from the s3lcd checkout.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run roids --gamepad xbox
+```
+
+| Xbox input | Action |
+| --- | --- |
+| D-pad or left stick, left/right | Rotate |
+| A | Fire, hold to repeat |
+| B | Thrust |
+| X | Hyperspace once per press |
+
+You can turn, thrust and shoot together. Power on a remembered controller
+normally. On first use hold Pair until the logo flashes rapidly. Release
+all controls to start. If the link drops, the game pauses and retries
+automatically. Power the controller on and let the sticks center to resume
+the same game. Ctrl-C exits. This mode uses the same board-local bond as
+the [monitor](#xbox-gamepad-monitor). At the board REPL, the first
+`import roids_xbox` starts the installed game. After Ctrl-C, use
+`roids_xbox.main()` to play again. After a reset, use the import again.
+
+### Re-pair in Roids on the T-Display-S3
+
+If you paired the Xbox with another device, the board may still remember
+keys the controller no longer accepts. Try normal power-on first. If the
+game stays paused, you can replace the bond without restarting Roids.
+
+1. Hold the Xbox Pair button near the USB port until the logo flashes
+   rapidly. Release it. Keep other controllers out of pairing mode.
+2. When **Retry in 3s** appears, hold the **board's RIGHT button**
+   (GPIO 14) continuously for two seconds. Use the board button, not the
+   Xbox D-pad. Release it when **Pair Xbox** appears. If you miss the
+   prompt, wait for the next retry.
+3. When **Connected** appears, release all controls and center the sticks
+   to resume the same game.
+
+Each hold requests one fresh scan. A failed scan leaves the saved bond
+in place. Successful pairing updates the bond shared with the monitor.
+Use normal power-on next time.
+
+The Xbox option applies only to this single-example launch. The uploader
+includes `tft_buttons.py` for recovery on the T-Display-S3. Other boards
+keep automatic retries. Regular uploads, tests and the default game do
+not start Bluetooth.
 
 
 ## [scroll_dma.py](scroll_dma.py)
@@ -184,7 +263,8 @@ Use the default buffered configuration for your board.
 
 Land a vector spacecraft on the green pad. Watch the demo, control descent
 with one button, or steer and fire the engine with two or three buttons.
-Requires at least 128 × 80 pixels.
+Requires at least 128 × 80 pixels. At the board REPL, use `import tinylander`
+to start. Press Ctrl-C to exit and call `tinylander.main()` to play again.
 
 ## tiny_toasters.py
 

@@ -46,7 +46,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320×240 | SPI | 40 | 30.35 | 26.70 / 26.75 / 29.64 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_touch.py](examples/configs/esp32_s3_box/tft_touch.py) (TT21100)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320×240 | SPI | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480×480 | RGB | 12 | 45.38 | 29.31 / 30.41 / 30.42 | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
-| [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320×170 | I80 | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
+| [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320×170 | I80 | 20 | 125.07 | 86.86 / 90.54 / 109.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
 | [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536×240 | QSPI | 80 | 112.79 | 60.95 / 62.60 / 81.41 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
 | [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480×222 | SPI | 80 | 42.49 | 33.60 / 33.89 / 40.99 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
@@ -509,8 +509,46 @@ python3 utils/examples.py --board t-display-s3-amoled --run mahjong --dry-run
 The [installer guide](examples/README.md#example-installer) covers firmware
 flashing, bulk uploads and interactive testing. Browse the
 [example catalog](examples/README.md) for more programs.
-[Tiny Lander](examples/tiny_lander/) and [Mini Mahjong](examples/mahjong/)
-have their own instructions for controls, supported screens and assets.
+See the [Mini Mahjong guide](examples/mahjong/) for supported screens,
+controls and assets.
+
+### Roids and TinyLander
+
+[Roids](examples/roids/README.md) supports board controls or an Xbox
+controller. [TinyLander](examples/tiny_lander/README.md) supports one to
+three buttons and runs a demo without buttons. Once installed, each game
+starts on its first import at the MicroPython REPL. Press Ctrl-C to exit.
+After a board reset, use the first import again.
+
+| Game | First launch | Play again after Ctrl-C |
+| --- | --- | --- |
+| Roids with board controls | `import roids` | `roids.main()` |
+| Roids with Xbox controls | `import roids_xbox` | `roids_xbox.main()` |
+| TinyLander | `import tinylander` | `tinylander.main()` |
+
+### Xbox controls with s3pad
+
+The optional s3pad driver reads an Xbox Wireless Controller over Bluetooth
+Low Energy. Keep the `s3pad` and `s3lcd` checkouts side by side so the
+installer can find the driver. The tested setup uses a T-Display-S3 LCD
+running MicroPython 1.29.0 with s3lcd and a model 1708 controller running
+firmware 5.23.6.0.
+
+From the s3lcd root, run one of these commands with `PORT` set to your
+board's serial port. The first starts the [gamepad monitor](examples/gamepad/README.md).
+The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
+actions. The stock T-Display-S3 buttons alone only rotate the ship.
+
+```sh
+python3 utils/examples.py --board t-display-s3 --port "$PORT" --run gamepad_monitor
+python3 utils/examples.py --board t-display-s3 --port "$PORT" --run roids --gamepad xbox
+```
+
+On first use, hold the controller's Pair button until the logo flashes
+rapidly. Release all controls once connected. Both examples share the
+saved bond, so power on normally next time. In the monitor, press View
+to switch between [controls](docs/gamepad_monitor.png) and
+[diagnostics](docs/gamepad_diagnostics.png).
 
 ## Driver API
 
@@ -962,7 +1000,7 @@ display.polygon(points + [points[0]], x, y, s3lcd.WHITE, 255, angle, cx, cy)
 display.show()
 ```
 
-See [watch.py](examples/watch/watch.py) and [roids.py](examples/roids.py)
+See [watch.py](examples/watch/watch.py) and [roids_core.py](examples/roids/roids_core.py)
 for animated examples.
 
 ### Text and fonts

@@ -67,18 +67,22 @@ PROGRAMS = {Path(path).stem: path for path in (
     "tiny_lander/tinylander.py", "tiny_toasters/tiny_toasters.py", "toasters/toasters.py",
     "toasters_jpg/toasters_jpg.py", "watch/watch.py",
 )}
+PROGRAMS["gamepad_monitor"] = "gamepad/gamepad_monitor.py"
 PROGRAMS["mahjong"] = "mahjong/play.py"
+ROIDS_XBOX = "roids/roids_xbox.py"
 
 CLOCK_FONT = {"160x80": 45, "128x128": 45, "320x170": 100, "320x240": 100,
               "480x320": 150}
 
 
-def unavailable(board):
+def unavailable(board, gamepad=None):
     """Exclude unsupported inputs and screen-specific demos without matching artwork."""
     if board.config == "t-touch-bar":
         # Only the color test is validated on the 40-pixel-high dual display.
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
+    if board.size not in ("320x170", "160x80", "480x320"):
+        skipped["gamepad_monitor"] = "no controller layout for this display"
     if not board.mahjong:
         skipped["mahjong"] = "requires an ESP32-S3-BOX, Guition, T-HMI, WT32-SC01 Plus or T-Display-S3 LCD, AMOLED or Pro"
     if board.frozen or board.config == "esp32_s3_box":
@@ -87,6 +91,9 @@ def unavailable(board):
         skipped["roids"] = "incomplete roids button mapping"
     if board.config == "gc9a01":
         skipped["pinball"] = skipped["roids"] = "only one onboard button"
+    if gamepad == "xbox":
+        # Xbox supplies every gameplay action. The recovery button is optional.
+        skipped.pop("roids", None)
     if not (EXAMPLES / f"jpg_tests/logo-{board.size}.jpg").is_file():
         skipped["jpg_logo"] = f"no bundled {board.size} artwork"
     if board.size not in CLOCK_FONT:
@@ -95,26 +102,35 @@ def unavailable(board):
     return skipped
 
 
-def upload_plan(board, names):
+def upload_plan(board, names, gamepad=None):
     """Map device paths to local files. Never copy entire game or config folders."""
     files = {}
 
     def add(source, dest=None):
         files[dest or Path(source).name] = EXAMPLES / source
 
+    xbox_roids = gamepad == "xbox" and "roids" in names
     config = f"configs/{board.config}"
     if not board.frozen:
         add(f"{config}/tft_config.py")
         if board.config == "m5stack-cores3":
             add(f"{config}/m5cores3.py")
-        if board.touch:
+        if board.touch and not xbox_roids:
             add(f"{config}/tft_touch.py")
-        if board.config == "t-track" or any(n in names for n in ("tinylander", "pinball", "roids")):
+        if xbox_roids and board.config == "t-display-s3":
+            add(f"{config}/tft_buttons.py")
+        elif not xbox_roids and (board.config == "t-track" or
+                               any(n in names for n in ("tinylander", "pinball", "roids"))):
             add(f"{config}/tft_buttons.py")
 
     for name in names:
         if name == "roids":
             add("roids/roids_core.py")
+            if xbox_roids:
+                add(ROIDS_XBOX)
+        if name == "gamepad_monitor" or (name == "roids" and xbox_roids):
+            for path in ("s3pad.py", "controllers/__init__.py", "controllers/xbox.py"):
+                files[path] = ROOT.parent / "s3pad" / path
         if name == "mahjong":
             # Load just the portable display table, without importing the device game.
             displays = runpy.run_path(str(EXAMPLES / "mahjong/layouts.py"))["DISPLAYS"]
@@ -236,10 +252,11 @@ def upload(remote, board, files):
     subprocess.run(remote + commands, check=True)
 
 
-def run_example(remote, name):
+def run_example(remote, name, gamepad=None):
     print(f"Running {name}. Press Ctrl-C to stop.", flush=True)
     try:
-        subprocess.run(remote + ["run", str(EXAMPLES / PROGRAMS[name])], check=True)
+        entry = ROIDS_XBOX if gamepad == "xbox" else PROGRAMS[name]
+        subprocess.run(remote + ["run", str(EXAMPLES / entry)], check=True)
     except KeyboardInterrupt:
         # Interrupting the host's serial reader can leave the program running.
         subprocess.run(remote + ["exec", "pass"], check=True)
@@ -255,11 +272,14 @@ def arguments(argv):
     parser.add_argument("--erase-all", action="store_true", help="Erase all device data with --flash")
     parser.add_argument("--dry-run", action="store_true", help="Check paths and print the plan offline")
     parser.add_argument("--mpy-cross", metavar="PATH", help="Rebuild .mpy assets using this compiler")
+    parser.add_argument("--gamepad", choices=("xbox",), help="Use Xbox controls with --run roids")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--upload", action="store_true", help="Install all compatible examples")
     action.add_argument("--run", choices=PROGRAMS, metavar="NAME", help="Install and run a single example")
     action.add_argument("--test", action="store_true", help="Install and step through compatible examples")
     args = parser.parse_args(argv)
+    if args.gamepad and args.run != "roids":
+        parser.error("--gamepad xbox requires --run roids")
     if args.erase_all and not args.flash:
         parser.error("--erase-all requires --flash")
     if args.port in ("auto", "list", "") or (args.port and args.port.startswith(("id:", "-"))):
@@ -283,7 +303,7 @@ def main(argv=None):
             raise ValueError("Unknown board")
     board = BOARDS[args.board]
     print(f"{args.board} ({board.size})   {board.image.relative_to(ROOT)}")
-    skipped = unavailable(board)
+    skipped = unavailable(board, args.gamepad)
     supported = [name for name in PROGRAMS if name not in skipped]
     interactive = not (args.run or args.upload or args.test or args.flash)
     if interactive or args.upload or args.test:
@@ -308,10 +328,11 @@ def main(argv=None):
                 raise ValueError("No valid action selected")
     if args.run in skipped:
         raise ValueError(f"{args.run}: {skipped[args.run]}")
-    names = supported if args.upload or args.test else []
+    # Controller support is opt-in, including for interactive uploads.
+    names = [n for n in supported if n != "gamepad_monitor"] if args.upload or args.test else []
     if args.run:
         names = [args.run]
-    files = upload_plan(board, names) if names else {}
+    files = upload_plan(board, names, args.gamepad) if names else {}
     check_files(board, files, args.flash, args.mpy_cross)
     if args.dry_run:
         print("Port:", args.port or "auto (one USB serial port required)")
@@ -321,9 +342,10 @@ def main(argv=None):
             if args.mpy_cross and src.suffix == ".mpy":
                 print(f"Compile {src.with_suffix('.py').relative_to(ROOT)} -> /{dest}")
             else:
-                print(f"{src.relative_to(ROOT)} -> /{dest}")
+                path = src.relative_to(ROOT) if ROOT in src.parents else src
+                print(f"{path} -> /{dest}")
         if args.run or args.test:
-            print("Run:", ", ".join(names))
+            print("Run:", ROIDS_XBOX if args.gamepad else ", ".join(names))
         return
 
     if (files or not args.port) and not shutil.which("mpremote"):
@@ -341,7 +363,7 @@ def main(argv=None):
         install(args, board, port, remote, files)
 
     if args.run:
-        run_example(remote, args.run)
+        run_example(remote, args.run, args.gamepad)
     if args.test:
         for name in names:
             response = input(f"Enter to run {name}, s to skip, q to quit: ").strip().lower()
