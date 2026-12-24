@@ -4,6 +4,7 @@
 """TinyLander for s3lcd displays of at least 128 by 80 pixels.
 
 Run with the board's tft_config.py and optional tft_buttons.py.
+At the REPL, import tinylander to start. After Ctrl-C, call tinylander.main().
 Press any button to start. Steer left or right and press both to thrust,
 or use a dedicated thrust button. One button controls vertical descent.
 """
@@ -695,5 +696,8 @@ def main(rotation=None, buttons=None):
         tft_config.deinit(tft)
 
 
-if __name__ == '__main__':
+# Let the first import finish when the player exits with Ctrl-C.
+try:
     main()
+except KeyboardInterrupt:
+    pass

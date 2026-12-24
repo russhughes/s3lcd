@@ -24,8 +24,12 @@ For example, on the T-Dongle-S3 use
 
 ```sh
 mpremote cp examples/configs/t-dongle-s3/tft_config.py examples/configs/t-dongle-s3/tft_buttons.py examples/tiny_lander/tinylander.py :
-mpremote exec "import tinylander; tinylander.main()"
+mpremote exec "import tinylander"
 ```
+
+At the board REPL, `import tinylander` starts the first game. Press Ctrl-C
+to exit. Call `tinylander.main()` to play again in the same session. After
+a board reset, use the import again.
 
 To run from RAM with an existing board configuration, use
 `mpremote run examples/tiny_lander/tinylander.py`. Press Ctrl-C to exit.
@@ -44,11 +48,10 @@ The PNG above is a screenshot. The game draws the scenery and ship in code.
 The game reads active-low pins from `tft_buttons.Buttons()`. You can also
 pass initialized pins directly. Use one pin for thrust, two for left and
 right, or three for left, right and thrust. Use `buttons=()` to watch the
-demo without reading any pins.
+demo without reading any pins. After exiting the first game with Ctrl-C,
+you can restart with custom controls.
 
 ```python
-import tinylander
-
 tinylander.main(rotation=1, buttons=(left_pin, right_pin, thrust_pin))
 ```
 
