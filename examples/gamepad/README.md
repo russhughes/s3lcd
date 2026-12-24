@@ -41,18 +41,31 @@ MicroPython/
 
 ## Monitor compatibility
 
-The installer offers `gamepad_monitor` for these landscape layouts.
+The monitor centers the controls and scales them together so the stick
+rings stay circular. It adjusts the font size and uses extra screen height
+for diagnostics. On round panels, it keeps the controls inside the bezel.
 
-| Pixels | Board profiles |
+The monitor needs a **visible area of at least 160 × 80 pixels**. The
+128 × 128 boards and the 320 × 40 T-Touch-Bar are too small. The s3lcd
+installer offers the monitor on these 15 board profiles.
+
+| Display (pixels) | Board profiles |
 | --- | --- |
 | 160 × 80 | `t-dongle-s3` |
+| 240 × 240 | `esp32-s3-lcd-1.28` |
+| 294 × 126 | `t-track` |
 | 320 × 170 | `bpi-centi-s3`, `t-display-s3`, `t-embed` |
+| 320 × 240 | `esp32-s3-box`, `esp32-s3-box-lite`, `m5stack-cores3`, `t-hmi` |
+| 480 × 222 | `t-display-s3-pro` |
 | 480 × 320 | `wt32-sc01-plus` |
+| 480 × 480 | `esp32-4848s040c_i`, `t-rgb` |
+| 536 × 240 | `t-display-s3-amoled` |
 
-If the installer reports **no controller layout for this display**, check
-the [game compatibility table](../README.md#game-compatibility). Games
-draw their own connection prompts. For example, on the T-RGB H583 you
-can pair directly in Mahjong, Roids or TinyLander.
+The monitor was tested on a T-Display-S3. Layout checks for all 15
+profiles used simulated displays.
+
+Run `python3 utils/examples.py --list` to find your board name. Substitute
+it for `t-display-s3` in the monitor command below.
 
 ## Install and run the monitor
 
@@ -62,6 +75,7 @@ following commands with Python 3 and `mpremote` installed. Replace
 
 ```sh
 mpremote connect list
+python3 utils/examples.py --board t-display-s3 --list
 python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run gamepad_monitor
 ```
 

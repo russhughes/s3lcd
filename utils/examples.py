@@ -88,8 +88,11 @@ def unavailable(board, gamepad=None):
     skipped = {}
     if board.config != "t-embed":
         skipped["rotary"] = "requires the T-Embed rotary encoder"
-    if board.size not in ("320x170", "160x80", "480x320"):
-        skipped["gamepad_monitor"] = "no controller layout for this display"
+    width, height = map(int, board.size.split("x"))
+    if board.config in ("gc9a01", "t-rgb"):
+        width = min(width, height) * 88 // 100
+    if width < 160 or height < 80:
+        skipped["gamepad_monitor"] = "requires a visible 160x80 area"
     if not board.mahjong:
         skipped["mahjong"] = "no Mahjong layout or controls for this board"
     if board.frozen or board.config == "esp32_s3_box":

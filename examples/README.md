@@ -127,8 +127,8 @@ for demos that require external controls.
 ### Xbox gamepad monitor
 
 Follow the [s3pad setup guide](gamepad/README.md#install-s3pad) first.
-The [monitor layouts](gamepad/README.md#monitor-compatibility) cover
-160 × 80, 320 × 170 and 480 × 320. Xbox games have their own layouts
+The [monitor](gamepad/README.md#monitor-compatibility) scales to fit
+a visible area of at least 160 × 80 pixels. Xbox games have their own layouts
 and can pair directly without the monitor.
 
 Keep the s3pad checkout next to s3lcd. This example is opt-in and excluded

@@ -623,8 +623,9 @@ firmware 5.23.6.0.
 
 From the s3lcd root, run one of these commands with `PORT` set to your
 board's serial port. The first starts the [gamepad monitor](examples/gamepad/README.md).
-The monitor has [three supported resolutions](examples/gamepad/README.md#monitor-compatibility).
-Xbox games also work on other displays, including the H583.
+The monitor [scales to fit](examples/gamepad/README.md#monitor-compatibility)
+a visible area of at least 160 × 80 pixels. Replace `t-display-s3` in the
+monitor command with your board profile.
 The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
 actions. The T-Display-S3 also supports [two-button play](examples/roids/README.md#t-display-s3-lcd) with automatic fire.
 The third starts TinyLander with Xbox steering and thrust.
