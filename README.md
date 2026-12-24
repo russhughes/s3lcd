@@ -51,7 +51,7 @@ product page or documentation. **Pixels** gives the landscape resolution.
 | [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536×240 | QSPI | 80 | 112.79 | 60.95 / 62.60 / 81.41 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
 | [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480×222 | SPI | 80 | 42.49 | 33.60 / 33.89 / 40.99 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
 | [LilyGO T-Dongle-S3](https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/) | 160×80 | SPI | 40 | 176.01 | 162.31 / 161.71 / 162.43 | 16 / none | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/t-dongle-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-dongle-s3/tft_buttons.py) |
-| [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | — | — | — | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py) |
+| [LilyGO T-Embed](https://wiki.lilygo.cc/products/t-embed-series/t-embed/) | 320×170 | SPI | 80 | 79.43 | 63.23 / 63.08 / 75.10 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-embed/tft_config.py)<br>[tft_buttons.py](examples/configs/t-embed/tft_buttons.py)<br>[tft_rotary.py](examples/configs/t-embed/tft_rotary.py) |
 | [LilyGO T-HMI](https://lilygo.cc/products/t-hmi) | 320×240 | I80 | 20 | 92.95 | 64.28 / 66.69 / 80.36 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-hmi/tft_config.py)<br>[tft_touch.py](examples/configs/t-hmi/tft_touch.py) (XPT2046)<br>[tft_buttons.py](examples/configs/t-hmi/tft_buttons.py) |
 | [LilyGO T-QT Pro FN4R2](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 4 / 2 quad | [4 MiB](firmware/ESP32_GENERIC_S3/firmware_4MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
 | [LilyGO T-QT Pro N8](https://lilygo.cc/products/t-qt-pro) | 128×128 | SPI | — | — | — | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/t-qt-pro/tft_config.py)<br>[tft_buttons.py](examples/configs/t-qt-pro/tft_buttons.py) |
@@ -324,7 +324,22 @@ uses the [CPU fallback](#dma-implementation-and-limitations).
 ### LilyGO T-Embed
 
 Use the octal image for the original 16 MiB model with OPI PSRAM.
+The [T-Embed configuration](examples/configs/t-embed/tft_config.py) uses
+80 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
+If your panel shows transfer errors, try `pclk=40_000_000` in `tft_config.py`.
 The example button mapping uses GPIO 17 and 18 for external inputs.
+
+For the built-in wheel, use [tft_rotary.py](examples/configs/t-embed/tft_rotary.py).
+It reads GPIO 1 and 2 with MicroPython's hardware `machine.Encoder` and
+debounces the center switch on GPIO 0. Release the switch before resetting
+the board to avoid entering download mode.
+
+Run the [rotary example](examples/README.md#rotary) to check direction,
+position and button presses on the display.
+
+```sh
+python3 utils/examples.py --board t-embed --port "$PORT" --run rotary
+```
 
 ### LilyGO T-HMI
 

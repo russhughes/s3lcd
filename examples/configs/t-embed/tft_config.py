@@ -9,7 +9,7 @@ POWER = Pin(46, Pin.OUT)
 
 TFA = 0
 BFA = 0
-WIDE = 1
+WIDE = 3  # Landscape with the rotary wheel on the right.
 TALL = 0
 
 freq(240_000_000)
@@ -21,14 +21,14 @@ def config(rotation=0, options=0):
     POWER.value(1)
     BL.value(1)
 
-    # Some displays and wiring support 80 MHz. Start with 40 MHz.
+    # Reduce to 40 MHz if your panel shows transfer errors.
     bus = s3lcd.SPI_BUS(
         1,
         mosi=11,
         sck=12,
         dc=13,
         cs=10,
-        pclk=40_000_000,
+        pclk=80_000_000,
         swap_color_bytes=True,
     )
 

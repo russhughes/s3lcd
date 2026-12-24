@@ -191,6 +191,43 @@ Includes hints, undo, automatic saves and a scripted test of every layout.
     Displays what I hope are chinese proverbs in simplified chinese to test UTF-8 font support.
 
 
+## Rotary
+
+The [rotary example](rotary.py) displays the original T-Embed's signed
+wheel position, last direction, center switch state and press count.
+
+```sh
+python3 utils/examples.py --board t-embed --port /dev/ttyACM0 --run rotary
+```
+
+After installation, use `import rotary` at the REPL. Press Ctrl-C to stop
+and call `rotary.main()` to restart.
+
+For other programs, copy [tft_rotary.py](configs/t-embed/tft_rotary.py)
+to the board. It uses hardware pulse counter unit 0 by default. Choose a
+different free unit with `Rotary(unit=1)` if needed. Poll every 5–10 ms
+to catch short presses. The button must be stable for 20 ms. Rotation
+accumulates in hardware between reads. The default is two edges per click.
+Use `Rotary(edges=4)` if each click counts twice, or `Rotary(reverse=True)`
+to invert the direction.
+
+```python
+import time
+import tft_rotary
+
+wheel = tft_rotary.Rotary()
+try:
+    while True:
+        steps, pressed = wheel.read()
+        if steps:
+            print(steps)  # Clockwise is positive.
+        if pressed:
+            break
+        time.sleep_ms(5)
+finally:
+    wheel.deinit()
+```
+
 ## [Roids](roids/README.md)
 
 Run `--run roids` for the board's usual button mapping. Once installed,

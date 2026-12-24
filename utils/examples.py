@@ -63,7 +63,7 @@ PROGRAMS = {Path(path).stem: path for path in (
     "jpg_tests/jpg_logo.py", "jpg_tests/jpg_tests.py", "mono_fonts/mono_fonts.py",
     "nasa/nasa_clock.py", "nasa/nasa_images.py", "noto_fonts.py", "pinball/pinball.py",
     "png_tests/png_bounce.py", "png_tests/alien.py", "png_tests/png_write.py",
-    "proverbs/proverbs.py", "roids/roids.py", "scroll.py", "tiny_hello.py",
+    "proverbs/proverbs.py", "roids/roids.py", "rotary.py", "scroll.py", "tiny_hello.py",
     "tiny_lander/tinylander.py", "tiny_toasters/tiny_toasters.py", "toasters/toasters.py",
     "toasters_jpg/toasters_jpg.py", "watch/watch.py",
 )}
@@ -81,6 +81,8 @@ def unavailable(board, gamepad=None):
         # Only the color test is validated on the 40-pixel-high dual display.
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
+    if board.config != "t-embed":
+        skipped["rotary"] = "requires the T-Embed rotary encoder"
     if board.size not in ("320x170", "160x80", "480x320"):
         skipped["gamepad_monitor"] = "no controller layout for this display"
     if not board.mahjong:
@@ -124,6 +126,8 @@ def upload_plan(board, names, gamepad=None):
             add(f"{config}/tft_buttons.py")
 
     for name in names:
+        if name == "rotary":
+            add(f"{config}/tft_rotary.py")
         if name == "roids":
             add("roids/roids_core.py")
             if xbox_roids:
