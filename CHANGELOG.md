@@ -5,7 +5,9 @@ the driver and its bundled firmware, independently of the MicroPython version.
 
 ## Unreleased
 
-### v0.10.0 — Guition configuration migration
+## v0.10.0 — 2026-12-24
+
+### Guition configuration migration
 
 **Guition ESP32-4848S040C_I owners** — The dedicated firmware remains,
 but it no longer includes frozen copies of `tft_config` and `gt911`.
