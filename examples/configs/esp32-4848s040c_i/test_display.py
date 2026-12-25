@@ -3,10 +3,15 @@
 from time import sleep_ms
 import s3lcd
 import tft_config
-from gt911 import GT911
+from tft_touch import Touch
 
 
 def main(rotation=0):
+    """Draw a color chart and mark each touch until interrupted.
+
+    Args:
+        rotation: Shared rotation index for the display and touch panel.
+    """
     tft = tft_config.config(rotation)
     try:
         tft.init()
@@ -16,7 +21,7 @@ def main(rotation=0):
         tft.fill_circle(24, 24, 12, s3lcd.WHITE)
         tft.show()
         print("Red, green, blue from left to right. White dot at top left.")
-        touch = GT911(rotation)
+        touch = Touch(rotation=rotation)
         print("Touch to draw. Press Ctrl-C to stop.")
         last = None
         while True:

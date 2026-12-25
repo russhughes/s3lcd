@@ -3,8 +3,18 @@
 from machine import I2C, Pin
 
 
-class GT911:
+class Touch:
+    """Read the Guition GT911 in display coordinates."""
+
     def __init__(self, rotation=0):
+        """Initialize I2C and locate the touch controller.
+
+        Args:
+            rotation: Rotation index used by the display.
+
+        Raises:
+            OSError: Neither GT911 address responded.
+        """
         self.rotation = rotation
         self.i2c = I2C(0, sda=Pin(19), scl=Pin(45), freq=400_000)
         self._point = None

@@ -98,7 +98,7 @@ def main(buttons=None, speed=None):
             if pins.left is pins.right and pins.left:
                 return roids_core.main(SingleButtonControls(pins.left), speed=speed)
         return roids_core.main(pins, speed=speed)
-    # The dedicated Guition firmware predates BOARD and freezes gt911.
+    # Older Guition configurations predate BOARD.
     if board is None and hasattr(tft_config, "_init_panel"):
         board = "esp32-4848s040c_i"
     if board in ("wt32-sc01-plus", "esp32-s3-box", "t-display-s3-pro",
