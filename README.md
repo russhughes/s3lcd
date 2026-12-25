@@ -317,15 +317,14 @@ Lite models have different hardware.
 ### LilyGO T-Display-S3 Pro
 
 The [Pro configuration](examples/configs/t-display-s3-pro/tft_config.py)
-drives the ST7796U over 40 MHz SPI. The visible area starts 49 pixels
+drives the ST7796U over 80 MHz SPI. The visible area starts 49 pixels
 into the controller RAM. Use `tft_config.WIDE` for 480 × 222 landscape
 and pass the same rotation to the [touch driver](examples/configs/t-display-s3-pro/).
 [Mini Mahjong](examples/mahjong/README.md#t-display-s3-pro) uses the touchscreen.
 
-**Optional 80 MHz SPI** worked on the tested Pro in landscape orientation.
-The colors, text, border and fine lines looked correct. To try it, change
-`pclk=40_000_000` to `pclk=80_000_000` in `tft_config.py`. Keep the
-40 MHz default if you see display errors.
+We verified colors, text, borders and fine lines at 80 MHz in landscape
+orientation. If you see display artifacts, set `pclk=40_000_000` in
+`tft_config.py` to use 40 MHz.
 
 For continuous scrolling, see the [landscape benchmarks](#earlier-landscape-measurements).
 Using `scroll()` in place saves 213,120 bytes on this board. Large opaque
