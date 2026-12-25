@@ -53,31 +53,36 @@ class WheelControls:
         self.wheel.deinit()
 
 
-def main(buttons=None):
-    """Select the board controls unless the caller supplied an override."""
+def main(buttons=None, speed=None):
+    """Start a game with board controls or an override.
+
+    Args:
+        buttons: Optional custom controls.
+        speed: Motion multiplier from 0.25 to 1.0, or None for the default.
+    """
     if buttons is not None:
-        return roids_core.main(buttons)
+        return roids_core.main(buttons, speed=speed)
     board = getattr(tft_config, "BOARD", None)
     if board == "t-display-s3":
         import tft_buttons
         pins = tft_buttons.Buttons()
         if not (pins.fire or pins.thrust or pins.hyper):
-            return roids_core.main(TwoButtonControls(pins))
-        return roids_core.main(pins)
+            return roids_core.main(TwoButtonControls(pins), speed=speed)
+        return roids_core.main(pins, speed=speed)
     if board == "t-embed":
         controls = WheelControls()
         try:
-            return roids_core.main(controls)
+            return roids_core.main(controls, speed=speed)
         finally:
             controls.close()
     if board != "esp32-s3-lcd-1.28":
-        return roids_core.main()
+        return roids_core.main(speed=speed)
 
     import tft_buttons
     import roids_tilt
     controls = roids_tilt.Controls(tft_buttons.Buttons().button)
     try:
-        roids_core.main(controls)
+        roids_core.main(controls, speed=speed)
     finally:
         controls.close()
 

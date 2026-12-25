@@ -140,15 +140,19 @@ class Controls:
             display.fill(0)
 
 
-def main():
-    """Run Roids and close the BLE session on exit, keeping the saved bond."""
+def main(speed=None):
+    """Run Roids and close the BLE session on exit, keeping the saved bond.
+
+    Args:
+        speed: Motion multiplier from 0.25 to 1.0, or None for the default.
+    """
     pair_button = None
     if getattr(tft_config, "BOARD", None) == "t-display-s3":
         import tft_buttons
         pair_button = tft_buttons.Buttons().right
     pad = s3pad.Gamepad()
     try:
-        roids_core.main(Controls(pad, pair_button))
+        roids_core.main(Controls(pad, pair_button), speed=speed)
     finally:
         pad.close()
 

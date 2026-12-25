@@ -29,8 +29,19 @@ def wrap_disk(x, y, center, radius):
     return center + int(dx * scale), center + int(dy * scale)
 
 
-def main(buttons=None):
-    """Play with board pins, or inject five active-low controls."""
+def main(buttons=None, speed=None):
+    """Play Roids at the requested motion speed.
+
+    Args:
+        buttons: Optional active-low controls in place of board pins.
+        speed: Fraction of original speed from 0.25 to 1.0. Defaults to
+            tft_config.ROIDS_SPEED or a value based on display size.
+    """
+    if speed is None:
+        speed = getattr(tft_config, "ROIDS_SPEED", None)
+    if speed is not None and not 0.25 <= speed <= 1:
+        raise ValueError("speed must be between 0.25 and 1.0")
+
     if buttons is None:
         import tft_buttons
         buttons = tft_buttons.Buttons()
@@ -108,7 +119,7 @@ def main(buttons=None):
 
             dx, dy = int(self.velocity_x), int(self.velocity_y)
             if speed < 1:
-                # Carry fractions forward so slow rocks keep moving.
+                # Carry fractions forward so slow objects keep moving.
                 self.rest_x += dx * speed
                 self.rest_y += dy * speed
                 dx, dy = int(self.rest_x), int(self.rest_y)
@@ -162,7 +173,7 @@ def main(buttons=None):
             missile.draw(s3lcd.BLACK)                          # erase old missile
             if missile.counter > 0:                             # if counter > 0 missile is active
                 # The counter stores pixels remaining, including a partial final step.
-                travel = min(missile.counter, missile_velocity)
+                travel = min(missile.counter, missile_step)
                 missile.move(travel / missile_velocity)
 
                 for roid in list(roids):                        # for each roid
@@ -220,7 +231,7 @@ def main(buttons=None):
         if abs(ship.velocity_y) < 0.1:
             ship.velocity_y = 0.0
 
-        ship.move()                                     # move the ship and draw it
+        ship.move(speed)                                     # move the ship and draw it
         ship.draw(s3lcd.WHITE)
 
     def update_roids(speed):
@@ -276,6 +287,8 @@ def main(buttons=None):
         tft.fill(s3lcd.BLACK)
         width = tft.width()
         height = tft.height()
+        if speed is None:
+            speed = 0.5 if min(width, height) <= 128 else 1
         round_panel = (getattr(tft_config, "ROUND", False) or
                        getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28")
         center = width // 2
@@ -285,9 +298,9 @@ def main(buttons=None):
         # ship variables
         ship_alive = True
         ship_radius = 7
-        ship_rad_frame = rad_max / (32 if round_panel else 16)
-        ship_accel_frame = 0.6              # acceleration per frame
-        ship_drag_frame = 0.015             # drag factor per frame
+        ship_rad_frame = speed * rad_max / (32 if round_panel else 16)
+        ship_accel_frame = 0.6 * speed              # acceleration per frame
+        ship_drag_frame = 0.015 * speed             # drag factor per frame
 
         ship_poly = [(-7, -7), (7, 0), (-7, 7), (-3, 0), (-7, -7)]
 
@@ -315,10 +328,12 @@ def main(buttons=None):
 
         # missile variables
         missile_velocity = 8
+        # Scale the distance per frame, keeping range and aim unchanged.
+        missile_step = missile_velocity * speed
         missile_max = 8
         # Expire shots before they can circle the short axis back to the ship.
         missile_range = min(240, min(width, height) * 3 // 4)
-        missile_rate = 200
+        missile_rate = int(200 / speed)
         missile_last = utime.ticks_ms()
         missile_poly = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
         missiles = []
@@ -413,8 +428,8 @@ def main(buttons=None):
                 ship_alive = explode_ship()
 
             # update roids and return if ship was not hit
-            speed = (1 + 2 * elapsed / warmup_ms) / 3 if elapsed < warmup_ms else 1
-            not_hit = update_roids(speed)
+            ramp = (1 + 2 * elapsed / warmup_ms) / 3 if elapsed < warmup_ms else 1
+            not_hit = update_roids(speed * ramp)
             if ship_alive:
                 ship_alive = not_hit
 
