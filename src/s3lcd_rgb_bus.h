@@ -11,6 +11,7 @@
 typedef struct {
     mp_obj_base_t base;
     esp_lcd_rgb_panel_config_t config;
+    uint32_t bounce_buffer_lines;
     bool zero_copy;
     bool dirty_tracking;
 } s3lcd_rgb_bus_obj_t;
@@ -29,7 +30,7 @@ typedef struct {
 } s3lcd_rgb_buffers_t;
 
 esp_err_t s3lcd_rgb_buffers_init(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t panel,
-    const esp_lcd_rgb_timing_t *timing);
+    const esp_lcd_rgb_timing_t *timing, uint32_t bounce_lines);
 void s3lcd_rgb_buffers_deinit(s3lcd_rgb_buffers_t *buffers);
 esp_err_t s3lcd_rgb_present(s3lcd_rgb_buffers_t *buffers, s3lcd_copy_t *copy,
     esp_lcd_panel_handle_t panel,

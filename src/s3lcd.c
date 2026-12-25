@@ -1375,6 +1375,19 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
         esp_lcd_rgb_panel_config_t config = bus->config;
         config.timings.h_res = self->rotations[0].width;
         config.timings.v_res = self->rotations[0].height;
+        uint32_t lines = bus->bounce_buffer_lines;
+        if (lines) {
+            // IDF alternates two buffers and resets its EOF count at VSYNC.
+            // Leave at least two pairs per frame for the swap guard. On S3
+            // the DMA restart link skips descriptor 0, so each buffer must
+            // span more than one 4092-byte descriptor to retain its EOF.
+            uint32_t height = config.timings.v_res;
+            if (lines > height / 4 || height % (2 * lines) ||
+                lines * config.timings.h_res < 2048) {
+                mp_raise_ValueError(MP_ERROR_TEXT("invalid RGB bounce buffer size"));
+            }
+            config.bounce_buffer_size_px = lines * config.timings.h_res;
+        }
         if (bus->dirty_tracking) {
             self->dirty_tiles = m_malloc0(dirty_bytes(self->width, self->height));
         }
@@ -1386,7 +1399,7 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
         esp_lcd_panel_handle_t panel = NULL;
         esp_err_t err = esp_lcd_new_rgb_panel(&config, &panel);
         if (err == ESP_OK && config.flags.double_fb) {
-            err = s3lcd_rgb_buffers_init(&self->bus_handle.rgb, panel, &config.timings);
+            err = s3lcd_rgb_buffers_init(&self->bus_handle.rgb, panel, &config.timings, lines);
         }
         if (err == ESP_OK) {
             err = esp_lcd_panel_reset(panel);

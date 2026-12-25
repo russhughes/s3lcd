@@ -28,7 +28,8 @@ static int timing(mp_obj_t value) {
 
 static mp_obj_t rgb_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw,
     const mp_obj_t *all_args) {
-    enum { ARG_data, ARG_de, ARG_pclk, ARG_hsync, ARG_vsync, ARG_freq, ARG_pclk_active_neg, ARG_zero_copy, ARG_double_buffer, ARG_dirty_tracking };
+    enum { ARG_data, ARG_de, ARG_pclk, ARG_hsync, ARG_vsync, ARG_freq, ARG_pclk_active_neg,
+        ARG_zero_copy, ARG_double_buffer, ARG_dirty_tracking, ARG_bounce_buffer_lines };
     static const mp_arg_t allowed[] = {
         {MP_QSTR_data, MP_ARG_REQUIRED | MP_ARG_OBJ},
         {MP_QSTR_de, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ},
@@ -40,6 +41,7 @@ static mp_obj_t rgb_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_
         {MP_QSTR_zero_copy, MP_ARG_KW_ONLY | MP_ARG_BOOL, {.u_bool = false}},
         {MP_QSTR_double_buffer, MP_ARG_KW_ONLY | MP_ARG_BOOL, {.u_bool = false}},
         {MP_QSTR_dirty_tracking, MP_ARG_KW_ONLY | MP_ARG_BOOL, {.u_bool = false}},
+        {MP_QSTR_bounce_buffer_lines, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 0}},
     };
     mp_arg_val_t args[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all_kw_array(n_args, n_kw, all_args, MP_ARRAY_SIZE(allowed), allowed, args);
@@ -52,8 +54,12 @@ static mp_obj_t rgb_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_
     if (args[ARG_freq].u_int <= 0) {
         mp_raise_ValueError(MP_ERROR_TEXT("invalid RGB clock"));
     }
+    if (args[ARG_bounce_buffer_lines].u_int < 0) {
+        mp_raise_ValueError(MP_ERROR_TEXT("invalid RGB bounce buffer lines"));
+    }
     uint64_t used = 0;
     s3lcd_rgb_bus_obj_t *bus = mp_obj_malloc(s3lcd_rgb_bus_obj_t, type);
+    bus->bounce_buffer_lines = args[ARG_bounce_buffer_lines].u_int;
     bus->dirty_tracking = args[ARG_dirty_tracking].u_bool;
     bus->zero_copy = args[ARG_zero_copy].u_bool || bus->dirty_tracking;
     bus->config = (esp_lcd_rgb_panel_config_t) {
@@ -92,7 +98,7 @@ static bool IRAM_ATTR rgb_vsync(esp_lcd_panel_handle_t panel,
 }
 
 esp_err_t s3lcd_rgb_buffers_init(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_handle_t panel,
-    const esp_lcd_rgb_timing_t *timing) {
+    const esp_lcd_rgb_timing_t *timing, uint32_t bounce_lines) {
     esp_err_t err = esp_lcd_rgb_panel_get_frame_buffer(panel, 2, &buffers->fb[0], &buffers->fb[1]);
     if (err != ESP_OK) {
         return err;
@@ -105,6 +111,9 @@ esp_err_t s3lcd_rgb_buffers_init(s3lcd_rgb_buffers_t *buffers, esp_lcd_panel_han
         + timing->hsync_back_porch + timing->hsync_front_porch;
     uint32_t guard_lines = timing->vsync_pulse_width + timing->vsync_back_porch
         + timing->vsync_front_porch + (4096 + timing->h_res - 1) / timing->h_res;
+    // IDF selects the next framebuffer when it fills the last bounce
+    // buffer. Both buffers can be ahead of scanout at the handoff.
+    guard_lines += 2 * bounce_lines;
     buffers->guard_us = ((int64_t)line_clocks * guard_lines * 1000000
         + timing->pclk_hz - 1) / timing->pclk_hz;
     buffers->safe_after_us = 0;
