@@ -9,7 +9,7 @@ class Buttons:
         self.left = Pin(0, Pin.IN)
         self.right = Pin(47, Pin.IN)
 
-        # need more buttons for roids.py
+        # Leave these unassigned for assisted two-button play in Roids.
         self.fire = 0
         self.thrust = 0
         self.hyper = 0

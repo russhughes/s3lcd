@@ -10,7 +10,7 @@ class Buttons:
         self.left = self.button
         self.right = self.button
 
-        # need more buttons for roids.py
+        # Leave unassigned for single-button Roids with automatic fire.
         self.fire = 0
         self.thrust = 0
         self.hyper = 0

@@ -3,6 +3,8 @@
 from machine import Pin, freq
 import s3lcd
 
+BOARD = "t-dongle-s3"
+
 BL = Pin(37, Pin.OUT)
 
 TFA = 1
