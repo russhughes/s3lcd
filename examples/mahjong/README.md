@@ -300,12 +300,14 @@ before flashing firmware.
 ## Guition ESP32-4848S040C_I
 
 Use the [Guition firmware](../../firmware/ESP32_4848S040C_I/firmware.bin)
-with `s3lcd`, `tft_config` and `gt911`. See the [Guition board guide](../../boards/ESP32_4848S040C_I/)
+and install the display and touch files. See the [Guition board guide](../../boards/ESP32_4848S040C_I/)
 for setup instructions. The game needs no separate fonts.
 Run the following commands from the repository root, replacing
 `/dev/ttyUSB0` if necessary. Skip the directory creation on updates.
 
 ```sh
+CONFIG=examples/configs/esp32-4848s040c_i
+mpremote connect /dev/ttyUSB0 fs cp "$CONFIG/tft_config.py" "$CONFIG/tft_touch.py" :
 mpremote connect /dev/ttyUSB0 fs mkdir :mahjong
 mpremote connect /dev/ttyUSB0 fs cp examples/mahjong/game.py examples/mahjong/layouts.py examples/mahjong/saves.py \
     examples/mahjong/screen.py examples/mahjong/play.py examples/mahjong/ui.bin :mahjong/

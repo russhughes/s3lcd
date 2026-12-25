@@ -117,8 +117,10 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --test
 Press Ctrl-C to stop an active example. Uploads interrupt any program on
 the board and replace files with matching names. Back up local
 customizations first. Mahjong installs under `/mahjong` and leaves saved
-deals alone. Guition uses its frozen display and touch modules. CoreS3
-gets its power management helper automatically.
+deals alone. The installer uploads `tft_config.py` for every board and
+`tft_touch.py` for local touch profiles, including the Guition. CoreS3 gets
+its power management helper automatically. With `--flash` alone, install
+these files separately before running an application.
 
 The board list reports skipped demos. For example, the bundled NASA
 backgrounds, watch faces and full-screen logos do not include 536 × 240

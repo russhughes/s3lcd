@@ -158,9 +158,16 @@ before using examples that read buttons.</p>
 </section>
 <section id="guition-esp32-4848s040c-i">
 <h2>Guition ESP32-4848S040C_I<a class="headerlink" href="#guition-esp32-4848s040c-i" title="Link to this heading"></a></h2>
-<p>The <a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">dedicated</span> <span class="pre">image</span></code></a> includes
-<code class="docutils literal notranslate"><span class="pre">tft_config</span></code> and <code class="docutils literal notranslate"><span class="pre">gt911</span></code>. Use the USB-to-serial bridge, often <code class="docutils literal notranslate"><span class="pre">/dev/ttyUSB0</span></code>.
-The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md">Guition guide</a> covers touch rotation,
+<p>Use the <a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">dedicated</span> <span class="pre">image</span></code></a> with the
+USB-to-serial bridge, often <code class="docutils literal notranslate"><span class="pre">/dev/ttyUSB0</span></code>. Starting with s3lcd v0.10.0,
+install the board files separately. The example installer handles them
+automatically. For manual installation, run from the repository root</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span class="nv">CONFIG</span><span class="o">=</span>examples/configs/esp32-4848s040c_i
+mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="nv">$CONFIG</span><span class="s2">/tft_config.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CONFIG</span><span class="s2">/tft_touch.py"</span><span class="w"> </span>:
+mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="s1">'import tft_config; from tft_touch import Touch'</span>
+</pre></div>
+</div>
+<p>The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md">Guition guide</a> covers touch rotation,
 RGB timing, buffering and panel and touchscreen tests.</p>
 </section>
 <section id="lilygo-t-display-s3-lcd">

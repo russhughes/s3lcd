@@ -25,7 +25,7 @@ class Controls:
 
         Args:
             rotation: Display rotation for the board touch driver.
-            guition: Use the dedicated firmware's GT911 and native RGB rotation.
+            guition: Use native RGB rotation and tracked updates on the Guition.
             round_panel: Fit the controls inside the T-RGB bezel.
         """
         self.guition = guition
@@ -46,10 +46,7 @@ class Controls:
         Returns:
             Height available to the game in pixels.
         """
-        if self.guition:
-            from gt911 import GT911 as Touch
-        else:
-            from tft_touch import Touch
+        from tft_touch import Touch
 
         self.touch = Touch(rotation=self.rotation)
         self.width = display.width()

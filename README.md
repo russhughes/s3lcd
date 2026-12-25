@@ -15,6 +15,7 @@ This driver is a work in progress. Check your board revision before flashing.
 
 ## Contents
 
+- [Changelog](CHANGELOG.md)
 - [Features](#features) · [Supported devices](#supported-devices)
 - [Getting started](#getting-started) · [Board-specific notes](#board-specific-notes) · [Examples](#examples)
 - [Driver API](#driver-api) · [Performance comparisons](#performance-comparisons)
@@ -42,7 +43,7 @@ full-screen updates and scrolling rates.
   interface. Both memory sizes are in MiB.
 - **Files** lists the display and input modules. Match `tft_config.py` to the
   panel and wiring, even when two boards use the same firmware. CoreS3 also
-  needs `m5cores3.py`. The dedicated Guition image includes both listed modules.
+  needs `m5cores3.py`.
   Copy `tft_buttons.py`, `tft_touch.py`, or both as required by your application
   or the example you want to run.
 
@@ -51,7 +52,7 @@ full-screen updates and scrolling rates.
 | [Banana Pi BPI-Centi-S3](https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3) | 320×170 | I80 | 8 / 2 quad | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/bpi-centi-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/bpi-centi-s3/tft_buttons.py) |
 | [Espressif ESP32-S3-BOX](https://components.espressif.com/components/espressif/esp-box) | 320×240 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_touch.py](examples/configs/esp32_s3_box/tft_touch.py) (TT21100)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
 | [Espressif ESP32-S3-BOX-Lite](https://components.espressif.com/components/espressif/esp-box-lite) | 320×240 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32_s3_box/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32_s3_box/tft_buttons.py) (template) |
-| [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480×480 | RGB | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[gt911.py](examples/configs/esp32-4848s040c_i/gt911.py)<br>Both frozen |
+| [Guition ESP32-4848S040C_I](https://www.guition.com/esp32-display-module/esphome-screen) | 480×480 | RGB | 16 / 8 octal | [Dedicated](firmware/ESP32_4848S040C_I/firmware.bin) | [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py)<br>[tft_touch.py](examples/configs/esp32-4848s040c_i/tft_touch.py) |
 | [LilyGO T-Display-S3 LCD](https://wiki.lilygo.cc/products/t-display-series/t-display-s3/) | 320×170 | I80 | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3/tft_buttons.py) |
 | [LilyGO T-Display-S3 AMOLED 1.91″](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/) | 536×240 | QSPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-amoled/tft_config.py)<br>[tft_buttons.py](examples/configs/t-display-s3-amoled/tft_buttons.py) |
 | [LilyGO T-Display-S3 Pro](https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/) | 480×222 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](examples/configs/t-display-s3-pro/tft_touch.py) (CST226SE)<br>[tft_buttons.py](examples/configs/t-display-s3-pro/tft_buttons.py) |
@@ -143,12 +144,10 @@ again and update `PORT` if the device reappears under a different name.
 
 ### Display configuration
 
-With the dedicated [Guition image](#guition-esp32-4848s040c_i), go straight
-to the [first display test](#first-display-test). For [CoreS3](#m5stack-cores3),
-copy both required files using the linked instructions.
-
-For other boards using generic firmware, copy the matching `tft_config.py` to the root of
-the device. This replaces any existing copy. For the T-Display-S3 LCD, run
+Copy the matching `tft_config.py` to the device root. Back up any local
+changes first. [CoreS3](#m5stack-cores3) also needs its power helper.
+For [Guition](#guition-esp32-4848s040c_i), install the display and touch
+files as shown below. For the T-Display-S3 LCD, run
 
 ```sh
 CONFIG=examples/configs/t-display-s3
@@ -202,7 +201,7 @@ If the colors look right, try the [examples](#examples).
 | The bootloader does not respond | Hold BOOT, tap RESET, release BOOT and retry. |
 | The port disappears after reset | Run `mpremote connect list` and update `PORT`, especially on native USB boards. |
 | `import s3lcd` fails | Check that the installed firmware includes the driver. |
-| `import tft_config` fails | Check the filename and location on the device, or use the dedicated Guition image. |
+| `import tft_config` fails | Copy the matching `tft_config.py` to the device root and reset the board. |
 | The screen stays dark without a Python error | Check the exact panel revision, configuration and power or backlight settings in the [board notes](#board-specific-notes). |
 
 ### RGB display troubleshooting
@@ -293,8 +292,17 @@ before using examples that read buttons.
 
 ### Guition ESP32-4848S040C_I
 
-The [dedicated image](firmware/ESP32_4848S040C_I/firmware.bin) includes
-`tft_config` and `gt911`. Use the USB-to-serial bridge, often `/dev/ttyUSB0`.
+Use the [dedicated image](firmware/ESP32_4848S040C_I/firmware.bin) with the
+USB-to-serial bridge, often `/dev/ttyUSB0`. Starting with s3lcd v0.10.0,
+install the board files separately. The example installer handles them
+automatically. For manual installation, run from the repository root
+
+```sh
+CONFIG=examples/configs/esp32-4848s040c_i
+mpremote connect "$PORT" fs cp "$CONFIG/tft_config.py" "$CONFIG/tft_touch.py" :
+mpremote connect "$PORT" exec 'import tft_config; from tft_touch import Touch'
+```
+
 The [Guition guide](boards/ESP32_4848S040C_I/README.md) covers touch rotation,
 RGB timing, buffering and panel and touchscreen tests.
 
@@ -683,6 +691,14 @@ The [driver source](src/s3lcd.c) contains the C implementations and
 MicroPython method registrations.
 
 ### API compatibility notes
+
+**Guition upgrade to v0.10.0** — The dedicated image no longer freezes
+`tft_config` or `gt911`. Before a non-erasing upgrade, back up customized
+files, [install the board modules](#guition-esp32-4848s040c_i) and update
+startup scripts. Replace `from gt911 import GT911` with
+`from tft_touch import Touch as GT911` to keep existing constructor calls.
+After an erase, reinstall the modules before restoring your application.
+Use the matching installer. The v0.9.0 installer skips both files.
 
 **JPEG errors.** [JPEG drawing and decoding](#jpeg-drawing-and-decoding)
 now include the decoder's explanation in `RuntimeError` messages. Code
@@ -1708,8 +1724,7 @@ a named variant in the listing. The plain board name selects its default
 configuration. Each build keeps the board's own settings and frozen manifest.
 `src/micropython.cmake` adds the s3lcd C driver and appends the project's
 [`manifest.py`](manifest.py), which freezes all Python files in `modules/`.
-Display wiring still needs a matching
-`tft_config.py` unless the board already includes one.
+Copy the matching `tft_config.py` to the board for display wiring.
 
 | Target | Build directory | Combined image |
 | --- | --- | --- |

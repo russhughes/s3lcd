@@ -286,6 +286,13 @@ Methods return <code class="docutils literal notranslate"><span class="pre">None
 MicroPython method registrations.</p>
 <section id="api-compatibility-notes">
 <h2>API compatibility notes<a class="headerlink" href="#api-compatibility-notes" title="Link to this heading"></a></h2>
+<p><strong>Guition upgrade to v0.10.0</strong> — The dedicated image no longer freezes
+<code class="docutils literal notranslate"><span class="pre">tft_config</span></code> or <code class="docutils literal notranslate"><span class="pre">gt911</span></code>. Before a non-erasing upgrade, back up customized
+files, <a class="reference internal" href="board-specific-notes.html#guition-esp32-4848s040c-i"><span class="std std-ref">install the board modules</span></a> and update
+startup scripts. Replace <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">gt911</span> <span class="pre">import</span> <span class="pre">GT911</span></code> with
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">tft_touch</span> <span class="pre">import</span> <span class="pre">Touch</span> <span class="pre">as</span> <span class="pre">GT911</span></code> to keep existing constructor calls.
+After an erase, reinstall the modules before restoring your application.
+Use the matching installer. The v0.9.0 installer skips both files.</p>
 <p><strong>JPEG errors.</strong> <a class="reference internal" href="#jpeg-drawing-and-decoding"><span class="std std-ref">JPEG drawing and decoding</span></a>
 now include the decoder’s explanation in <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> messages. Code
 that catches <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> still works. If you compare the exact message,

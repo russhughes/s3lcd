@@ -147,11 +147,10 @@ again and update <code class="docutils literal notranslate"><span class="pre">PO
 </section>
 <section id="display-configuration">
 <h2>Display configuration<a class="headerlink" href="#display-configuration" title="Link to this heading"></a></h2>
-<p>With the dedicated <a class="reference internal" href="board-specific-notes.html#guition-esp32-4848s040c-i"><span class="std std-ref">Guition image</span></a>, go straight
-to the <a class="reference internal" href="#first-display-test"><span class="std std-ref">first display test</span></a>. For <a class="reference internal" href="board-specific-notes.html#m5stack-cores3"><span class="std std-ref">CoreS3</span></a>,
-copy both required files using the linked instructions.</p>
-<p>For other boards using generic firmware, copy the matching <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the root of
-the device. This replaces any existing copy. For the T-Display-S3 LCD, run</p>
+<p>Copy the matching <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the device root. Back up any local
+changes first. <a class="reference internal" href="board-specific-notes.html#m5stack-cores3"><span class="std std-ref">CoreS3</span></a> also needs its power helper.
+For <a class="reference internal" href="board-specific-notes.html#guition-esp32-4848s040c-i"><span class="std std-ref">Guition</span></a>, install the display and touch
+files as shown below. For the T-Display-S3 LCD, run</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span class="nv">CONFIG</span><span class="o">=</span>examples/configs/t-display-s3
 mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="nv">$CONFIG</span><span class="s2">/tft_config.py"</span><span class="w"> </span>:
 </pre></div>
@@ -211,7 +210,7 @@ If the colors look right, try the <a class="reference internal" href="examples.h
 <td><p>Check that the installed firmware includes the driver.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tft_config</span></code> fails</p></td>
-<td><p>Check the filename and location on the device, or use the dedicated Guition image.</p></td>
+<td><p>Copy the matching <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the device root and reset the board.</p></td>
 </tr>
 <tr class="row-even"><td><p>The screen stays dark without a Python error</p></td>
 <td><p>Check the exact panel revision, configuration and power or backlight settings in the <a class="reference internal" href="board-specific-notes.html"><span class="std std-doc">board notes</span></a>.</p></td>

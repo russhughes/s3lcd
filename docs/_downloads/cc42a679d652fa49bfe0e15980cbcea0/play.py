@@ -101,7 +101,7 @@ def demo(screen):
 def run(autoplay=False, trace=False, buttons=None, xbox=False):
     """Play with board controls, an optional button override or an Xbox pad."""
     board = getattr(tft_config, "BOARD", "")
-    # The Guition firmware predates the BOARD field and uses native RGB rotation.
+    # Older Guition configs lack BOARD. Both RGB panels use native rotation.
     guition = board in ("", "esp32-4848s040c_i") and buttons is None
     if not guition and board != "t-rgb":
         rotation = tft_config.WIDE
@@ -150,10 +150,7 @@ def run(autoplay=False, trace=False, buttons=None, xbox=False):
             screen.paint()
             if autoplay:
                 return demo(screen)
-            if not guition:
-                from tft_touch import Touch
-            else:
-                from gt911 import GT911 as Touch
+            from tft_touch import Touch
             home_target = layout.toggle if board == "esp32-s3-box" else None
             for x, y in taps(Touch(rotation=rotation), home_target):
                 start = time.ticks_ms()

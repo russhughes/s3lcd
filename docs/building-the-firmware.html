@@ -139,8 +139,7 @@ a named variant in the listing. The plain board name selects its default
 configuration. Each build keeps the board’s own settings and frozen manifest.
 <code class="docutils literal notranslate"><span class="pre">src/micropython.cmake</span></code> adds the s3lcd C driver and appends the project’s
 <a class="reference download internal" download="" href="_downloads/9132c5fb5154828c2ebd34bdae975de4/manifest.py"><code class="xref download docutils literal notranslate"><span class="pre">manifest.py</span></code></a>, which freezes all Python files in <code class="docutils literal notranslate"><span class="pre">modules/</span></code>.
-Display wiring still needs a matching
-<code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> unless the board already includes one.</p>
+Copy the matching <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the board for display wiring.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Target</p></th>

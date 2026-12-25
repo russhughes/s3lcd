@@ -5,6 +5,48 @@ flash and 8 MB octal PSRAM. The UART REPL runs at 115200 baud through
 the board's USB-to-serial bridge. Native USB is disabled because GPIO19
 and GPIO20 carry touch and display signals.
 
+## Upgrade from v0.9.0
+
+**Breaking change in s3lcd v0.10.0.** Keep using the dedicated firmware.
+The board now loads [tft_config.py](../../examples/configs/esp32-4848s040c_i/tft_config.py)
+and [tft_touch.py](../../examples/configs/esp32-4848s040c_i/tft_touch.py)
+from the device filesystem. The previous image froze `tft_config` and `gt911`.
+
+1. Back up your files, especially customized configurations and startup scripts.
+2. For an upgrade without erasing flash, copy the two files below before
+   flashing. Update `from gt911 import GT911` to
+   `from tft_touch import Touch as GT911` to keep existing constructor calls.
+   Replace `gt911.GT911(...)` with `Touch(...)` if importing `Touch` directly.
+3. If you erase flash, copy both files after flashing and before restoring
+   your application. If imports fail at startup, interrupt the program over
+   UART and repeat the copy. Reset the board after updating files.
+
+To roll back, restore the v0.9.0 firmware and application together.
+Back up and move newer configuration files out of the device root so
+they cannot override the older frozen modules.
+
+## Install
+
+From the repository root, set `PORT` to your USB-to-serial device.
+For a fresh installation, use the matching example installer to flash,
+copy both modules and run the color test. The v0.9.0 installer skips them.
+
+```sh
+PORT=/dev/ttyUSB0
+python3 utils/examples.py --board esp32-4848s040c_i --port "$PORT" --flash --run color_test
+```
+
+Omit `--flash` if the matching firmware is installed. With `--flash`
+alone, the installer writes only the firmware. To install the board files
+manually, use
+
+```sh
+PORT=/dev/ttyUSB0
+CONFIG=examples/configs/esp32-4848s040c_i
+mpremote connect "$PORT" fs cp "$CONFIG/tft_config.py" "$CONFIG/tft_touch.py" :
+mpremote connect "$PORT" exec 'import tft_config; from tft_touch import Touch'
+```
+
 ## Build
 
 With ESP-IDF 5.5.1 activated, a MicroPython v1.29.0 checkout alongside
@@ -20,7 +62,7 @@ go in `build/ESP32_4848S040C_I/`. After a successful build, Make copies the
 [combined firmware image](../../firmware/ESP32_4848S040C_I/firmware.bin)
 to `firmware/ESP32_4848S040C_I/firmware.bin`. Flash it at offset 0.
 Back up existing firmware and files before flashing.
-The board manifest includes `tft_config` and `gt911`.
+The common fonts and helpers remain frozen. Install the board files separately.
 
 ## Check the panel
 
@@ -33,7 +75,7 @@ a white dot at the upper left. Touch draws white dots and prints coordinates.
 Ctrl-C stops the test and turns off the backlight.
 
 For a rotated display, use the same rotation (0 through 3) for
-`tft_config.config(rotation)` and `GT911(rotation)`. If you call
+`tft_config.config(rotation)` and `Touch(rotation=rotation)`. If you call
 `tft.rotation(n)` later, set `touch.rotation = n` too.
 
 [Mini Mahjong](../../examples/mahjong/) uses the GT911 touchscreen and

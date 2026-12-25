@@ -16,8 +16,11 @@ automatically when resources are available.
 ## Guition ESP32-4848S040C_I
 
 [firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,
-the RGB display driver, `tft_config` and `gt911` for the 16 MB flash and
-8 MB octal PSRAM board. Flash at offset 0.
+the RGB display driver and common modules for the 16 MB flash and
+8 MB octal PSRAM board. Starting with s3lcd v0.10.0, install
+`tft_config.py` and `tft_touch.py` separately. Read the
+[upgrade instructions](../boards/ESP32_4848S040C_I/README.md#upgrade-from-v090)
+before flashing the combined image at offset 0.
 [Build instructions and display test](../boards/ESP32_4848S040C_I/)
 
 ## Unexpected Maker

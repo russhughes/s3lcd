@@ -206,8 +206,7 @@ roids.main(speed=0.75)       # Three-quarter speed with board controls
 For GamePad play, use `roids_xbox.main(speed=0.75)`. Use `1.0` for the
 original speed or omit `speed` to return to the default. To change the
 default for both launchers, set `ROIDS_SPEED = 0.75` in the board's
-`tft_config.py`. The installer replaces that file on boards with a
-non-frozen configuration.
+`tft_config.py`. The installer replaces that file on each upload.
 
 ## Reconnect or re-pair the Xbox
 
@@ -246,7 +245,7 @@ Then run the command in the last column at the MicroPython REPL.
 | Controller | Files to copy | Start the game |
 | --- | --- | --- |
 | Board buttons, external switches or T-Track trackball | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>`tft_config.py`<br>`tft_buttons.py` | `import roids` |
-| Guition touch (dedicated firmware) | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py) | `import roids` |
+| Guition touch (dedicated firmware) | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/esp32-4848s040c_i/tft_config.py)<br>[tft_touch.py](../configs/esp32-4848s040c_i/tft_touch.py) | `import roids` |
 | ESP32-S3-BOX touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/esp32_s3_box/tft_config.py)<br>[tft_touch.py](../configs/esp32_s3_box/tft_touch.py) | `import roids` |
 | T-HMI touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-hmi/tft_config.py)<br>[tft_touch.py](../configs/t-hmi/tft_touch.py) | `import roids` |
 | T-Display-S3 Pro touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](../configs/t-display-s3-pro/tft_touch.py) | `import roids` |
@@ -265,7 +264,6 @@ and the tilt modules even on the Waveshare.
 
 - **T-Display-S3 LCD with Xbox** also needs [tft_buttons.py](../configs/t-display-s3/tft_buttons.py) for the pairing recovery button.
 - **M5Stack CoreS3** also needs [m5cores3.py](../configs/m5stack-cores3/m5cores3.py) for either launcher.
-- **Guition ESP32-4848S040C_I** with dedicated firmware includes frozen `tft_config.py` and `gt911.py`. Omit these files for both launchers.
 
 ### Custom controllers
 

@@ -4,6 +4,7 @@ from machine import Pin
 from time import sleep_ms
 import s3lcd
 
+BOARD = "esp32-4848s040c_i"
 TFA = BFA = 0
 TALL = 0
 WIDE = 1

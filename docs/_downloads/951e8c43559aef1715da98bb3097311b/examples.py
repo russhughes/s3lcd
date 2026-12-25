@@ -21,7 +21,8 @@ class Board:
     flash: int                # MiB
     octal: bool = False
     mahjong: bool = False
-    frozen: bool = False      # dedicated Guition firmware includes tft_config and gt911
+    image_override: str = ""  # path relative to firmware/
+    buttons: bool = True      # profile can supply a button module
     touch: bool = False       # copy the board-specific tft_touch.py
 
     @property
@@ -31,14 +32,16 @@ class Board:
         Returns:
             True for touch profiles with a supported Roids layout.
         """
-        return self.config == "esp32-4848s040c_i" or (self.touch and self.config in (
+        return self.touch and self.config in (
+            "esp32-4848s040c_i",
             "wt32-sc01-plus", "esp32_s3_box", "t-display-s3-pro", "t-hmi", "t-rgb"
-        ))
+        )
 
     @property
     def image(self):
-        if self.frozen:
-            return ROOT / "firmware/ESP32_4848S040C_I/firmware.bin"
+        """Return the dedicated or generic firmware path for this profile."""
+        if self.image_override:
+            return ROOT / "firmware" / self.image_override
         variant = "_SPIRAM_OCT" if self.octal else ""
         return ROOT / "firmware/ESP32_GENERIC_S3" / f"firmware{variant}_{self.flash}MiB.bin"
 
@@ -49,7 +52,8 @@ BOARDS = {
     "esp32-s3-box-lite": Board("esp32_s3_box", "320x240", 16, octal=True),
     "esp32-s3-lcd-1.28": Board("gc9a01", "240x240", 16, mahjong=True),
     "esp32-4848s040c_i": Board("esp32-4848s040c_i", "480x480", 16, octal=True,
-                              mahjong=True, frozen=True),
+                              mahjong=True, touch=True, buttons=False,
+                              image_override="ESP32_4848S040C_I/firmware.bin"),
     "m5stack-atom-s3": Board("m5stack-atom-s3", "128x128", 8),
     "m5stack-cores3": Board("m5stack-cores3", "320x240", 16),
     "t-display-s3": Board("t-display-s3", "320x170", 16, octal=True, mahjong=True),
@@ -106,7 +110,7 @@ def unavailable(board, gamepad=None):
         skipped["gamepad_monitor"] = "requires a visible 160x80 area"
     if not board.mahjong:
         skipped["mahjong"] = "no Mahjong layout or controls for this board"
-    if board.frozen or board.config == "esp32_s3_box":
+    if not board.buttons or board.config == "esp32_s3_box":
         skipped["pinball"] = "no button mapping"
         if not board.roids_touch:
             skipped["roids"] = "no button mapping"
@@ -134,23 +138,22 @@ def upload_plan(board, names, gamepad=None):
 
     xbox = gamepad == "xbox"
     config = f"configs/{board.config}"
-    if not board.frozen:
-        add(f"{config}/tft_config.py")
-        if board.config == "m5stack-cores3":
-            add(f"{config}/m5cores3.py")
-        if board.touch and not xbox:
-            add(f"{config}/tft_touch.py")
-        if xbox and "roids" in names and board.config == "t-display-s3":
+    add(f"{config}/tft_config.py")
+    if board.config == "m5stack-cores3":
+        add(f"{config}/m5cores3.py")
+    if board.touch and not xbox:
+        add(f"{config}/tft_touch.py")
+    if xbox and "roids" in names and board.config == "t-display-s3":
+        add(f"{config}/tft_buttons.py")
+    elif board.buttons and not xbox:
+        flight_game = "tinylander" in names or (
+            "roids" in names and not board.roids_touch)
+        if board.config == "t-embed" and flight_game:
+            add(f"{config}/tft_rotary.py")
+        if ("pinball" in names or board.config == "t-track" or
+                (board.config == "t-hmi" and "roids" in names) or
+                (flight_game and board.config != "t-embed")):
             add(f"{config}/tft_buttons.py")
-        elif not xbox:
-            flight_game = "tinylander" in names or (
-                "roids" in names and not board.roids_touch)
-            if board.config == "t-embed" and flight_game:
-                add(f"{config}/tft_rotary.py")
-            if ("pinball" in names or board.config == "t-track" or
-                    (board.config == "t-hmi" and "roids" in names) or
-                    (flight_game and board.config != "t-embed")):
-                add(f"{config}/tft_buttons.py")
 
     for name in names:
         if name == "rotary":
@@ -282,9 +285,20 @@ def flash_board(board, port, erase):
     subprocess.run(command + ["0x0", str(board.image)], check=True)
 
 
-def upload(remote, board, files):
-    # Use one connection, including for the remote directories and renamed fonts.
-    commands = ["exec", "import s3lcd, os" + (", tft_config, gt911" if board.frozen else "")]
+def upload(remote, files):
+    """Copy selected files, checking for existing configuration before replacement.
+
+    Args:
+        remote: mpremote command with its selected port.
+        files: Mapping of device paths to local source files.
+    """
+    configs = [name for name in files if name.startswith("tft_")]
+    preflight = (
+        "import s3lcd, os\n"
+        f"for name in {configs!r}:\n"
+        "    if name in os.listdir('/'): print('Replacing /' + name)"
+    )
+    commands = ["exec", preflight]
     directories = {PurePosixPath(dest).parent.name for dest in files if "/" in dest}
     for directory in sorted(directories):
         commands += ["+", "exec", f"if '{directory}' not in os.listdir('/'): os.mkdir('/{directory}')"]
@@ -294,6 +308,11 @@ def upload(remote, board, files):
     for dest, src in files.items():
         if dest != src.name:
             commands += ["+", "fs", "cp", str(src), ":" + dest]
+    # Check the uploaded files in the fresh REPL before starting an example.
+    verify = "import tft_config"
+    if "tft_touch.py" in files:
+        verify += "\nfrom tft_touch import Touch"
+    commands += ["+", "exec", verify]
     subprocess.run(remote + commands, check=True)
 
 
@@ -379,6 +398,8 @@ def main(argv=None):
         names = [args.run]
     files = upload_plan(board, names, args.gamepad) if names else {}
     check_files(board, files, args.flash, args.mpy_cross)
+    if args.flash and not files:
+        print("Firmware only. Install board files with --run color_test or --upload.")
     if args.dry_run:
         print("Port:", args.port or "auto (one USB serial port required)")
         if args.flash:
@@ -425,7 +446,7 @@ def install(args, board, port, remote, files):
             input(f"Wait for MicroPython on {port}, then press Enter to upload. Ctrl-C cancels. ")
     if files:
         print(f"Uploading {len(files)} files to {port}", flush=True)
-        upload(remote, board, files)
+        upload(remote, files)
 
 
 if __name__ == "__main__":
