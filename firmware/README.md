@@ -13,6 +13,31 @@ colors on `clear()`, `fill()`, `pixel()`, `line()` and `fill_rect()`.
 I80 and RGB displays. Large opaque full-width RGB565 copies use DMA
 automatically when resources are available.
 
+## RGB displays and the T-RGB H583
+
+All 14 images include the [RGB_BUS](../README.md#rgb_bus)
+`bounce_buffer_lines` option. It stages rows in internal RAM to reduce
+image drift when other tasks use PSRAM. The default is zero, so existing
+RGB configurations keep their current behavior unless they enable it.
+SPI and I80 displays need no configuration changes.
+
+For the **LilyGO T-RGB H583**, install the
+[16 MiB octal image](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin)
+and update [tft_config.py](../examples/configs/t-rgb/tft_config.py).
+From the s3lcd repository root, run
+
+```sh
+mpremote fs cp examples/configs/t-rgb/tft_config.py :
+mpremote reset
+```
+
+The new profile uses two 10-line buffers at 8 MHz, consuming 19,200 bytes
+of internal RAM. If you keep v0.10.0 firmware, the same profile falls back
+to 6 MHz without bounce buffers. Use the
+[display and touch test](../README.md#lilygo-t-rgb-h583) to check alignment.
+See [RGB troubleshooting](../README.md#rgb-display-troubleshooting) if the
+image still shifts.
+
 ## Guition ESP32-4848S040C_I
 
 [firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,

@@ -5,6 +5,23 @@ the driver and its bundled firmware, independently of the MicroPython version.
 
 ## Unreleased
 
+## v0.10.1 — 2026-12-25
+
+### RGB display stability
+
+**T-RGB H583 owners** — Install the [16 MiB octal firmware](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin)
+and copy the updated [tft_config.py](examples/configs/t-rgb/tft_config.py)
+to the board. The previous configuration leaves bounce buffers disabled.
+See the [display test](README.md#lilygo-t-rgb-h583) to check alignment.
+
+- Add optional `RGB_BUS(bounce_buffer_lines=...)` staging in internal RAM
+  to reduce image drift under PSRAM load. Keep the two panel framebuffers
+  and account for prefetched rows before reusing a drawing buffer.
+- Update the T-RGB H583 profile to use 10-line bounce buffers at 8 MHz.
+  The updated profile uses 6 MHz on older firmware without this option.
+- Rebuild all 14 MicroPython v1.29.0 images with the same RGB API.
+  SPI and I80 applications require no changes.
+
 ## v0.10.0 — 2026-12-24
 
 ### Guition configuration migration

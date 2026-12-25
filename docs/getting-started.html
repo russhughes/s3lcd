@@ -220,13 +220,22 @@ If the colors look right, try the <a class="reference internal" href="examples.h
 </section>
 <section id="rgb-display-troubleshooting">
 <h2>RGB display troubleshooting<a class="headerlink" href="#rgb-display-troubleshooting" title="Link to this heading"></a></h2>
-<p>If a frame shifts sideways, check whether it moves again during drawing.
-Start with the board’s default configuration at rotation 0. On the
-<a class="reference internal" href="board-specific-notes.html#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>, run the ring test and drag a finger.
-The rings should stay centered. If they move under load, restore the
-tested 8 MHz pixel clock before changing sync timings. A fixed offset
-after every reset is a reason to check the panel revision and the sync
-tuple order (GPIO, pulse width, back porch, front porch).</p>
+<p>If the whole image drifts sideways under load, start with the board’s
+default configuration at rotation 0. On the <a class="reference internal" href="board-specific-notes.html#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>,
+run the ring test and drag a finger. The rings should stay centered.</p>
+<ol class="arabic simple">
+<li><p>Install the updated firmware <strong>and</strong> copy the new <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to
+the board. The original T-RGB configuration leaves bounce buffers off
+even after a firmware upgrade.</p></li>
+<li><p>Retry with <code class="docutils literal notranslate"><span class="pre">tft_config.config()</span></code>. The updated profile uses two 10-line
+bounce buffers at 8 MHz to keep pixels flowing during PSRAM traffic.
+With v0.10.0 firmware, it automatically selects 6 MHz without bounce buffers.</p></li>
+<li><p>If the image still drifts, try <code class="docutils literal notranslate"><span class="pre">tft_config.config(freq=6_000_000)</span></code>.
+On supported firmware this lowers the pixel clock while keeping the
+bounce buffers enabled. Repeat the same workload and check alignment.</p></li>
+</ol>
+<p>If the offset is identical after every reset, check the panel revision
+and sync tuple order (GPIO, pulse width, back porch, front porch).</p>
 <p>Use the default buffered mode for rotated displays. At rotation 0, choose
 a mode based on how the application draws each frame.</p>
 <table class="docutils align-default">

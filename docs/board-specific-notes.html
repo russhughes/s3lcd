@@ -264,7 +264,12 @@ The <a class="reference external" href="https://github.com/Xinyuan-LilyGO/LilyGo
 use different touch controllers. This profile initializes the ST7701S and
 resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
 The <a class="reference download internal" download="" href="_downloads/342c4d7af91b37af256ef24c1bdbf9ce/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">H583</span> <span class="pre">configuration</span></code></a> uses an
-8 MHz RGB pixel clock. At 12 MHz the image shifted during touch testing.
+8 MHz RGB pixel clock and two 10-line internal buffers on firmware with
+<code class="docutils literal notranslate"><span class="pre">bounce_buffer_lines</span></code> support. This helps keep the image aligned during
+PSRAM traffic. Install the updated configuration as well as the firmware.
+On v0.10.0 firmware the updated configuration falls back to 6 MHz.
+To select that mode explicitly, use <code class="docutils literal notranslate"><span class="pre">tft_config.config(bounce_buffer_lines=0)</span></code>.
+To compare both paths at the same clock, also pass <code class="docutils literal notranslate"><span class="pre">freq=8_000_000</span></code>.
 The <a class="reference download internal" download="" href="_downloads/d9b94af30db32e626aa85d86658dc644/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">touch</span> <span class="pre">driver</span></code></a> polls the FT3267
 directly and tolerates occasional I²C timeouts.</p>
 <p>After installing the generic 16 MiB octal image, run these commands from

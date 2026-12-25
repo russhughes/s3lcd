@@ -206,13 +206,22 @@ If the colors look right, try the [examples](#examples).
 
 ### RGB display troubleshooting
 
-If a frame shifts sideways, check whether it moves again during drawing.
-Start with the board's default configuration at rotation 0. On the
-[T-RGB H583](#lilygo-t-rgb-h583), run the ring test and drag a finger.
-The rings should stay centered. If they move under load, restore the
-tested 8 MHz pixel clock before changing sync timings. A fixed offset
-after every reset is a reason to check the panel revision and the sync
-tuple order (GPIO, pulse width, back porch, front porch).
+If the whole image drifts sideways under load, start with the board's
+default configuration at rotation 0. On the [T-RGB H583](#lilygo-t-rgb-h583),
+run the ring test and drag a finger. The rings should stay centered.
+
+1. Install the updated firmware **and** copy the new `tft_config.py` to
+   the board. The original T-RGB configuration leaves bounce buffers off
+   even after a firmware upgrade.
+2. Retry with `tft_config.config()`. The updated profile uses two 10-line
+   bounce buffers at 8 MHz to keep pixels flowing during PSRAM traffic.
+   With v0.10.0 firmware, it automatically selects 6 MHz without bounce buffers.
+3. If the image still drifts, try `tft_config.config(freq=6_000_000)`.
+   On supported firmware this lowers the pixel clock while keeping the
+   bounce buffers enabled. Repeat the same workload and check alignment.
+
+If the offset is identical after every reset, check the panel revision
+and sync tuple order (GPIO, pulse width, back porch, front porch).
 
 Use the default buffered mode for rotated displays. At rotation 0, choose
 a mode based on how the application draws each frame.
@@ -410,7 +419,12 @@ The [LilyGO variants](https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB)
 use different touch controllers. This profile initializes the ST7701S and
 resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
 The [H583 configuration](examples/configs/t-rgb/tft_config.py) uses an
-8 MHz RGB pixel clock. At 12 MHz the image shifted during touch testing.
+8 MHz RGB pixel clock and two 10-line internal buffers on firmware with
+`bounce_buffer_lines` support. This helps keep the image aligned during
+PSRAM traffic. Install the updated configuration as well as the firmware.
+On v0.10.0 firmware the updated configuration falls back to 6 MHz.
+To select that mode explicitly, use `tft_config.config(bounce_buffer_lines=0)`.
+To compare both paths at the same clock, also pass `freq=8_000_000`.
 The [touch driver](examples/configs/t-rgb/tft_touch.py) polls the FT3267
 directly and tolerates occasional I²C timeouts.
 
@@ -794,7 +808,7 @@ shows the pin order and how to hold the read line inactive.
 
 #### RGB_BUS
 
-`s3lcd.RGB_BUS(data, *, de, pclk, hsync, vsync, freq, pclk_active_neg=False, double_buffer=False, zero_copy=False, dirty_tracking=False)`
+`s3lcd.RGB_BUS(data, *, de, pclk, hsync, vsync, freq, pclk_active_neg=False, double_buffer=False, zero_copy=False, dirty_tracking=False, bounce_buffer_lines=0)`
 
 Requires ESP-IDF 5.3 or later on an RGB-capable target with PSRAM.
 Pass 16 GPIO numbers in RGB565 bit order (D0 through D15), the data-enable
@@ -807,6 +821,19 @@ invalid timings or a nonpositive frequency. Set `pclk_active_neg=True`
 if the panel needs the falling pixel-clock edge. See the
 [Guition timing configuration](examples/configs/esp32-4848s040c_i/tft_config.py).
 
+Set `bounce_buffer_lines` to stage RGB565 scanout through two internal RAM
+buffers. The default of zero streams directly from PSRAM. With buffering,
+ESP-IDF copies rows from PSRAM while DMA reads the other buffer. This costs
+CPU time and `4 * native_width * bounce_buffer_lines` bytes of internal RAM
+(19,200 bytes for 10 lines at 480 pixels). ESP-IDF 5.5.1 checks the transfer
+count at VSYNC and restarts DMA if it missed a buffer. Flash writes can
+still interrupt refills while the cache is disabled.
+
+Use a positive line count that divides the native height into an even number
+of chunks, at least four. Each chunk must contain at least 2,048 pixels.
+A negative count raises `ValueError` at construction. The driver checks the
+dimensions during `init()`. Bounce buffers work alongside double buffering.
+
 The board configuration handles controller startup. Use `inversion_mode=False`
 for normal RGB output. The RGB bus generates four rotations from the native
 dimensions. It does not take custom rotations or ST7789 initialization options.
@@ -818,8 +845,8 @@ for incremental updates. This uses an extra `width * height * 2` bytes of
 PSRAM. Before reusing a buffer, `show()` checks the latest VSYNC timestamp
 since the previous submission. If that boundary fell within the estimated
 DMA prefetch window, it waits for one more VSYNC. The window covers vertical
-blanking plus two 4 KiB descriptors of pixel data. Time spent drawing counts
-toward the wait. A VSYNC timeout raises `OSError`.
+blanking, two 4 KiB descriptors and both bounce buffers when enabled.
+Time spent drawing counts toward the wait. A VSYNC timeout raises `OSError`.
 
 Set `zero_copy=True` for direct drawing at rotation 0. This option enables
 two panel buffers automatically and omits the separate drawing buffer.
@@ -1599,7 +1626,10 @@ the driver processes per second. The display’s physical refresh rate may be lo
 
 **Max MHz** is the highest verified bus clock or RGB pixel clock on the
 tested unit. Start with the default in your board's `tft_config.py`.
-The Guition and T-RGB H583 results use buffered RGB.
+The Guition and T-RGB H583 results use buffered RGB. The T-RGB measurements
+in this table predate the switch to 10-line bounce buffers. To reproduce
+the original scanout settings with the updated T-RGB profile, use
+`tft_config.config(freq=8_000_000, bounce_buffer_lines=0)`.
 
 **Show FPS** measures `show()` alone. The other three columns include a
 one-pixel left shift with black fill on every frame.
@@ -1650,7 +1680,8 @@ sequentially.
 
 The [benchmark](examples/scroll_dma.py) shifted each image left by one pixel
 with black fill for 72 frames. Shift times exclude `show()`. Frame rates
-include it.
+include it. The T-RGB H583 results below were measured at 8 MHz before
+the profile enabled bounce buffers.
 
 | Board | `scroll()` shift | `scroll_dma()` shift | `scroll()` FPS | `scroll_dma()` FPS |
 | --- | ---: | ---: | ---: | ---: |

@@ -90,15 +90,43 @@ def _init_panel():
             sleep_ms(120)
 
 
-def config(rotation=0, options=0, *, double_buffer=True, zero_copy=False, dirty_tracking=False):
-    """Configure the T-RGB and return a display ready for init()."""
+def config(rotation=0, options=0, *, double_buffer=True, zero_copy=False,
+           dirty_tracking=False, freq=None, bounce_buffer_lines=None):
+    """Configure the T-RGB and return a display ready for init().
+
+    Args:
+        rotation: Initial orientation in quarter turns.
+        options: Display drawing options.
+        double_buffer: Swap between two panel framebuffers.
+        zero_copy: Draw directly into the back buffer.
+        dirty_tracking: Synchronize modified tiles after a swap.
+        freq: Pixel clock in Hz. Defaults to 8 MHz with bounce buffers
+            or 6 MHz without them.
+        bounce_buffer_lines: Rows per internal buffer. Defaults to 10 on
+            supported firmware. Use zero for direct PSRAM scanout.
+
+    Returns:
+        An uninitialized s3lcd display.
+    """
     backlight = Pin(46, Pin.OUT, value=0)
-    bus = s3lcd.RGB_BUS(
-        (7, 6, 5, 3, 2, 14, 13, 12, 11, 10, 9, 21, 18, 17, 16, 15),
-        de=45, pclk=42, freq=8_000_000, pclk_active_neg=True,
+    pins = (7, 6, 5, 3, 2, 14, 13, 12, 11, 10, 9, 21, 18, 17, 16, 15)
+    args = dict(
+        de=45, pclk=42, pclk_active_neg=True,
         hsync=(47, 1, 30, 50), vsync=(41, 1, 30, 20),
         double_buffer=double_buffer, zero_copy=zero_copy, dirty_tracking=dirty_tracking,
     )
+    lines = 10 if bounce_buffer_lines is None else bounce_buffer_lines
+    if lines:
+        try:
+            bus = s3lcd.RGB_BUS(pins, freq=8_000_000 if freq is None else freq,
+                                bounce_buffer_lines=lines, **args)
+        except TypeError:
+            # Released v0.10.0 firmware lacks the new keyword.
+            if bounce_buffer_lines is not None:
+                raise
+            lines = 0
+    if not lines:
+        bus = s3lcd.RGB_BUS(pins, freq=6_000_000 if freq is None else freq, **args)
     display = s3lcd.ESPLCD(bus, 480, 480, inversion_mode=False,
                             rotation=rotation, options=options)
     _init_panel()
