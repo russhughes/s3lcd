@@ -28,26 +28,26 @@ The table describes installer support. Hardware testing varies by board.
 | Board profile | [Mahjong](mahjong/) | [TinyLander](tiny_lander/) | [Roids](roids/) | [Pinball](#pinball) |
 | --- | --- | --- | --- | --- |
 | `bpi-centi-s3` | — | 2 buttons / Xbox | Xbox only | 2 buttons |
-| `esp32-s3-box` | Touch / Xbox | Demo or Xbox | Xbox only | — |
+| `esp32-s3-box` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `esp32-s3-box-lite` | — | Demo or Xbox | Xbox only | — |
 | `esp32-s3-lcd-1.28` | Tilt, tap, BOOT / Xbox | Tilt, BOOT / Xbox | Tilt, BOOT / Xbox | — |
-| `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Xbox only | — |
+| `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `m5stack-atom-s3` | — | External / Xbox | External rotation / Xbox | External |
 | `m5stack-cores3` | — | External / Xbox | External rotation / Xbox | External |
 | `t-display-s3` | 2 buttons / Xbox | 2 buttons / Xbox | Assisted / Xbox | 2 buttons |
 | `t-display-s3-amoled` | 2 buttons / Xbox | 2 buttons / Xbox | Xbox only | 2 buttons |
-| `t-display-s3-pro` | Touch / Xbox | 3 buttons / Xbox | Xbox only | 2 buttons |
-| `t-dongle-s3` | — | BOOT / Xbox | Shared BOOT / Xbox | Both flippers on BOOT |
+| `t-display-s3-pro` | Touch / Xbox | 3 buttons / Xbox | Touch and manual fire / Xbox | 2 buttons |
+| `t-dongle-s3` | — | BOOT / Xbox | BOOT and auto-fire / Xbox | Both flippers on BOOT |
 | `t-embed` | Wheel and press / Xbox | Wheel and press / Xbox | Wheel and auto-fire / Xbox | External |
-| `t-hmi` | Touch / Xbox | External / Xbox | External, no hyperspace / Xbox | External |
-| `t-qt-pro` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
-| `t-qt-pro-n8` | — | 2 buttons / Xbox | Buttons rotate only / Xbox | 2 buttons |
-| `t-rgb` | Touch / Xbox | BOOT / Xbox | Xbox only | — |
+| `t-hmi` | Touch / Xbox | External / Xbox | Touch or external / Xbox | External |
+| `t-qt-pro` | — | 2 buttons / Xbox | Assisted / Xbox | 2 buttons |
+| `t-qt-pro-n8` | — | 2 buttons / Xbox | Assisted / Xbox | 2 buttons |
+| `t-rgb` | Touch / Xbox | BOOT / Xbox | Touch and manual fire / Xbox | — |
 | `t-touch-bar` | — | — | — | — |
 | `t-track` | — | Trackball / Xbox | Trackball and BOOT / Xbox | Trackball |
-| `wt32-sc01-plus` | Touch / Xbox | 2 inputs / Xbox | Buttons rotate only / Xbox | 2 inputs |
+| `wt32-sc01-plus` | Touch / Xbox | 2 inputs / Xbox | Touch and manual fire / Xbox | 2 inputs |
 
-On the [T-Display-S3 LCD](roids/README.md#t-display-s3-lcd), press either
+On the [T-Display-S3 LCD and both T-QT Pro variants](roids/README.md#two-button-controls), press either
 button to rotate or both to thrust. The ship fires automatically.
 For manual fire and hyperspace, use the [Xbox launcher](#roids).
 
@@ -59,8 +59,9 @@ python3 utils/examples.py --board t-display-s3 --run roids --gamepad xbox
   three Xbox games on the 2.1-inch display.
 - **External** requires switches on Port A for AtomS3 and CoreS3, or
   GROVE pins for T-Embed Pinball and T-HMI button controls. Check the board's `tft_buttons.py`
-  under [configs](configs/) before wiring. The T-Dongle-S3 maps both
-  rotation inputs to BOOT and has no fire or thrust. Use Xbox for Roids.
+  under [configs](configs/) before wiring.
+- On the [T-Dongle-S3](roids/README.md#lilygo-t-dongle-s3), release BOOT
+  to rotate and hold it to thrust straight ahead. Firing is automatic.
 - For Xbox, [install s3pad](gamepad/README.md#install-s3pad) and add
   `--gamepad xbox` to a single `--run mahjong`, `--run tinylander` or
   `--run roids` command. This can enable Roids even when `--list` skips
@@ -329,9 +330,9 @@ finally:
 
 ## [Roids](roids/README.md)
 
-The [T-RGB H583](roids/README.md#lilygo-t-rgb-h583) requires
-`--run roids --gamepad xbox`. At the REPL, use `import roids_xbox` to start
-and `roids_xbox.main()` to replay after Ctrl-C.
+[Touch controls](roids/README.md#touch-controls) use LEFT, RIGHT, THRUST
+and FIRE. On the T-HMI, touch is now the default. External switches remain
+available through `roids_core.main(tft_buttons.Buttons())`.
 
 On boards with local controls, use `--run roids`. The corresponding REPL
 commands are `import roids` and `roids.main()`. Both launchers use [roids_core.py](roids/roids_core.py).

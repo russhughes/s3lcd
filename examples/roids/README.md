@@ -11,6 +11,7 @@ Choose a launcher based on how you want to play. Both use the same game loop.
 | [roids.py](roids.py) | Play with the board's controls. Bluetooth stays off. |
 | [roids_xbox.py](roids_xbox.py) | Play with an Xbox Wireless Controller over Bluetooth Low Energy (BLE) using s3pad. |
 | [roids_core.py](roids_core.py) | Draw the game, move the ship and asteroids, and handle collisions. Importing this module alone does not start a game. |
+| [roids_touch.py](roids_touch.py) | Draw the four touch controls and translate taps and drags into game actions. |
 | [roids_tilt.py](roids_tilt.py) | Provide tilt steering, thrust, automatic fire and BOOT hyperspace for the round Waveshare ESP32-S3-LCD-1.28. The board launcher loads it automatically on this model. |
 
 ## Install and play
@@ -31,10 +32,16 @@ python3 utils/examples.py --board t-track --port /dev/ttyACM0 --run roids
 For another board, change `--board` to its configuration name. Check its
 `tft_buttons.py` in [configs](../configs/) for available actions.
 
-### T-Display-S3 LCD
+### Two-button controls
+
+The T-Display-S3 LCD and both T-QT Pro variants share these controls.
+Run the command for your board. Use `t-qt-pro` for the 4 MiB FN4R2 or
+`t-qt-pro-n8` for the 8 MiB N8.
 
 ```sh
 python3 utils/examples.py --board t-display-s3 --run roids
+python3 utils/examples.py --board t-qt-pro --run roids
+python3 utils/examples.py --board t-qt-pro-n8 --run roids
 ```
 
 The ship fires automatically. Hold either button to rotate or both together
@@ -42,6 +49,48 @@ to thrust without turning. Release both to coast. This mode has no
 hyperspace. Use [Xbox controls](#xbox-controls) for manual fire, simultaneous
 steering and thrust, and hyperspace. Assigning a fire, thrust or hyperspace
 pin in `tft_buttons.py` switches the launcher to the custom mapping.
+
+### LilyGO T-Dongle-S3
+
+```sh
+python3 utils/examples.py --board t-dongle-s3 --run roids
+```
+
+The ship fires automatically and turns slowly while BOOT is released.
+When the nose points where you want to go, hold BOOT to stop turning
+and accelerate. Release BOOT to coast and resume turning. Tap for a
+short burst of thrust. This mode has no hyperspace.
+
+### Touch controls
+
+Run the command for your board. Use the dedicated s3lcd firmware on the Guition.
+The BOX-Lite requires the [Xbox launcher](#xbox-controls).
+
+```sh
+python3 utils/examples.py --board esp32-s3-box --run roids
+python3 utils/examples.py --board esp32-4848s040c_i --run roids
+python3 utils/examples.py --board t-hmi --run roids
+python3 utils/examples.py --board t-display-s3-pro --run roids
+python3 utils/examples.py --board t-rgb --run roids
+python3 utils/examples.py --board wt32-sc01-plus --run roids
+```
+
+Hold **LEFT** or **RIGHT** to rotate, **THRUST** to accelerate or **FIRE** to
+shoot repeatedly. Slide between controls or lift your finger to coast.
+Touch play has no hyperspace.
+
+The game tracks one contact at a time. Use a GamePad to turn and
+thrust simultaneously. The buttons sit below the playfield. On the round
+[H583](#lilygo-t-rgb-h583), they sit closer together to clear the bezel.
+
+**T-HMI compatibility.** Touch is now the default. To play with external
+GROVE switches, the installer still includes [tft_buttons.py](../configs/t-hmi/tft_buttons.py).
+Run these lines at the REPL after installation.
+
+```python
+import roids_core, tft_buttons
+roids_core.main(tft_buttons.Buttons())
+```
 
 ### LilyGO T-Embed
 
@@ -59,16 +108,11 @@ for manual fire and hyperspace. The installer copies
 
 ### LilyGO T-RGB H583
 
-Roids requires an Xbox controller on the [H583](../../README.md#lilygo-t-rgb-h583).
-Follow the [s3pad setup guide](../gamepad/README.md#install-s3pad)
-and run this from the s3lcd root.
+Use the [touch controls](#touch-controls) on the [H583](../../README.md#lilygo-t-rgb-h583)
+or add `--gamepad xbox` for the [GamePad launcher](#xbox-controls).
+Touch play uses a 368-pixel circle above the buttons. GamePad play
+uses the full circle.
 
-```sh
-python3 utils/examples.py --board t-rgb --run roids --gamepad xbox
-```
-
-Follow the [Xbox pairing steps](#xbox-controls). Steer with the D-pad or
-left stick, hold A to fire, hold B for thrust and tap X for hyperspace.
 Objects wrap across the circle. Asteroids start at one-third speed and
 reach normal speed over 12 seconds. Shots travel at most 240 pixels.
 The game uses dirty tracking to update moving objects without copying
@@ -122,10 +166,10 @@ python3 utils/examples.py --board t-display-s3 --port /dev/ttyACM0 --run roids -
 
 ## Controls
 
-| Action | [T-Track](../configs/t-track/tft_buttons.py) | [T-Display-S3](../configs/t-display-s3/tft_buttons.py) | Xbox |
+| Action | [T-Track](../configs/t-track/tft_buttons.py) | [T-Display-S3 LCD](../configs/t-display-s3/tft_buttons.py) and [T-QT Pro](../configs/t-qt-pro/tft_buttons.py) | Xbox |
 | --- | --- | --- | --- |
 | Rotate left | Roll left | Left (GPIO 0) | D-pad or left stick left |
-| Rotate right | Roll right | Right (GPIO 14) | D-pad or left stick right |
+| Rotate right | Roll right | Right (GPIO 14 on LCD, GPIO 47 on T-QT Pro) | D-pad or left stick right |
 | Fire | BOOT | Automatic | Hold A to repeat |
 | Thrust | Roll up | Both buttons | Hold B |
 | Hyperspace | Roll down | Unassigned | Tap X once per jump |
@@ -145,6 +189,25 @@ import, so call `main()` to play again in the same session.
 | --- | --- | --- |
 | Board | `import roids` | `roids.main()` |
 | Xbox | `import roids_xbox` | `roids_xbox.main()` |
+
+## Adjust game speed
+
+Displays with a shorter side of 128 pixels or less start at half speed.
+Larger displays keep the original speed. The setting scales ship movement,
+turning, asteroid motion, missile travel and firing rate. The game still
+checks the controls every frame.
+
+After pressing **Ctrl-C**, restart with a multiplier from `0.25` to `1.0`.
+
+```python
+roids.main(speed=0.75)       # Three-quarter speed with board controls
+```
+
+For GamePad play, use `roids_xbox.main(speed=0.75)`. Use `1.0` for the
+original speed or omit `speed` to return to the default. To change the
+default for both launchers, set `ROIDS_SPEED = 0.75` in the board's
+`tft_config.py`. The installer replaces that file on boards with a
+non-frozen configuration.
 
 ## Reconnect or re-pair the Xbox
 
@@ -183,6 +246,12 @@ Then run the command in the last column at the MicroPython REPL.
 | Controller | Files to copy | Start the game |
 | --- | --- | --- |
 | Board buttons, external switches or T-Track trackball | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>`tft_config.py`<br>`tft_buttons.py` | `import roids` |
+| Guition touch (dedicated firmware) | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py) | `import roids` |
+| ESP32-S3-BOX touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/esp32_s3_box/tft_config.py)<br>[tft_touch.py](../configs/esp32_s3_box/tft_touch.py) | `import roids` |
+| T-HMI touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-hmi/tft_config.py)<br>[tft_touch.py](../configs/t-hmi/tft_touch.py) | `import roids` |
+| T-Display-S3 Pro touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](../configs/t-display-s3-pro/tft_touch.py) | `import roids` |
+| T-RGB H583 touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-rgb/tft_config.py)<br>[tft_touch.py](../configs/t-rgb/tft_touch.py) | `import roids` |
+| WT32-SC01 Plus touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/wt32-sc01-plus/tft_config.py)<br>[tft_touch.py](../configs/wt32-sc01-plus/tft_touch.py) | `import roids` |
 | T-Embed wheel | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[tft_config.py](../configs/t-embed/tft_config.py)<br>[tft_rotary.py](../configs/t-embed/tft_rotary.py) | `import roids` |
 | Waveshare ESP32-S3-LCD-1.28 tilt | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_tilt.py](roids_tilt.py)<br>[tft_config.py](../configs/gc9a01/tft_config.py)<br>[tft_buttons.py](../configs/gc9a01/tft_buttons.py)<br>[tft_tilt.py](../configs/gc9a01/tft_tilt.py) | `import roids` |
 | Xbox Wireless Controller | [roids_xbox.py](roids_xbox.py)<br>[roids_core.py](roids_core.py)<br>`tft_config.py`<br>`s3pad.py` | `import roids_xbox` |
@@ -196,7 +265,7 @@ and the tilt modules even on the Waveshare.
 
 - **T-Display-S3 LCD with Xbox** also needs [tft_buttons.py](../configs/t-display-s3/tft_buttons.py) for the pairing recovery button.
 - **M5Stack CoreS3** also needs [m5cores3.py](../configs/m5stack-cores3/m5cores3.py) for either launcher.
-- **Guition ESP32-4848S040C_I** with dedicated firmware already has `tft_config.py` frozen in firmware. Use the Xbox row and skip that file.
+- **Guition ESP32-4848S040C_I** with dedicated firmware includes frozen `tft_config.py` and `gt911.py`. Omit these files for both launchers.
 
 ### Custom controllers
 

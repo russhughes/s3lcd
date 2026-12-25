@@ -261,7 +261,8 @@ has not been tested at these speeds.
 The original BOX has a [TT21100 touchscreen](examples/configs/esp32_s3_box/tft_touch.py)
 on I2C0 (SDA 8, SCL 18, address `0x24`, interrupt GPIO3). The
 [example installer](utils/examples.py) copies the touch driver for
-`esp32-s3-box` only. The BOX-Lite shares the LCD configuration.
+`esp32-s3-box` only. [Roids touch controls](examples/roids/README.md#touch-controls)
+use this driver. The BOX-Lite shares the LCD configuration.
 
 Create `Touch` after `display.init()` because the LCD and touch controller
 [share a reset pin](https://github.com/espressif/esp-bsp/blob/master/bsp/esp-box/esp-box.c).
@@ -422,7 +423,7 @@ Press Ctrl-C to exit.
 | --- | --- | --- |
 | [Mini Mahjong](examples/mahjong/README.md#lilygo-t-rgb-h583) | Touch | Optional |
 | [TinyLander](examples/tiny_lander/README.md#lilygo-t-rgb-h583) | BOOT for vertical descent | Optional for steering and thrust |
-| [Roids](examples/roids/README.md#lilygo-t-rgb-h583) | None | Required |
+| [Roids](examples/roids/README.md#lilygo-t-rgb-h583) | Touch | Optional |
 
 At rotation 0, Mahjong and Roids use `dirty_tracking=True` to preserve
 unchanged areas between frames. TinyLander redraws the entire scene, so
@@ -561,7 +562,7 @@ I2C0 at address `0x38` (SDA 6, SCL 5). Update the
 alongside it. Older configurations assigned GPIO6 to LCD chip select.
 Initialize the display before creating `Touch` because both devices share
 reset on GPIO4. [Mini Mahjong](examples/mahjong/README.md#wt32-sc01-plus)
-uses rotation 1 on both devices.
+and [Roids](examples/roids/README.md#touch-controls) use rotation 1 on both devices.
 
 ## Examples
 
@@ -602,8 +603,8 @@ controls and assets.
 
 ### Roids and TinyLander
 
-[Roids](examples/roids/README.md) supports board controls or an Xbox
-controller. [TinyLander](examples/tiny_lander/README.md) supports one to
+[Roids](examples/roids/README.md) supports board controls,
+[touch](examples/roids/README.md#touch-controls) or an Xbox controller. [TinyLander](examples/tiny_lander/README.md) supports one to
 three buttons, T-Embed wheel steering, Waveshare tilt steering and Xbox controls. Once installed, each game
 starts on its first import at the MicroPython REPL. Press Ctrl-C to exit.
 After a board reset, use the first import again.
@@ -633,7 +634,8 @@ The monitor [scales to fit](examples/gamepad/README.md#monitor-compatibility)
 a visible area of at least 160 × 80 pixels. Replace `t-display-s3` in the
 monitor command with your board profile.
 The second starts [Xbox Roids](examples/roids/roids_xbox.py) with all five
-actions. The T-Display-S3 also supports [two-button play](examples/roids/README.md#t-display-s3-lcd) with automatic fire.
+actions. The T-Display-S3 LCD and both T-QT Pro variants support
+[two-button play](examples/roids/README.md#two-button-controls) with automatic fire.
 The third starts TinyLander with Xbox steering and thrust.
 The fourth starts [Mini Mahjong](examples/mahjong/README.md#xbox-controls)
 with D-pad or left-stick navigation.

@@ -243,10 +243,16 @@ the flippers. On the T-Dongle-S3, BOOT moves both together.
 Rotate the ship, fire at asteroids and use thrust to dodge the fragments.
 Both launchers use `roids_core.py` for drawing, movement and collisions.
 
-- **T-Display-S3 LCD** — press either button to turn or both to thrust. Firing is automatic.
+- **T-Display-S3 LCD and both T-QT Pro variants** — press either button to turn or both to thrust. Firing is automatic.
+- **T-Dongle-S3** — release BOOT to rotate and hold it to thrust straight ahead. Firing is automatic.
 - **T-Embed** — turn the wheel to steer and hold the switch to thrust.
+- **Touch** — the ESP32-S3-BOX, Guition ESP32-4848S040C_I, T-HMI, T-Display-S3 Pro, T-RGB H583 and WT32-SC01 Plus use LEFT, RIGHT, THRUST and FIRE. Hold FIRE to shoot repeatedly. Touch is now the T-HMI default. See [external switch instructions](examples/roids/README.md#touch-controls).
 - **Waveshare tilt** — `roids_tilt.py` handles steering and thrust. Lift the near edge to thrust and press BOOT for hyperspace.
 - **Xbox** — steer with the D-pad or left stick, hold A to fire or B to thrust, and press X for hyperspace.
+
+Displays with a short side of 128 pixels or less default to half speed.
+After Ctrl-C, try `roids.main(speed=0.75)` or `roids_xbox.main(speed=0.75)`.
+The [speed setting](examples/roids/README.md#adjust-game-speed) accepts 0.25 to 1.0.
 
 See the [Roids controls guide](examples/roids/README.md#controls) for other mappings.
 
