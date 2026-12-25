@@ -672,8 +672,9 @@ and pass it to [ESPLCD](#esplcd-constructor).
 
 **Reading the signatures.** Braces enclose optional arguments. Omit
 the braces when calling a function. Bus and display constructors accept
-keyword arguments. Display methods take positional arguments, so supply
-the preceding arguments to reach an optional one. For example,
+keyword arguments. Display methods take positional arguments except for
+the keyword-only `detailed_errors` option on `jpg()` and `jpg_decode()`.
+Supply the preceding positional arguments to reach an optional one. For example,
 `display.circle(20, 20, 8, s3lcd.RED, 128)` sets both color and opacity.
 Methods return `None` unless a return value is described.
 
@@ -681,6 +682,13 @@ The [driver source](src/s3lcd.c) contains the C implementations and
 MicroPython method registrations.
 
 ### API compatibility notes
+
+**JPEG errors.** [JPEG drawing and decoding](#jpeg-drawing-and-decoding)
+now include the decoder's explanation in `RuntimeError` messages. Code
+that catches `RuntimeError` still works. If you compare the exact message,
+pass `detailed_errors=False` on the new firmware. Older firmware does not
+accept this keyword. Invalid crop coordinates or dimensions that previously
+wrapped or produced an empty buffer can now raise `ValueError`.
 
 **Upgrading an older driver?** Commit `d0d2661` changed drawing defaults,
 clipping, alpha blending and scroll fills. If your firmware predates that
@@ -1266,8 +1274,28 @@ plus decoder working memory.
 
 `jpg_decode(source, x, y, width, height)` selects a rectangle in the
 **source image**. Supply all four region arguments together. Use a
-positive size and an origin inside the image. JPEG preparation or
-decompression failures raise `RuntimeError`.
+positive size and an origin inside the image. Negative origins, zero
+dimensions and crops too large to represent raise `ValueError`.
+
+Both methods accept the keyword-only option `detailed_errors=True` and
+raise `RuntimeError` if TJpgDec fails while preparing the image or
+decompressing its pixels. By default the message identifies the
+stage, likely cause, symbolic result and numeric code. For example, a
+progressive JPEG can produce the following error.
+
+```text
+RuntimeError: jpg prepare failed. Unsupported JPEG format (JDR_FMT3), code 8.
+```
+
+Try exporting the image as a baseline RGB JPEG. To keep the earlier
+message format, pass the keyword-only option `detailed_errors=False`.
+The same failure then reads `RuntimeError: jpg prepare failed: 8.`
+File errors such as a missing path still raise `OSError`.
+
+```python
+display.jpg("photo.jpg", 0, 0, detailed_errors=False)
+sprite = display.jpg_decode("photo.jpg", 16, 16, 32, 32, detailed_errors=False)
+```
 
 To draw the same crop twice, copy [logo-64x64.jpg](examples/jpg_tests/logo-64x64.jpg)
 to the device and decode it once.

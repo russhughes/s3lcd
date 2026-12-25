@@ -43,6 +43,7 @@
 #include "driver/gpio.h"
 #include "driver/dedic_gpio.h"
 
+#include "py/nlr.h"
 #include "py/obj.h"
 #include "py/objstr.h"
 #include "py/objmodule.h"
@@ -1822,8 +1823,10 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_map_bitarray_to_rgb565_obj, 4, 
 // jpg routines
 //
 
-// User defined device identifier
+// Per-call state. The NLR callback receives the address of the first member.
 typedef struct {
+    nlr_jump_callback_node_t cleanup;
+    void *pool;
     mp_file_t *fp;                      // File pointer for input function
     uint8_t *fbuf;                      // Pointer to the frame buffer for output function
     uint16_t wfbuf;                     // Width of the frame buffer [pix]
@@ -1854,7 +1857,7 @@ static unsigned int buffer_in_func(     // Returns number of bytes read (zero on
         nbyte = dev->dataLen - dev->dataIdx;
     }
 
-    if (buff) {
+    if (buff && nbyte) {
         memcpy(buff, (uint8_t *)(dev->data + dev->dataIdx), nbyte);
     }
 
@@ -1916,70 +1919,6 @@ static int jpg_out(                                         // 1:Ok, 0:Aborted
     return 1;
 }
 
-///
-/// .jpg(filename, x, y)
-/// Draw JPEG data at x, y.
-/// required parameters:
-/// -- filename: str path or encoded JPEG bytes
-/// -- x: x
-/// -- y: y
-
-static mp_obj_t s3lcd_jpg(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = drawing_display(args[0]);
-    mp_int_t x = mp_obj_get_int(args[2]);
-    mp_int_t y = mp_obj_get_int(args[3]);
-
-    JRESULT res;                                    // Result code of TJpgDec API
-    JDEC jdec;                                      // Decompression object
-    IODEV devid;                                    // User defined device identifier
-    self->work = (void *)m_malloc(3100);            // Pointer to the work area
-    static unsigned int (*input_func)(JDEC *, uint8_t *, unsigned int) = NULL;
-
-    if (mp_obj_is_type(args[1], &mp_type_bytes)) {
-        mp_buffer_info_t bufinfo;
-        mp_get_buffer_raise(args[1], &bufinfo, MP_BUFFER_READ);
-        devid.dataIdx = 0;
-        devid.data = bufinfo.buf;
-        devid.dataLen = bufinfo.len;
-        input_func = buffer_in_func;
-        self->fp = MP_OBJ_NULL;
-    } else {
-        const char *filename = mp_obj_str_get_str(args[1]);
-        self->fp = mp_open(filename, "rb");
-        devid.fp = self->fp;
-        input_func = file_in_func;
-        devid.data = MP_OBJ_NULL;
-        devid.dataLen = 0;
-    }
-
-    if (devid.fp || devid.data) {
-        jdec.x_offs = x;
-        jdec.y_offs = y;
-        // Prepare to decompress
-        res = jd_prepare(&jdec, input_func, self->work, 3100, &devid);
-        if (res == JDR_OK) {
-            // Initialize output device
-            devid.fbuf = (uint8_t *)self->frame_buffer;
-            devid.wfbuf = self->width;
-            devid.self = self;
-            MARK_DIRTY(self, x, y, jdec.width, jdec.height);
-            res = jd_decomp(&jdec, jpg_out, 0);     // Start to decompress with 1/1 scaling
-            if (res != JDR_OK) {
-                mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg decompress failed: %d."), res);
-            }
-        } else {
-            mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg prepare failed: %d."), res);
-        }
-        if (self->fp) {
-            mp_close(self->fp);
-            self->fp = MP_OBJ_NULL;
-        }
-    }
-    m_free(self->work);     // Discard work area
-    return mp_const_none;
-}
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_jpg_obj, 4, 5, s3lcd_jpg);
-
 //
 // output function for jpg_decode
 //
@@ -2013,119 +1952,179 @@ static int out_crop(                                // 1:Ok, 0:Aborted
     return 1;   // Continue to decompress
 }
 
+static const char *jpeg_result_description(JRESULT result) {
+    switch (result) {
+        case JDR_INTR:
+            return "Interrupted by the output callback (JDR_INTR)";
+        case JDR_INP:
+            return "Could not read the JPEG or the input ended early (JDR_INP)";
+        case JDR_MEM1:
+            return "JPEG decoder work pool too small (JDR_MEM1)";
+        case JDR_MEM2:
+            return "JPEG segment exceeds the decoder input buffer (JDR_MEM2)";
+        case JDR_PAR:
+            return "Invalid JPEG decoder parameter (JDR_PAR)";
+        case JDR_FMT1:
+            return "Invalid or damaged JPEG data (JDR_FMT1)";
+        case JDR_FMT2:
+            return "Unsupported JPEG feature (JDR_FMT2)";
+        case JDR_FMT3:
+            return "Unsupported JPEG format (JDR_FMT3)";
+        default:
+            return "Unknown JPEG decoder result";
+    }
+}
+
+static bool jpeg_detailed_errors(mp_map_t *kw_args) {
+    static const mp_arg_t allowed_args[] = {
+        {MP_QSTR_detailed_errors, MP_ARG_BOOL | MP_ARG_KW_ONLY, {.u_bool = true}},
+    };
+    mp_arg_val_t parsed;
+    mp_arg_parse_all(0, NULL, kw_args, MP_ARRAY_SIZE(allowed_args), allowed_args, &parsed);
+    return parsed.u_bool;
+}
+
+static MP_NORETURN void raise_jpeg_error(bool detailed, bool preparing, JRESULT result) {
+    const char *stage = preparing ? "prepare" : "decompress";
+    if (detailed) {
+        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg %s failed. %s, code %d."),
+            stage, jpeg_result_description(result), (int)result);
+    }
+    mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg %s failed: %d."), stage, (int)result);
+}
+
+// Also runs when a MicroPython file operation or allocation raises.
+static void jpeg_cleanup(void *context) {
+    IODEV *dev = context;
+    m_free(dev->pool);
+    if (!dev->self) {
+        // Only jpg_decode allocates an output buffer. The display owns its framebuffer.
+        m_free(dev->fbuf);
+    }
+    if (dev->fp) {
+        mp_close(dev->fp);
+    }
+}
+
+// A NULL display requests a new RGB565 bytearray instead of direct drawing.
+static mp_obj_t jpeg_process(s3lcd_obj_t *display, mp_obj_t source, mp_int_t x, mp_int_t y,
+    mp_int_t width, mp_int_t height, bool detailed) {
+    IODEV dev = {.self = display};
+    JDEC decoder = {0};
+    const size_t pool_size = 3100;
+    nlr_push_jump_callback(&dev.cleanup, jpeg_cleanup);
+    dev.pool = m_malloc(pool_size);
+    if (mp_obj_is_type(source, &mp_type_bytes)) {
+        mp_buffer_info_t buf;
+        mp_get_buffer_raise(source, &buf, MP_BUFFER_READ);
+        dev.data = buf.buf;
+        dev.dataLen = buf.len;
+    } else {
+        dev.fp = mp_open(mp_obj_str_get_str(source), "rb");
+    }
+
+    JRESULT result = jd_prepare(&decoder, dev.fp ? file_in_func : buffer_in_func,
+        dev.pool, pool_size, &dev);
+    if (result != JDR_OK) {
+        nlr_pop_jump_callback(true);
+        raise_jpeg_error(detailed, true, result);
+    }
+
+    size_t size = 0;
+    if (display) {
+        decoder.x_offs = x;
+        decoder.y_offs = y;
+        dev.fbuf = (uint8_t *)display->frame_buffer;
+        dev.wfbuf = display->width;
+        MARK_DIRTY(display, x, y, decoder.width, decoder.height);
+    } else {
+        if (width == -1) {
+            width = decoder.width;
+        }
+        if (height == -1) {
+            height = decoder.height;
+        }
+        // Crop coordinates are 16-bit, and the allocation must not wrap.
+        if (width <= 0 || height <= 0 || x < 0 || y < 0 ||
+            width > UINT16_MAX - x || height > UINT16_MAX - y ||
+            (size_t)width > SIZE_MAX / 2 / height) {
+            mp_raise_ValueError(MP_ERROR_TEXT("invalid JPEG crop"));
+        }
+        dev.left = x;
+        dev.top = y;
+        dev.right = x + width - 1;
+        dev.bottom = y + height - 1;
+        size = 2 * (size_t)width * height;
+        dev.fbuf = m_malloc0(size);
+    }
+
+    result = jd_decomp(&decoder, display ? jpg_out : out_crop, 0);
+    if (result != JDR_OK) {
+        nlr_pop_jump_callback(true);
+        raise_jpeg_error(detailed, false, result);
+    }
+
+    mp_obj_t output = mp_const_none;
+    if (!display) {
+        mp_obj_t items[] = {
+            mp_obj_new_bytearray_by_ref(size, dev.fbuf), mp_obj_new_int(width), mp_obj_new_int(height)
+        };
+        output = mp_obj_new_tuple(3, items);
+        dev.fbuf = NULL;  // The returned bytearray now owns the GC allocation.
+    }
+    nlr_pop_jump_callback(true);
+    return output;
+}
+
 ///
-/// .jpg_decode(filename {, x, y, width, height})
-/// Decode a jpg file and return it or a portion of it as a tuple containing a blittable buffer,
-/// the width and height of the buffer.
+/// .jpg(filename, x, y, *, detailed_errors=True)
+/// Draw JPEG data at x, y.
+/// required parameters:
+/// -- filename: str path or encoded JPEG bytes
+/// -- x: x
+/// -- y: y
+/// optional parameters:
+/// -- detailed_errors: keyword-only. Pass False for legacy numeric RuntimeError messages.
+
+static mp_obj_t s3lcd_jpg(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    // Preserve the previously accepted (ignored) fourth positional argument.
+    mp_arg_check_num(n_args, kw_args->used, 4, 5, true);
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    return jpeg_process(self, args[1], mp_obj_get_int(args[2]), mp_obj_get_int(args[3]),
+        0, 0, jpeg_detailed_errors(kw_args));
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(s3lcd_jpg_obj, 4, s3lcd_jpg);
+
+///
+/// .jpg_decode(filename, *, detailed_errors=True)
+/// Decode the entire JPEG and return (RGB565 bytearray, width, height).
 /// required parameters:
 /// -- filename: str path or encoded JPEG bytes
 /// optional parameters:
-/// -- x: x
-/// -- y: y
-/// -- width: width
-/// -- height: height
+/// -- detailed_errors: keyword-only. Pass False for legacy numeric RuntimeError messages.
+///
+/// .jpg_decode(filename, x, y, width, height, *, detailed_errors=True)
+/// Decode a source rectangle and return (RGB565 bytearray, width, height).
+/// required parameters:
+/// -- filename: str path or encoded JPEG bytes
+/// -- x, y: top-left pixel of the source rectangle
+/// -- width, height: dimensions of the source rectangle in pixels
+/// optional parameters:
+/// -- detailed_errors: keyword-only. Pass False for legacy numeric RuntimeError messages.
 ///
 
-static mp_obj_t s3lcd_jpg_decode(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
-    const char *filename = NULL;
-
-    if (n_args == 2 || n_args == 6) {
-        OPTIONAL_ARG(2, mp_int_t, mp_obj_get_int, x, 0)
-        OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, y, 0)
-        OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, width, -1)
-        OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, height, -1)
-
-        self->work = (void *)m_malloc(3100);        // Pointer to the work area
-        JRESULT res;                                // Result code of TJpgDec API
-        JDEC jdec;                                  // Decompression object
-        IODEV devid;                                // User defined device identifier
-        size_t bufsize = 0;
-        static unsigned int (*input_func)(JDEC *, uint8_t *, unsigned int) = NULL;
-
-        if (mp_obj_is_type(args[1], &mp_type_bytes)) {
-            mp_buffer_info_t bufinfo;
-            mp_get_buffer_raise(args[1], &bufinfo, MP_BUFFER_READ);
-            devid.dataIdx = 0;
-            devid.data = bufinfo.buf;
-            devid.dataLen = bufinfo.len;
-            input_func = buffer_in_func;
-            self->fp = MP_OBJ_NULL;
-        } else {
-            filename = mp_obj_str_get_str(args[1]);
-            self->fp = mp_open(filename, "rb");
-            devid.fp = self->fp;
-            input_func = file_in_func;
-            devid.data = MP_OBJ_NULL;
-            devid.dataLen = 0;
-        }
-
-        if (devid.fp || devid.data) {
-            // Prepare to decompress
-            res = jd_prepare(&jdec, input_func, self->work, 3100, &devid);
-            if (res == JDR_OK) {
-                if (n_args < 6) {
-                    x = 0;
-                    y = 0;
-                    width = jdec.width;
-                    height = jdec.height;
-                }
-
-                if (width == -1) {
-                    width = jdec.width;
-                }
-
-                if (height == -1) {
-                    height = jdec.height;
-                }
-
-                // Initialize output device
-                devid.left = x;
-                devid.top = y;
-                devid.right = x + width - 1;
-                devid.bottom = y + height - 1;
-
-                bufsize = 2 * width * height;
-                self->work_buffer = m_malloc(bufsize);
-                if (self->work_buffer) {
-                    memset(self->work_buffer, 0, bufsize);
-                } else {
-                    mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("out of memory"));
-                }
-
-                devid.fbuf = (uint8_t *)self->work_buffer;
-                devid.wfbuf = width;
-                devid.self = self;
-                res = jd_decomp(&jdec, out_crop, 0);
-                if (res != JDR_OK) {
-                    mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg decompress failed: %d."), res);
-                }
-            } else {
-                mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("jpg prepare failed: %d."), res);
-            }
-
-            if (self->fp) {
-                mp_close(self->fp);
-                self->fp = MP_OBJ_NULL;
-            }
-
-            m_free(self->work);                         // Discard work area
-
-            mp_obj_t result[3] = {
-                mp_obj_new_bytearray(bufsize, (mp_obj_t *)self->work_buffer),
-                mp_obj_new_int(width),
-                mp_obj_new_int(height)
-            };
-
-            return mp_obj_new_tuple(3, result);
-            self->work_buffer = NULL;
-        }
-    } else {
+static mp_obj_t s3lcd_jpg_decode(size_t n_args, const mp_obj_t *args, mp_map_t *kw_args) {
+    if (n_args != 2 && n_args != 6) {
         mp_raise_TypeError(MP_ERROR_TEXT("jpg_decode requires either 1 or 5 arguments"));
     }
-    return mp_const_none;
+    bool detailed = jpeg_detailed_errors(kw_args);
+    if (n_args == 2) {
+        return jpeg_process(NULL, args[1], 0, 0, -1, -1, detailed);
+    }
+    return jpeg_process(NULL, args[1], mp_obj_get_int(args[2]), mp_obj_get_int(args[3]),
+        mp_obj_get_int(args[4]), mp_obj_get_int(args[5]), detailed);
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_jpg_decode_obj, 2, 6, s3lcd_jpg_decode);
+static MP_DEFINE_CONST_FUN_OBJ_KW(s3lcd_jpg_decode_obj, 2, s3lcd_jpg_decode);
 
 //
 // PNG Routines using the pngle library from https://github.com/kikuchan/pngle
