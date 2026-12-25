@@ -48,9 +48,9 @@ def main(buttons=None, speed=None):
         poll = None
     else:
         poll = getattr(buttons, "poll", None)
-    if getattr(tft_config, "BOARD", None) == "t-rgb":
+    if getattr(tft_config, "BOARD", None) == "t-rgb" or getattr(buttons, "guition", False):
         # Preserve unchanged pixels when swapping the two RGB buffers.
-        tft = tft_config.config(tft_config.WIDE, dirty_tracking=True)
+        tft = tft_config.config(0, dirty_tracking=True)
     else:
         tft = tft_config.config(tft_config.WIDE)
 
@@ -137,7 +137,7 @@ def main(buttons=None, speed=None):
             '''
             Draw the polygon
             '''
-            tft.polygon(self.polygon, self.x, self.y, color, 255, self.angle, 0, 0)
+            tft.polygon(self.polygon, self.x + x_offset, self.y, color, 255, self.angle, 0, 0)
 
         def collision(self, poly):
             '''
@@ -264,15 +264,15 @@ def main(buttons=None, speed=None):
         '''
         ship.counter += 1
         if ship.counter % 2 == 0:
-            tft.polygon(explosion_poly, ship.x, ship.y, s3lcd.BLACK, 255,  0.785398)
-            tft.polygon(explosion_poly, ship.x, ship.y, s3lcd.WHITE)
+            tft.polygon(explosion_poly, ship.x + x_offset, ship.y, s3lcd.BLACK, 255,  0.785398)
+            tft.polygon(explosion_poly, ship.x + x_offset, ship.y, s3lcd.WHITE)
         else:
-            tft.polygon(explosion_poly, ship.x, ship.y, s3lcd.WHITE, 255, 0.785398)
-            tft.polygon(explosion_poly, ship.x, ship.y, s3lcd.BLACK)
+            tft.polygon(explosion_poly, ship.x + x_offset, ship.y, s3lcd.WHITE, 255, 0.785398)
+            tft.polygon(explosion_poly, ship.x + x_offset, ship.y, s3lcd.BLACK)
 
         if ship.counter > 25:
             # erase explosion, move ship to center and stop explosion
-            tft.polygon(explosion_poly, ship.x, ship.y, s3lcd.BLACK)
+            tft.polygon(explosion_poly, ship.x + x_offset, ship.y, s3lcd.BLACK)
             # move ship to center
             ship.x = width >> 1
             ship.y = height >> 1
@@ -286,11 +286,17 @@ def main(buttons=None, speed=None):
         tft.init()
         tft.fill(s3lcd.BLACK)
         width = tft.width()
-        height = tft.height()
+        setup = getattr(buttons, "setup_playfield", None)
+        draw_controls = getattr(buttons, "draw_controls", None)
+        height = setup(tft) if setup else tft.height()
         if speed is None:
             speed = 0.5 if min(width, height) <= 128 else 1
         round_panel = (getattr(tft_config, "ROUND", False) or
                        getattr(tft_config, "BOARD", None) == "esp32-s3-lcd-1.28")
+        # Keep disk physics in square coordinates, centered above the touch strip.
+        x_offset = (width - height) // 2 if round_panel else 0
+        if round_panel:
+            width = height
         center = width // 2
 
         rad_max = 2 * math.pi               # 360' in radians
@@ -434,6 +440,8 @@ def main(buttons=None, speed=None):
                 ship_alive = not_hit
 
             # wait until frame time expires
+            if draw_controls:
+                draw_controls(tft)
             tft.show()
             remaining = frame_time - utime.ticks_diff(utime.ticks_ms(), last_frame)
             if remaining > 0:

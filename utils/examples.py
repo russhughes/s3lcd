@@ -25,6 +25,17 @@ class Board:
     touch: bool = False       # copy the board-specific tft_touch.py
 
     @property
+    def roids_touch(self):
+        """Check whether Roids uses the board's touchscreen.
+
+        Returns:
+            True for touch profiles with a supported Roids layout.
+        """
+        return self.config == "esp32-4848s040c_i" or (self.touch and self.config in (
+            "wt32-sc01-plus", "esp32_s3_box", "t-display-s3-pro", "t-hmi", "t-rgb"
+        ))
+
+    @property
     def image(self):
         if self.frozen:
             return ROOT / "firmware/ESP32_4848S040C_I/firmware.bin"
@@ -96,11 +107,11 @@ def unavailable(board, gamepad=None):
     if not board.mahjong:
         skipped["mahjong"] = "no Mahjong layout or controls for this board"
     if board.frozen or board.config == "esp32_s3_box":
-        skipped["pinball"] = skipped["roids"] = "no button mapping"
-    if board.config in ("bpi-centi-s3", "t-display-s3-amoled", "t-display-s3-pro"):
+        skipped["pinball"] = "no button mapping"
+        if not board.roids_touch:
+            skipped["roids"] = "no button mapping"
+    if board.config in ("bpi-centi-s3", "t-display-s3-amoled"):
         skipped["roids"] = "incomplete roids button mapping"
-    if board.config == "t-rgb":
-        skipped["roids"] = "requires an Xbox controller"
     if board.config in ("gc9a01", "t-rgb"):
         skipped["pinball"] = "only one onboard button"
     if gamepad == "xbox":
@@ -132,10 +143,12 @@ def upload_plan(board, names, gamepad=None):
         if xbox and "roids" in names and board.config == "t-display-s3":
             add(f"{config}/tft_buttons.py")
         elif not xbox:
-            flight_game = "tinylander" in names or "roids" in names
+            flight_game = "tinylander" in names or (
+                "roids" in names and not board.roids_touch)
             if board.config == "t-embed" and flight_game:
                 add(f"{config}/tft_rotary.py")
             if ("pinball" in names or board.config == "t-track" or
+                    (board.config == "t-hmi" and "roids" in names) or
                     (flight_game and board.config != "t-embed")):
                 add(f"{config}/tft_buttons.py")
 
@@ -146,6 +159,8 @@ def upload_plan(board, names, gamepad=None):
             add("roids/roids_core.py")
             if not xbox and board.config == "gc9a01":
                 add("roids/roids_tilt.py")
+            if not xbox and board.roids_touch:
+                add("roids/roids_touch.py")
         if name == "tinylander":
             add("tiny_lander/tinylander_core.py")
         if name in ("tinylander", "roids") and not xbox and board.config == "gc9a01":

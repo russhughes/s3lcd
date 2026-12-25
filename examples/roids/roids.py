@@ -98,6 +98,16 @@ def main(buttons=None, speed=None):
             if pins.left is pins.right and pins.left:
                 return roids_core.main(SingleButtonControls(pins.left), speed=speed)
         return roids_core.main(pins, speed=speed)
+    # The dedicated Guition firmware predates BOARD and freezes gt911.
+    if board is None and hasattr(tft_config, "_init_panel"):
+        board = "esp32-4848s040c_i"
+    if board in ("wt32-sc01-plus", "esp32-s3-box", "t-display-s3-pro",
+                 "t-hmi", "t-rgb", "esp32-4848s040c_i"):
+        import roids_touch
+        guition = board == "esp32-4848s040c_i"
+        controls = roids_touch.Controls(0 if guition else tft_config.WIDE,
+                                        guition=guition, round_panel=board == "t-rgb")
+        return roids_core.main(controls, speed=speed)
     if board == "t-embed":
         controls = WheelControls()
         try:
