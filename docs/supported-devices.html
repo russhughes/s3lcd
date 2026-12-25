@@ -1,0 +1,302 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supported devices &mdash; s3lcd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Getting started" href="getting-started.html" />
+    <link rel="prev" title="Features" href="features.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            s3lcd
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using s3lcd</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Supported devices</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#firmware-filenames">Firmware filenames</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#other-boards-and-external-displays">Other boards and external displays</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Programming</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-comparisons.html">Performance comparisons</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-the-firmware.html">Building the firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgments.html">Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">s3lcd</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Supported devices</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="supported-devices">
+<h1>Supported devices<a class="headerlink" href="#supported-devices" title="Link to this heading"></a></h1>
+<p>Find your exact board revision below. The <strong>Board</strong> link opens the manufacturer’s
+product page or documentation. <strong>Pixels</strong> gives the landscape resolution.
+See <a class="reference internal" href="performance-comparisons.html"><span class="std std-doc">Performance comparisons</span></a> for tested clocks,
+full-screen updates and scrolling rates.</p>
+<ul class="simple">
+<li><p><strong>Firmware</strong> links to a combined image. Match the flash capacity and PSRAM
+interface. Both memory sizes are in MiB.</p></li>
+<li><p><strong>Files</strong> lists the display and input modules. Match <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the
+panel and wiring, even when two boards use the same firmware. CoreS3 also
+needs <code class="docutils literal notranslate"><span class="pre">m5cores3.py</span></code>. The dedicated Guition image includes both listed modules.
+Copy <code class="docutils literal notranslate"><span class="pre">tft_buttons.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tft_touch.py</span></code>, or both as required by your application
+or the example you want to run.</p></li>
+</ul>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Board</p></th>
+<th class="head"><p>Pixels</p></th>
+<th class="head"><p>Bus</p></th>
+<th class="head"><p>Flash /<br>PSRAM</p></th>
+<th class="head"><p>Firmware</p></th>
+<th class="head"><p>Files</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://docs.banana-pi.org/en/BPI-Centi-S3/BananaPi_BPI-Centi-S3">Banana Pi BPI-Centi-S3</a></p></td>
+<td><p>320×170</p></td>
+<td><p>I80</p></td>
+<td><p>8 / 2 quad</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9c1b061451933fee5452a4e3f739cae0/firmware_8MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">8</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/93e19d9d213494a862adc18f568d3956/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/7f184bc8ac83d324bf097e130e729118/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://components.espressif.com/components/espressif/esp-box">Espressif ESP32-S3-BOX</a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/240c8f987c91c91257c6d68217f89833/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/34821ca9c2b17d2b1c2a640b2c21fab2/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (TT21100)<br><a class="reference download internal" download="" href="_downloads/a4b671d3fe9545c9d6e0af8fd480febb/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a> (template)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://components.espressif.com/components/espressif/esp-box-lite">Espressif ESP32-S3-BOX-Lite</a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/240c8f987c91c91257c6d68217f89833/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/a4b671d3fe9545c9d6e0af8fd480febb/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a> (template)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.guition.com/esp32-display-module/esphome-screen">Guition ESP32-4848S040C_I</a></p></td>
+<td><p>480×480</p></td>
+<td><p>RGB</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">Dedicated</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/0e5f3b751c370a68c1aa2284ebcc55d2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/144af68b2b72dcf330b85353a39a070c/gt911.py"><code class="xref download docutils literal notranslate"><span class="pre">gt911.py</span></code></a><br>Both frozen</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://wiki.lilygo.cc/products/t-display-series/t-display-s3/">LilyGO T-Display-S3 LCD</a></p></td>
+<td><p>320×170</p></td>
+<td><p>I80</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/6f3865d23cd3bdfa20964b3259e2d741/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/c481e67f5bb8ffff670d64a409bf54f6/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://wiki.lilygo.cc/products/t-display-series/t-display-s3-amoled/">LilyGO T-Display-S3 AMOLED 1.91″</a></p></td>
+<td><p>536×240</p></td>
+<td><p>QSPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/493da77ce18df641402f1252604201df/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f684498d6830674f64a201813232660c/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://wiki.lilygo.cc/products/t-display-series/t-display-s3-pro/">LilyGO T-Display-S3 Pro</a></p></td>
+<td><p>480×222</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/8d0991e1ee80f777e14fde066a92000b/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/5ec03cea925ae4a663f15e9a143c4364/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (CST226SE)<br><a class="reference download internal" download="" href="_downloads/1edb18f924936b0320dfe3d35e11a97e/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://wiki.lilygo.cc/products/t-dongle-series/t-dongle-s3/">LilyGO T-Dongle-S3</a></p></td>
+<td><p>160×80</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / none</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f1095c95ec67b3e43e66b67e5f9838/firmware_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/4376d8939f1287d4ee869b76e4b86669/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/bfdd976f71ebbe68e0b03fc5816c5195/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://wiki.lilygo.cc/products/t-embed-series/t-embed/">LilyGO T-Embed</a></p></td>
+<td><p>320×170</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/e0a8e057a96a92e9891b70d75adf568e/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/c389942e55b61bbbd26cf82c22329913/tft_rotary.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_rotary.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://lilygo.cc/products/t-hmi">LilyGO T-HMI</a></p></td>
+<td><p>320×240</p></td>
+<td><p>I80</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9f34b45978b997ebc8b82306eeca13b2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/51fcae4b4c590a42b2e20a9c6b3bd54d/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (XPT2046)<br><a class="reference download internal" download="" href="_downloads/92613d38bee048ce1cbd09f394f26b57/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://lilygo.cc/products/t-qt-pro">LilyGO T-QT Pro FN4R2</a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td><p>4 / 2 quad</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9e629a801e195d7851bdd058da82793e/firmware_4MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">4</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/4718c5feebf5f0b8858df4f625d88007/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/eb18014364acad3e264f2af1f73f2f71/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://lilygo.cc/products/t-qt-pro">LilyGO T-QT Pro N8</a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td><p>8 / none</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9c1b061451933fee5452a4e3f739cae0/firmware_8MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">8</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/4718c5feebf5f0b8858df4f625d88007/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/eb18014364acad3e264f2af1f73f2f71/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB">LilyGO T-RGB H583</a></p></td>
+<td><p>480×480</p></td>
+<td><p>RGB</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/342c4d7af91b37af256ef24c1bdbf9ce/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/d9b94af30db32e626aa85d86658dc644/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (FT3267)<br><a class="reference download internal" download="" href="_downloads/dc2bc139bd9ba62a9ac29d65d9170493/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://lilygo.cc/products/t-touch-bar">LilyGO T-Touch Bar LCD</a></p></td>
+<td><p>320×40</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/63699910d7187d0993b44e48887fcf34/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/aa132a44356a0e8ef5c21c9d139becd0/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (FT6336U)<br><a class="reference download internal" download="" href="_downloads/bad1e0576479ad292938e8a5a80c14a0/test_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">test_touch.py</span></code></a> (optional test)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://lilygo.cc/products/t-track">LilyGO T-Track</a></p></td>
+<td><p>294×126</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 octal</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/24fb2d5ed4d80db6c3710ebcbafe8e5f/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/99f274b4ad4349ca7bb5de0681e529f9/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a> (trackball)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://docs.m5stack.com/en/core/AtomS3">M5Stack AtomS3</a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td><p>8 / none</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9c1b061451933fee5452a4e3f739cae0/firmware_8MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">8</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/2964f5ccbb9d26e697cccb643ab2de37/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f515657d265be17a7aa0d4930dbdf9bf/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://docs.m5stack.com/en/core/CoreS3">M5Stack CoreS3</a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 8 quad</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f1095c95ec67b3e43e66b67e5f9838/firmware_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/08362683d08641dddef754119c464e54/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/291eb335e2d5c4b2bda0f86e8b0e9ac5/m5cores3.py"><code class="xref download docutils literal notranslate"><span class="pre">m5cores3.py</span></code></a> (required)<br><a class="reference download internal" download="" href="_downloads/cfae069fa6f2c2e3a5bb380c5c004181/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://docs.waveshare.com/ESP32-S3-LCD-1.28">Waveshare ESP32-S3-LCD-1.28</a></p></td>
+<td><p>240×240</p></td>
+<td><p>SPI</p></td>
+<td><p>16 / 2 quad</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f1095c95ec67b3e43e66b67e5f9838/firmware_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/742bbe0088ee5f5113718c5d595d4363/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/751b2c8de7d2d4962fd56a0d3c8feab3/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a> (BOOT)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino">WT32-SC01 Plus N16R2</a></p></td>
+<td><p>480×320</p></td>
+<td><p>I80</p></td>
+<td><p>16 / 2 quad</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f1095c95ec67b3e43e66b67e5f9838/firmware_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/342ec3520640b652dfabf0f5a4085b85/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/2f8c1ac98c7516d5b8567bdc47a8f8bd/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a> (FT6336)<br><a class="reference download internal" download="" href="_downloads/a829a9bc85cdaf1a0cb359fba203ea08/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+<section id="firmware-filenames">
+<h2>Firmware filenames<a class="headerlink" href="#firmware-filenames" title="Link to this heading"></a></h2>
+<p>Generic image names use <code class="docutils literal notranslate"><span class="pre">SPIRAM_OCT</span></code> for octal PSRAM. The other generic
+images support quad PSRAM or no PSRAM. Display QSPI and PSRAM type are
+independent. Check the exact model if your memory differs from the table.</p>
+<p>For example, the <strong>16 MiB</strong> link points to <code class="docutils literal notranslate"><span class="pre">firmware_16MiB.bin</span></code> and
+<strong>16 MiB octal</strong> points to <code class="docutils literal notranslate"><span class="pre">firmware_SPIRAM_OCT_16MiB.bin</span></code>.</p>
+</section>
+<section id="other-boards-and-external-displays">
+<h2>Other boards and external displays<a class="headerlink" href="#other-boards-and-external-displays" title="Link to this heading"></a></h2>
+<p>The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/firmware/README.md">firmware directory</a> also lists images for Unexpected
+Maker boards and all generic flash sizes. For an external display, start with
+a <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/examples/configs/">configuration</a> for the same controller and bus, then
+adapt the pins, dimensions, offsets and startup commands to your wiring.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="features.html" class="btn btn-neutral float-left" title="Features" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="getting-started.html" class="btn btn-neutral float-right" title="Getting started" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Russ Hughes.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

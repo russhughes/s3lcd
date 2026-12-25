@@ -31,6 +31,30 @@ its entry with `![Description](../docs/examples/program_name.png)`.
 Sphinx checks references and treats warnings as errors. Generated sources
 and cached doctrees stay in `NOTES/sphinx-src/` and `NOTES/sphinx-doctrees/`.
 
+## Prepare the GitHub Pages site
+
+After installing the dependencies above, run this from the repository root
+when you want to update the published documentation.
+
+```sh
+make -C sphinx publish
+```
+
+The target builds a fresh site under `NOTES/` and updates `docs/` only
+after Sphinx succeeds. It uses Bash and rsync. Open `docs/index.html` to
+review the result, then include the generated files and `docs/.nojekyll`
+in your commit. The target does not commit or push.
+
+Edit the source files and rebuild to change the site. The target replaces
+top-level HTML pages, `objects.inv`, `searchindex.js`, and the contents of
+`_static/`, `_images/`, `_downloads/` and `_sources/`. Original artwork and
+screenshots in `docs/examples/` stay in place.
+
+In GitHub **Settings → Pages**, select **Deploy from a branch**, choose
+`main` and `/docs`, then save. GitHub serves the prepared site when you
+push to GitHub. The `.nojekyll` file keeps Sphinx's underscore directories
+available without a custom build workflow.
+
 ## Publish to the local web server
 
 After installing the dependencies above, run this from the repository root.

@@ -1,0 +1,772 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examples &mdash; s3lcd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Driver API" href="driver-api.html" />
+    <link rel="prev" title="Board-specific notes" href="board-specific-notes.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            s3lcd
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using s3lcd</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#roids-and-tinylander">Roids and TinyLander</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#xbox-controls-with-s3pad">Xbox controls with s3pad</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#screenshot-guide">Screenshot guide</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#display-tests">Display tests</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#color-test">color_test</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hello">hello</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tiny-hello">tiny_hello</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#fonts-and-text">Fonts and text</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#bitmap-fonts">bitmap_fonts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#chango">chango</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mono-fonts">mono_fonts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#noto-fonts">noto_fonts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hershey">hershey</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#proverbs">proverbs</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#images-and-bitmaps">Images and bitmaps</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#bitarray">bitarray</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#blit-bounce">blit_bounce</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#jpg-bounce">jpg_bounce</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#jpg-logo">jpg_logo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#jpg-tests">jpg_tests</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#alien">alien</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#png-bounce">png_bounce</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#png-write">png_write</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#scrolling-and-animation">Scrolling and animation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#scroll">scroll</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#feathers">feathers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tiny-toasters">tiny_toasters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#toasters">toasters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#toasters-jpg">toasters_jpg</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#clocks-and-slideshows">Clocks and slideshows</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#nasa-images">nasa_images</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#nasa-clock">nasa_clock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#watch">watch</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#input-and-games">Input and games</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#rotary">rotary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#gamepad-monitor">gamepad_monitor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mahjong">mahjong</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pinball">pinball</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#roids">roids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tinylander">tinylander</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#standalone-examples">Standalone examples</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#scroll-dma">scroll_dma</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#font-decode">font_decode</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Programming</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-comparisons.html">Performance comparisons</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-the-firmware.html">Building the firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgments.html">Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">s3lcd</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Examples</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="examples">
+<h1>Examples<a class="headerlink" href="#examples" title="Link to this heading"></a></h1>
+<nav class="contents local" id="browse-examples">
+<p class="topic-title">Browse examples</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#roids-and-tinylander" id="id1">Roids and TinyLander</a></p></li>
+<li><p><a class="reference internal" href="#xbox-controls-with-s3pad" id="id2">Xbox controls with s3pad</a></p></li>
+<li><p><a class="reference internal" href="#screenshot-guide" id="id3">Screenshot guide</a></p></li>
+<li><p><a class="reference internal" href="#display-tests" id="id4">Display tests</a></p></li>
+<li><p><a class="reference internal" href="#fonts-and-text" id="id5">Fonts and text</a></p></li>
+<li><p><a class="reference internal" href="#images-and-bitmaps" id="id6">Images and bitmaps</a></p></li>
+<li><p><a class="reference internal" href="#scrolling-and-animation" id="id7">Scrolling and animation</a></p></li>
+<li><p><a class="reference internal" href="#clocks-and-slideshows" id="id8">Clocks and slideshows</a></p></li>
+<li><p><a class="reference internal" href="#input-and-games" id="id9">Input and games</a></p></li>
+<li><p><a class="reference internal" href="#standalone-examples" id="id10">Standalone examples</a></p></li>
+</ul>
+</nav>
+<p>Start with <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/README.md#choosing-an-example">Choosing an example</a>
+or check the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/README.md#game-compatibility">game compatibility table</a>
+for local controls, external buttons and Xbox options.</p>
+<p>With the <a class="reference internal" href="getting-started.html#first-display-test"><span class="std std-ref">first display test</span></a> working, run
+<a class="reference download internal" download="" href="_downloads/e6e0a4109e120357fe2255dc24f877ba/hello.py"><code class="xref download docutils literal notranslate"><span class="pre">Hello</span></code></a> on the configured T-Display-S3 LCD.
+Press Ctrl-C to stop it.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>run<span class="w"> </span>examples/hello.py
+</pre></div>
+</div>
+<p>The <a class="reference download internal" download="" href="_downloads/951e8c43559aef1715da98bb3097311b/examples.py"><code class="xref download docutils literal notranslate"><span class="pre">example</span> <span class="pre">installer</span></code></a> copies the board configuration,
+program and assets together. From the repository root, list the boards,
+list the programs for your board and try the <a class="reference download internal" download="" href="_downloads/bcad9b05a189cfcdf11784ab61d15e1d/color_test.py"><code class="xref download docutils literal notranslate"><span class="pre">color</span> <span class="pre">test</span></code></a>.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--list
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--list
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>color_test
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--dry-run</span></code> to preview files without connecting. For example, to check
+the Mini Mahjong installation for the AMOLED model, run</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3-amoled<span class="w"> </span>--run<span class="w"> </span>mahjong<span class="w"> </span>--dry-run
+</pre></div>
+</div>
+<p>The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/README.md#example-installer">installer guide</a> covers firmware
+flashing, bulk uploads and interactive testing. Browse the
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/README.md">example catalog</a> for more programs.
+See the <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/examples/mahjong/">Mini Mahjong guide</a> for supported screens,
+controls and assets.</p>
+<section id="roids-and-tinylander">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Roids and TinyLander</a><a class="headerlink" href="#roids-and-tinylander" title="Link to this heading"></a></h2>
+<p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md">Roids</a> supports board controls,
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#touch-controls">touch</a> or an Xbox controller. <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md">TinyLander</a> supports one to
+three buttons, T-Embed wheel steering, Waveshare tilt steering and Xbox controls. Once installed, each game
+starts on its first import at the MicroPython REPL. Press Ctrl-C to exit.
+After a board reset, use the first import again.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Game</p></th>
+<th class="head"><p>First launch</p></th>
+<th class="head"><p>Play again after Ctrl-C</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Roids with board controls</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">roids.main()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Roids with Xbox controls</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids_xbox</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">roids_xbox.main()</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>TinyLander</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tinylander</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tinylander.main()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>TinyLander with Xbox controls</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tinylander_xbox</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tinylander_xbox.main()</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="xbox-controls-with-s3pad">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Xbox controls with s3pad</a><a class="headerlink" href="#xbox-controls-with-s3pad" title="Link to this heading"></a></h2>
+<p>The optional s3pad driver reads an Xbox Wireless Controller over Bluetooth
+Low Energy. Follow the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#install-s3pad">s3pad v0.2 setup guide</a>
+to put <code class="docutils literal notranslate"><span class="pre">s3pad.py</span></code> at <code class="docutils literal notranslate"><span class="pre">../s3pad/s3pad.py</span></code> relative to the s3lcd root.
+This file includes the report decoder. When upgrading, reinstall the
+monitor or Xbox game with the matching driver.</p>
+<p>The tested setup uses a T-Display-S3 LCD
+running MicroPython 1.29.0 with s3lcd and a model 1708 controller running
+firmware 5.23.6.0.</p>
+<p>From the s3lcd root, run one of these commands with <code class="docutils literal notranslate"><span class="pre">PORT</span></code> set to your
+board’s serial port. The first starts the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md">gamepad monitor</a>.
+The monitor <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#monitor-compatibility">scales to fit</a>
+a visible area of at least 160 × 80 pixels. Replace <code class="docutils literal notranslate"><span class="pre">t-display-s3</span></code> in the
+monitor command with your board profile.
+The second starts <a class="reference download internal" download="" href="_downloads/15f8a4b9c476a047cd9c7370c24c0b10/roids_xbox.py"><code class="xref download docutils literal notranslate"><span class="pre">Xbox</span> <span class="pre">Roids</span></code></a> with all five
+actions. The T-Display-S3 LCD and both T-QT Pro variants support
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#two-button-controls">two-button play</a> with automatic fire.
+The third starts TinyLander with Xbox steering and thrust.
+The fourth starts <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#xbox-controls">Mini Mahjong</a>
+with D-pad or left-stick navigation.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>gamepad_monitor
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>roids<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-lcd-1.28<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>tinylander<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-lcd-1.28<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>mahjong<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+</pre></div>
+</div>
+<p>On first use, hold the controller’s Pair button until the logo flashes
+rapidly. Release all controls once connected. All four examples share the
+saved bond, so power on normally next time. In the monitor, press View
+to switch between <a class="reference download internal" download="" href="_downloads/e94a684587b869492d559f7e3ef91170/gamepad_monitor.png"><code class="xref download docutils literal notranslate"><span class="pre">controls</span></code></a> and
+<a class="reference download internal" download="" href="_downloads/f3453ecb64caf87527f40eb42c4e3b09/gamepad_diagnostics.png"><code class="xref download docutils literal notranslate"><span class="pre">diagnostics</span></code></a>.
+If the controller was paired elsewhere, follow the
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#pair-and-reconnect">reconnection steps</a>.</p>
+</section>
+<section id="screenshot-guide">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Screenshot guide</a><a class="headerlink" href="#screenshot-guide" title="Link to this heading"></a></h2>
+<p>These PNGs come from the framebuffer of a LilyGO T-Display-S3 LCD running
+s3lcd on MicroPython 1.29.0. Each frame shows the native 320 × 170 pixels
+or 170 × 320 pixels in portrait orientation.</p>
+<p>Run these commands from the repository root. Replace <code class="docutils literal notranslate"><span class="pre">t-display-s3</span></code> with
+your board profile and set <code class="docutils literal notranslate"><span class="pre">PORT</span></code> to its serial port. The installer copies
+the configuration and assets along with the program. The source links
+download individual scripts only. For games with two commands, choose
+the first for board controls or the second for an Xbox controller with
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#install-s3pad">s3pad v0.2</a>.
+For Xbox games and the monitor, place the single driver file at
+<code class="docutils literal notranslate"><span class="pre">../s3pad/s3pad.py</span></code> before running the installer. It includes the decoder.</p>
+</section>
+<section id="display-tests">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Display tests</a><a class="headerlink" href="#display-tests" title="Link to this heading"></a></h2>
+<section id="color-test">
+<h3>color_test<a class="headerlink" href="#color-test" title="Link to this heading"></a></h3>
+<p><img alt="White border and Red label on a red background" src="_images/color_test.png" /></p>
+<p>Cycle through labeled colors to check panel orientation and color order.
+If red and blue are reversed, check the panel’s color space setting.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>color_test
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/bcad9b05a189cfcdf11784ab61d15e1d/color_test.py"><code class="xref download docutils literal notranslate"><span class="pre">color_test.py</span></code></a>.</p>
+</section>
+<section id="hello">
+<h3>hello<a class="headerlink" href="#hello" title="Link to this heading"></a></h3>
+<p><img alt="Overlapping Hello greetings in different colors and opacities" src="_images/hello.png" /></p>
+<p>Draw “Hello!” at random positions in changing colors. This is a quick check
+that the display and bitmap font are working together.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>hello
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/e6e0a4109e120357fe2255dc24f877ba/hello.py"><code class="xref download docutils literal notranslate"><span class="pre">hello.py</span></code></a>.</p>
+</section>
+<section id="tiny-hello">
+<h3>tiny_hello<a class="headerlink" href="#tiny-hello" title="Link to this heading"></a></h3>
+<p><img alt="Small colored greetings scattered across the screen" src="_images/tiny_hello.png" /></p>
+<p>Fit the same greeting on a smaller screen using an 8 × 8 pixel font.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>tiny_hello
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/dacf4e0c5db499dce7f00135d841a3cd/tiny_hello.py"><code class="xref download docutils literal notranslate"><span class="pre">tiny_hello.py</span></code></a>.</p>
+</section>
+</section>
+<section id="fonts-and-text">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Fonts and text</a><a class="headerlink" href="#fonts-and-text" title="Link to this heading"></a></h2>
+<section id="bitmap-fonts">
+<h3>bitmap_fonts<a class="headerlink" href="#bitmap-fonts" title="Link to this heading"></a></h3>
+<p><img alt="Fixed-width glyphs arranged in rows on blue" src="_images/bitmap_fonts.png" /></p>
+<p>Compare the character sets of four fixed-width bitmap fonts, from 8 × 8
+through 16 × 32 pixels.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>bitmap_fonts
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/014e7642c91bafd00a4dc4ae443b93b9/bitmap_fonts.py"><code class="xref download docutils literal notranslate"><span class="pre">bitmap_fonts.py</span></code></a>.</p>
+</section>
+<section id="chango">
+<h3>chango<a class="headerlink" href="#chango" title="Link to this heading"></a></h3>
+<p><img alt="Proportional Chango characters on a blue background" src="_images/chango.png" /></p>
+<p>See how the proportional Chango font renders after conversion with
+<code class="docutils literal notranslate"><span class="pre">font2bitmap.py</span></code>. Compare the spacing of narrow and wide letters.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>chango
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/bdccc35208b541eb00108c221cb1d2ab/chango.py"><code class="xref download docutils literal notranslate"><span class="pre">chango.py</span></code></a>.</p>
+</section>
+<section id="mono-fonts">
+<h3>mono_fonts<a class="headerlink" href="#mono-fonts" title="Link to this heading"></a></h3>
+<p><img alt="White monospaced Inconsolata glyphs on blue" src="_images/mono_fonts.png" /></p>
+<p>Compare the bundled Inconsolata fonts at three sizes. Monospaced letters
+keep columns aligned even when the glyph widths differ.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>mono_fonts
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/e9a95e971414fa6d22cb7c32aab3e7bc/mono_fonts.py"><code class="xref download docutils literal notranslate"><span class="pre">mono_fonts.py</span></code></a>.</p>
+</section>
+<section id="noto-fonts">
+<h3>noto_fonts<a class="headerlink" href="#noto-fonts" title="Link to this heading"></a></h3>
+<p><img alt="NotoSans, NotoSerif and NotoSansMono centered in red, green and blue" src="_images/noto_fonts.png" /></p>
+<p>Center the names of three converted Noto fonts using each font’s own
+text measurements.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>noto_fonts
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/9747ebaeee984e8aea7a1d1586f6695c/noto_fonts.py"><code class="xref download docutils literal notranslate"><span class="pre">noto_fonts.py</span></code></a>.</p>
+</section>
+<section id="hershey">
+<h3>hershey<a class="headerlink" href="#hershey" title="Link to this heading"></a></h3>
+<p><img alt="Multicolored vector lettering scrolling up the screen" src="_images/hershey.png" /></p>
+<p>Draw greetings as a series of line segments. The example cycles through
+Hershey vector fonts and colors.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>hershey
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/6283ce98af0e93c2e9b1fe28db33fdaa/hershey.py"><code class="xref download docutils literal notranslate"><span class="pre">hershey.py</span></code></a>.</p>
+</section>
+<section id="proverbs">
+<h3>proverbs<a class="headerlink" href="#proverbs" title="Link to this heading"></a></h3>
+<p><img alt="A Chinese proverb in red on black" src="_images/proverbs.png" /></p>
+<p>Display Chinese proverbs to check UTF-8 text and glyph coverage in
+a converted font.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>proverbs
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/6a23cf3e91c3853775426a045eabfe63/proverbs.py"><code class="xref download docutils literal notranslate"><span class="pre">proverbs.py</span></code></a>.</p>
+</section>
+</section>
+<section id="images-and-bitmaps">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Images and bitmaps</a><a class="headerlink" href="#images-and-bitmaps" title="Link to this heading"></a></h2>
+<section id="bitarray">
+<h3>bitarray<a class="headerlink" href="#bitarray" title="Link to this heading"></a></h3>
+<p><img alt="Yellow sprites facing different directions on black" src="_images/bitarray.png" /></p>
+<p>Expand packed one-bit sprites into RGB565 pixels with
+<code class="docutils literal notranslate"><span class="pre">map_bitarray_to_rgb565()</span></code> and draw the resulting buffers.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>bitarray
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/efc64e76ead540c5a0c91b375ba081ea/bitarray.py"><code class="xref download docutils literal notranslate"><span class="pre">bitarray.py</span></code></a>.</p>
+</section>
+<section id="blit-bounce">
+<h3>blit_bounce<a class="headerlink" href="#blit-bounce" title="Link to this heading"></a></h3>
+<p><img alt="A decoded snake logo near the center of the screen" src="_images/blit_bounce.png" /></p>
+<p>Decode a JPEG once and reuse its RGB565 buffer as it moves across the
+display edges. Compare it with <code class="docutils literal notranslate"><span class="pre">jpg_bounce</span></code>, which draws the JPEG directly.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>blit_bounce
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/0c15cc7872ede1626652745af83eadfe/blit_bounce.py"><code class="xref download docutils literal notranslate"><span class="pre">blit_bounce.py</span></code></a>.</p>
+</section>
+<section id="jpg-bounce">
+<h3>jpg_bounce<a class="headerlink" href="#jpg-bounce" title="Link to this heading"></a></h3>
+<p><img alt="A moving snake logo to the right of center" src="_images/jpg_bounce.png" /></p>
+<p>Move a JPEG across the display boundaries to check clipping when only
+part of the image is visible.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>jpg_bounce
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/5f95ff625590b55c4fc7a3b8feb49792/jpg_bounce.py"><code class="xref download docutils literal notranslate"><span class="pre">jpg_bounce.py</span></code></a>.</p>
+</section>
+<section id="jpg-logo">
+<h3>jpg_logo<a class="headerlink" href="#jpg-logo" title="Link to this heading"></a></h3>
+<p><img alt="Cartoon snake perched on a microchip against a white background" src="_images/jpg_logo.png" /></p>
+<p>Fill the display with a logo sized for the panel. The installer skips
+boards without matching artwork.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>jpg_logo
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/697d7e8ee8256b064797c1335ba6dc52/jpg_logo.py"><code class="xref download docutils literal notranslate"><span class="pre">jpg_logo.py</span></code></a>.</p>
+</section>
+<section id="jpg-tests">
+<h3>jpg_tests<a class="headerlink" href="#jpg-tests" title="Link to this heading"></a></h3>
+<p><img alt="Overlapping copies of the JPEG logo" src="_images/jpg_tests.png" /></p>
+<p>Compare three ways to draw a JPEG using a file, compressed bytes in memory
+and a decoded bitmap.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>jpg_tests
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/c6fa718eb870b2cff9c252959fa1a070/jpg_tests.py"><code class="xref download docutils literal notranslate"><span class="pre">jpg_tests.py</span></code></a>.</p>
+</section>
+<section id="alien">
+<h3>alien<a class="headerlink" href="#alien" title="Link to this heading"></a></h3>
+<p><img alt="White alien sprites scattered across a black background" src="_images/alien.png" /></p>
+<p>Draw a PNG alien at random positions on the screen.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>alien
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/98cc73550155f63306e66ea1634cfbb9/alien.py"><code class="xref download docutils literal notranslate"><span class="pre">alien.py</span></code></a>.</p>
+</section>
+<section id="png-bounce">
+<h3>png_bounce<a class="headerlink" href="#png-bounce" title="Link to this heading"></a></h3>
+<p><img alt="A small alien moving toward the lower right" src="_images/png_bounce.png" /></p>
+<p>Move a PNG across each screen edge to check clipping and transparency.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>png_bounce
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/cb6a8e911a42178b5111305717fffccd/png_bounce.py"><code class="xref download docutils literal notranslate"><span class="pre">png_bounce.py</span></code></a>.</p>
+</section>
+<section id="png-write">
+<h3>png_write<a class="headerlink" href="#png-write" title="Link to this heading"></a></h3>
+<p><img alt="White greeting on red before saving the cropped PNG" src="_images/png_write.png" /></p>
+<p>Save the greeting area of the framebuffer as <code class="docutils literal notranslate"><span class="pre">hello.png</span></code> on the board.
+<strong>This replaces any existing file with that name.</strong></p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>png_write
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/19614e17251b26d8eb65196af361b69a/png_write.py"><code class="xref download docutils literal notranslate"><span class="pre">png_write.py</span></code></a>.</p>
+</section>
+</section>
+<section id="scrolling-and-animation">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Scrolling and animation</a><a class="headerlink" href="#scrolling-and-animation" title="Link to this heading"></a></h2>
+<section id="scroll">
+<h3>scroll<a class="headerlink" href="#scroll" title="Link to this heading"></a></h3>
+<p><img alt="Colored character codes on the left and their glyphs on the right" src="_images/scroll.png" /></p>
+<p>Scroll rows of font characters upward. Watch the new row appear at the
+bottom as the top row leaves the display.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>scroll
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/9fe178997af0b1b2e8f9f9e0b27b298c/scroll.py"><code class="xref download docutils literal notranslate"><span class="pre">scroll.py</span></code></a>.</p>
+</section>
+<section id="feathers">
+<h3>feathers<a class="headerlink" href="#feathers" title="Link to this heading"></a></h3>
+<p><img alt="Rainbow curves mirrored across the middle of the screen" src="_images/feathers.png" /></p>
+<p>Scroll mirrored curves across the screen with a continuously changing
+rainbow palette.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>feathers
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/67d585308b025770d2c9dd2b12277b2c/feathers.py"><code class="xref download docutils literal notranslate"><span class="pre">feathers.py</span></code></a>.</p>
+</section>
+<section id="tiny-toasters">
+<h3>tiny_toasters<a class="headerlink" href="#tiny-toasters" title="Link to this heading"></a></h3>
+<p><img alt="Small winged toasters and toast on black" src="_images/tiny_toasters.png" /></p>
+<p>Animate flying toasters using 32 × 32 sprites for small screens.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>tiny_toasters
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/8c9353ce1b4a39e4d9b8e09ec87583e0/tiny_toasters.py"><code class="xref download docutils literal notranslate"><span class="pre">tiny_toasters.py</span></code></a>.</p>
+</section>
+<section id="toasters">
+<h3>toasters<a class="headerlink" href="#toasters" title="Link to this heading"></a></h3>
+<p><img alt="Two large flying toasters and a slice of toast" src="_images/toasters.png" /></p>
+<p>Animate larger 64 × 64 sprites from a converted bitmap sheet.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>toasters
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/fa50fd481817c9d67897004c3d298087/toasters.py"><code class="xref download docutils literal notranslate"><span class="pre">toasters.py</span></code></a>.</p>
+</section>
+<section id="toasters-jpg">
+<h3>toasters_jpg<a class="headerlink" href="#toasters-jpg" title="Link to this heading"></a></h3>
+<p><img alt="Flying toaster sprites clipped at the top and bottom edges" src="_images/toasters_jpg.png" /></p>
+<p>Extract individual sprites from a JPEG sheet with <code class="docutils literal notranslate"><span class="pre">jpg_decode()</span></code>.
+Compare the result with the converted bitmap version in <code class="docutils literal notranslate"><span class="pre">toasters</span></code>.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>toasters_jpg
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/72fe160ce2de96e1c8ae6a957a1cc72d/toasters_jpg.py"><code class="xref download docutils literal notranslate"><span class="pre">toasters_jpg.py</span></code></a>.</p>
+</section>
+</section>
+<section id="clocks-and-slideshows">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Clocks and slideshows</a><a class="headerlink" href="#clocks-and-slideshows" title="Link to this heading"></a></h2>
+<p>These examples require artwork that matches the display resolution.
+Use <code class="docutils literal notranslate"><span class="pre">--list</span></code> to check availability for your board.</p>
+<section id="nasa-images">
+<h3>nasa_images<a class="headerlink" href="#nasa-images" title="Link to this heading"></a></h3>
+<p><img alt="Blue and gold clouds of gas and dust in a NASA photograph" src="_images/nasa_images.png" /></p>
+<p>Cycle through photographs from the <a class="reference external" href="https://images.nasa.gov/">NASA Image and Video Library</a>.
+The installer selects the image set for your screen.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>nasa_images
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/f4747e15bbdafafdf6cee9d85ae43902/nasa_images.py"><code class="xref download docutils literal notranslate"><span class="pre">nasa_images.py</span></code></a>.</p>
+</section>
+<section id="nasa-clock">
+<h3>nasa_clock<a class="headerlink" href="#nasa-clock" title="Link to this heading"></a></h3>
+<p><img alt="White clock digits over a NASA photograph of Earth" src="_images/nasa_clock.png" /></p>
+<p>Overlay the time on NASA photographs. The optional hour and minute
+button callbacks are disabled by default.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>nasa_clock
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/24ead9c13efc29ca5a4158728c848f27/nasa_clock.py"><code class="xref download docutils literal notranslate"><span class="pre">nasa_clock.py</span></code></a>.</p>
+</section>
+<section id="watch">
+<h3>watch<a class="headerlink" href="#watch" title="Link to this heading"></a></h3>
+<p><img alt="White analog clock face with black hands and a red second hand" src="_images/watch.png" /></p>
+<p>Draw an analog watch with a JPEG face and filled polygon hands.
+Use <a class="reference download internal" download="" href="_downloads/36e033a4b9c6d7f687b24a5ccc1b8eec/create_face.py"><code class="xref download docutils literal notranslate"><span class="pre">create_face.py</span></code></a> to prepare a custom face.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>watch
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/810a268e6387ecd0e4f3d0f21afa2538/watch.py"><code class="xref download docutils literal notranslate"><span class="pre">watch.py</span></code></a>.</p>
+</section>
+</section>
+<section id="input-and-games">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Input and games</a><a class="headerlink" href="#input-and-games" title="Link to this heading"></a></h2>
+<section id="rotary">
+<h3>rotary<a class="headerlink" href="#rotary" title="Link to this heading"></a></h3>
+<p><img alt="Rotary encoder display showing seven clockwise steps and one press" src="_images/rotary.png" /></p>
+<p><em>The T-Display-S3 preview uses simulated wheel input. Running the interactive
+example requires the T-Embed encoder.</em></p>
+<p>Turn and press the original T-Embed’s rotary encoder. Check the signed
+position, last direction, switch state and press count.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-embed<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>rotary
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/92ffc879e117317729e00c6019a947a8/rotary.py"><code class="xref download docutils literal notranslate"><span class="pre">rotary.py</span></code></a>.</p>
+</section>
+<section id="gamepad-monitor">
+<h3>gamepad_monitor<a class="headerlink" href="#gamepad-monitor" title="Link to this heading"></a></h3>
+<p><img alt="GamePad monitor with left stick pushed left and A and B held" src="_images/gamepad_monitor.png" /></p>
+<p><em>This frame replays a recorded controller report with the left stick pushed
+left and A and B held. The report rate is zero during replay.</em></p>
+<p>Pair an Xbox controller and inspect button presses, stick positions and
+trigger values. Press View to switch to diagnostics. Follow the
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#install-s3pad">s3pad setup guide</a> first.
+The monitor calls <code class="docutils literal notranslate"><span class="pre">pad.poll()</span></code> each frame to pair or reconnect. All
+three Xbox games reuse the same saved controller.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>gamepad_monitor
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/6731dd5d043cbeb406de60b5038205f5/gamepad_monitor.py"><code class="xref download docutils literal notranslate"><span class="pre">gamepad_monitor.py</span></code></a>.</p>
+</section>
+<section id="mahjong">
+<h3>mahjong<a class="headerlink" href="#mahjong" title="Link to this heading"></a></h3>
+<p><img alt="Mini Mahjong Diamond layout with 16 pairs remaining" src="_images/mahjong.png" /></p>
+<p>Match 16 pairs in Mini Mahjong. The installer selects the layout and
+controls for the board. See the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md">game guide</a>
+for touch, button, wheel and tilt controls.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>mahjong
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>mahjong<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/cc42a679d652fa49bfe0e15980cbcea0/play.py"><code class="xref download docutils literal notranslate"><span class="pre">play.py</span></code></a> or <a class="reference download internal" download="" href="_downloads/8d73aa594cdc3e596aa2de1262231eeb/mahjong_xbox.py"><code class="xref download docutils literal notranslate"><span class="pre">mahjong_xbox.py</span></code></a>.</p>
+</section>
+<section id="pinball">
+<h3>pinball<a class="headerlink" href="#pinball" title="Link to this heading"></a></h3>
+<p><img alt="Portrait pinball table with bumpers and two flippers" src="_images/pinball.png" /></p>
+<p>Play in portrait orientation. Press the left and right buttons to move
+the flippers. On the T-Dongle-S3, BOOT moves both together.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>pinball
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/ae1d094cee3322f674fe536a37989152/pinball.py"><code class="xref download docutils literal notranslate"><span class="pre">pinball.py</span></code></a>.</p>
+</section>
+<section id="roids">
+<h3>roids<a class="headerlink" href="#roids" title="Link to this heading"></a></h3>
+<p><img alt="The ship firing with two asteroids to its left" src="_images/roids.png" /></p>
+<p>Rotate the ship, fire at asteroids and use thrust to dodge the fragments.
+Both launchers use <code class="docutils literal notranslate"><span class="pre">roids_core.py</span></code> for drawing, movement and collisions.</p>
+<ul class="simple">
+<li><p><strong>T-Display-S3 LCD and both T-QT Pro variants</strong> — press either button to turn or both to thrust. Firing is automatic.</p></li>
+<li><p><strong>T-Dongle-S3</strong> — release BOOT to rotate and hold it to thrust straight ahead. Firing is automatic.</p></li>
+<li><p><strong>T-Embed</strong> — turn the wheel to steer and hold the switch to thrust.</p></li>
+<li><p><strong>Touch</strong> — the ESP32-S3-BOX, Guition ESP32-4848S040C_I, T-HMI, T-Display-S3 Pro, T-RGB H583 and WT32-SC01 Plus use LEFT, RIGHT, THRUST and FIRE. Hold FIRE to shoot repeatedly. Touch is now the T-HMI default. See <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#touch-controls">external switch instructions</a>.</p></li>
+<li><p><strong>Waveshare tilt</strong> — <code class="docutils literal notranslate"><span class="pre">roids_tilt.py</span></code> handles steering and thrust. Lift the near edge to thrust and press BOOT for hyperspace.</p></li>
+<li><p><strong>Xbox</strong> — steer with the D-pad or left stick, hold A to fire or B to thrust, and press X for hyperspace.</p></li>
+</ul>
+<p>Displays with a short side of 128 pixels or less default to half speed.
+After Ctrl-C, try <code class="docutils literal notranslate"><span class="pre">roids.main(speed=0.75)</span></code> or <code class="docutils literal notranslate"><span class="pre">roids_xbox.main(speed=0.75)</span></code>.
+The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#adjust-game-speed">speed setting</a> accepts 0.25 to 1.0.</p>
+<p>See the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#controls">Roids controls guide</a> for other mappings.</p>
+<p><strong>Manual installation.</strong> Choose one row. Copy every file in that row to
+the board’s root directory.
+Get the <code class="docutils literal notranslate"><span class="pre">tft_*</span></code> files from <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/configs">your board’s configuration folder</a>.
+Then run the command in the last column at the MicroPython REPL.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Controller</p></th>
+<th class="head"><p>Files to copy</p></th>
+<th class="head"><p>Start the game</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Board buttons, external switches or T-Track trackball</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code><br><code class="docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Guition touch (dedicated firmware)</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>ESP32-S3-BOX touch</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/240c8f987c91c91257c6d68217f89833/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/34821ca9c2b17d2b1c2a640b2c21fab2/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>T-HMI touch</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/9f34b45978b997ebc8b82306eeca13b2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/51fcae4b4c590a42b2e20a9c6b3bd54d/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>T-Display-S3 Pro touch</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/8d0991e1ee80f777e14fde066a92000b/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/5ec03cea925ae4a663f15e9a143c4364/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>T-RGB H583 touch</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/342c4d7af91b37af256ef24c1bdbf9ce/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/d9b94af30db32e626aa85d86658dc644/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>WT32-SC01 Plus touch</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/f63c3a07882a4df12bfbbef23820aa5e/roids_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_touch.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/342ec3520640b652dfabf0f5a4085b85/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/2f8c1ac98c7516d5b8567bdc47a8f8bd/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Embed wheel</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/c389942e55b61bbbd26cf82c22329913/tft_rotary.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_rotary.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Waveshare ESP32-S3-LCD-1.28 tilt</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/ed56dabf90ca85ca4777ef5c094d3d5a/roids.py"><code class="xref download docutils literal notranslate"><span class="pre">roids.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/b213fe1ab29b4f337831bb784c6e0890/roids_tilt.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_tilt.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/742bbe0088ee5f5113718c5d595d4363/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/751b2c8de7d2d4962fd56a0d3c8feab3/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/16c4dd0107e750cd856eba79f66bbc81/tft_tilt.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_tilt.py</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Xbox Wireless Controller</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f8a4b9c476a047cd9c7370c24c0b10/roids_xbox.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_xbox.py</span></code></a><br><a class="reference download internal" download="" href="_downloads/4de484622187aeb5de28916deecb1c4d/roids_core.py"><code class="xref download docutils literal notranslate"><span class="pre">roids_core.py</span></code></a><br><code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code><br><code class="docutils literal notranslate"><span class="pre">s3pad.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">roids_xbox</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Xbox files.</strong> <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/gamepad/README.md#install-s3pad">s3pad v0.2</a> includes
+the BLE driver and decoder in <code class="docutils literal notranslate"><span class="pre">s3pad.py</span></code>.
+The Xbox launcher uses <code class="docutils literal notranslate"><span class="pre">roids_core.py</span></code> directly. You can leave out <code class="docutils literal notranslate"><span class="pre">roids.py</span></code>
+and the tilt modules even on the Waveshare.</p>
+<p><strong>Board exceptions</strong></p>
+<ul class="simple">
+<li><p><strong>T-Display-S3 LCD with Xbox</strong> also needs <a class="reference download internal" download="" href="_downloads/c481e67f5bb8ffff670d64a409bf54f6/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a> for the pairing recovery button.</p></li>
+<li><p><strong>M5Stack CoreS3</strong> also needs <a class="reference download internal" download="" href="_downloads/291eb335e2d5c4b2bda0f86e8b0e9ac5/m5cores3.py"><code class="xref download docutils literal notranslate"><span class="pre">m5cores3.py</span></code></a> for either launcher.</p></li>
+<li><p><strong>Guition ESP32-4848S040C_I</strong> with dedicated firmware includes frozen <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> and <code class="docutils literal notranslate"><span class="pre">gt911.py</span></code>. Omit these files for both launchers.</p></li>
+</ul>
+<p><strong>Automatic installation.</strong> Instead of copying files yourself, run one
+command from the repository root. The first uses board controls and the
+second uses Xbox. Replace <code class="docutils literal notranslate"><span class="pre">t-display-s3</span></code> with your board profile.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>roids
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>roids<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+</pre></div>
+</div>
+</section>
+<section id="tinylander">
+<h3>tinylander<a class="headerlink" href="#tinylander" title="Link to this heading"></a></h3>
+<p><img alt="Lander above the green landing pad in demo mode" src="_images/tinylander.png" /></p>
+<p>Land the spacecraft on the green pad. Try the automatic demo or control
+the engine and steering with the available buttons, wheel, tilt sensor
+or gamepad. See the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md">flight controls</a>.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>tinylander
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-display-s3<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>tinylander<span class="w"> </span>--gamepad<span class="w"> </span>xbox
+</pre></div>
+</div>
+<p>Download <a class="reference download internal" download="" href="_downloads/71a0eb09d43ae3739f0f2f621692ac16/tinylander.py"><code class="xref download docutils literal notranslate"><span class="pre">tinylander.py</span></code></a> or <a class="reference download internal" download="" href="_downloads/016c5bc86b1300e50737208de2522644/tinylander_xbox.py"><code class="xref download docutils literal notranslate"><span class="pre">tinylander_xbox.py</span></code></a>.</p>
+</section>
+</section>
+<section id="standalone-examples">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Standalone examples</a><a class="headerlink" href="#standalone-examples" title="Link to this heading"></a></h2>
+<p>These programs are outside the installer’s <code class="docutils literal notranslate"><span class="pre">--run</span></code> list.</p>
+<section id="scroll-dma">
+<h3>scroll_dma<a class="headerlink" href="#scroll-dma" title="Link to this heading"></a></h3>
+<p><img alt="Vertical cyan bars moving across a black background" src="_images/scroll_dma.png" /></p>
+<p>Compare full-screen updates, CPU scrolling, DMA scrolling and combined
+<code class="docutils literal notranslate"><span class="pre">show_scroll_dma()</span></code> calls. Install a buffered display configuration first.
+The <a class="reference download internal" download="" href="_downloads/43d785dee177ad5d01d7e1af19c50a0a/scroll_dma.py"><code class="xref download docutils literal notranslate"><span class="pre">benchmark</span></code></a> prints timings and frame rates
+to the serial console.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>run<span class="w"> </span>examples/scroll_dma.py
+</pre></div>
+</div>
+</section>
+<section id="font-decode">
+<h3>font_decode<a class="headerlink" href="#font-decode" title="Link to this heading"></a></h3>
+<p>Run <a class="reference download internal" download="" href="_downloads/68a1f47bb7a333fc26957f0b27ebd8be/font_decode.py"><code class="xref download docutils literal notranslate"><span class="pre">font_decode.py</span></code></a> to print the letters and digit
+in <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code> as rows of <code class="docutils literal notranslate"><span class="pre">#</span></code> characters. It reads glyph offsets and pixel data
+from <a class="reference download internal" download="" href="_downloads/fdad9b65f106d47ce9b9c4cc1514fb36/NotoSans_32.py"><code class="xref download docutils literal notranslate"><span class="pre">NotoSans_32.py</span></code></a>, frozen into the s3lcd firmware.
+No display configuration is needed.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>run<span class="w"> </span>examples/font_decode.py
+</pre></div>
+</div>
+<p>To run the same example on your computer from the repository root, use
+<code class="docutils literal notranslate"><span class="pre">PYTHONPATH=modules</span> <span class="pre">python3</span> <span class="pre">examples/font_decode.py</span></code>.</p>
+<p>The example writes to the serial console. Here is the first glyph,
+<code class="docutils literal notranslate"><span class="pre">s</span></code>, captured on the T-Display-S3 with blank rows omitted.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>     #######
+   ###########
+  #####  ####
+  ###       #
+  ##
+  ###
+  ####
+   #####
+    ######
+      ######
+         ####
+          ####
+           ###
+           ###
+  #        ###
+  ####  #####
+  ##########
+   #######
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="board-specific-notes.html" class="btn btn-neutral float-left" title="Board-specific notes" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="driver-api.html" class="btn btn-neutral float-right" title="Driver API" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Russ Hughes.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

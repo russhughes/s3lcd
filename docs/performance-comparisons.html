@@ -1,0 +1,489 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Performance comparisons &mdash; s3lcd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Building the firmware" href="building-the-firmware.html" />
+    <link rel="prev" title="Driver API" href="driver-api.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            s3lcd
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using s3lcd</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Programming</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Performance comparisons</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#clock-and-frame-rates">Clock and frame rates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sequential-and-combined-updates">Sequential and combined updates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#shift-time-and-full-frame-updates">Shift time and full-frame updates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#earlier-landscape-measurements">Earlier landscape measurements</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-the-firmware.html">Building the firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgments.html">Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">s3lcd</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Performance comparisons</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="performance-comparisons">
+<h1>Performance comparisons<a class="headerlink" href="#performance-comparisons" title="Link to this heading"></a></h1>
+<p>Compare full-screen updates and scrolling across the same profiles listed
+in <a class="reference internal" href="supported-devices.html"><span class="std std-doc">Supported devices</span></a>. Board names link to setup notes.
+A dash (—) means no confirmed measurement. FPS measures how many frames
+the driver processes per second. The display’s physical refresh rate may be lower.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Board</p></th>
+<th class="head"><p>Pixels</p></th>
+<th class="head"><p>Bus</p></th>
+<th class="head text-right"><p>Max MHz</p></th>
+<th class="head text-right"><p>Show FPS</p></th>
+<th class="head text-right"><p>CPU FPS</p></th>
+<th class="head text-right"><p>DMA FPS</p></th>
+<th class="head text-right"><p>Combined FPS</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#banana-pi-bpi-centi-s3"><span class="std std-ref">Banana Pi BPI-Centi-S3</span></a></p></td>
+<td><p>320×170</p></td>
+<td><p>I80</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#espressif-esp32-s3-box-and-box-lite"><span class="std std-ref">Espressif ESP32-S3-BOX</span></a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>40</p></td>
+<td class="text-right"><p>30.35</p></td>
+<td class="text-right"><p>26.70</p></td>
+<td class="text-right"><p>26.75</p></td>
+<td class="text-right"><p>29.64</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#espressif-esp32-s3-box-and-box-lite"><span class="std std-ref">Espressif ESP32-S3-BOX-Lite</span></a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#guition-esp32-4848s040c-i"><span class="std std-ref">Guition ESP32-4848S040C_I</span></a></p></td>
+<td><p>480×480</p></td>
+<td><p>RGB</p></td>
+<td class="text-right"><p>12</p></td>
+<td class="text-right"><p>45.38</p></td>
+<td class="text-right"><p>29.31</p></td>
+<td class="text-right"><p>30.41</p></td>
+<td class="text-right"><p>30.42</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-lcd"><span class="std std-ref">LilyGO T-Display-S3 LCD</span></a></p></td>
+<td><p>320×170</p></td>
+<td><p>I80</p></td>
+<td class="text-right"><p>20</p></td>
+<td class="text-right"><p>125.07</p></td>
+<td class="text-right"><p>86.86</p></td>
+<td class="text-right"><p>90.54</p></td>
+<td class="text-right"><p>109.36</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-amoled"><span class="std std-ref">LilyGO T-Display-S3 AMOLED 1.91″</span></a></p></td>
+<td><p>536×240</p></td>
+<td><p>QSPI</p></td>
+<td class="text-right"><p>80</p></td>
+<td class="text-right"><p>112.79</p></td>
+<td class="text-right"><p>60.95</p></td>
+<td class="text-right"><p>62.60</p></td>
+<td class="text-right"><p>81.41</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-pro"><span class="std std-ref">LilyGO T-Display-S3 Pro</span></a></p></td>
+<td><p>480×222</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>80</p></td>
+<td class="text-right"><p>42.49</p></td>
+<td class="text-right"><p>33.60</p></td>
+<td class="text-right"><p>33.89</p></td>
+<td class="text-right"><p>40.99</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-dongle-s3"><span class="std std-ref">LilyGO T-Dongle-S3</span></a></p></td>
+<td><p>160×80</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>40</p></td>
+<td class="text-right"><p>176.01</p></td>
+<td class="text-right"><p>162.31</p></td>
+<td class="text-right"><p>161.71</p></td>
+<td class="text-right"><p>162.43</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-embed"><span class="std std-ref">LilyGO T-Embed</span></a></p></td>
+<td><p>320×170</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>80</p></td>
+<td class="text-right"><p>79.43</p></td>
+<td class="text-right"><p>63.23</p></td>
+<td class="text-right"><p>63.08</p></td>
+<td class="text-right"><p>75.10</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-hmi"><span class="std std-ref">LilyGO T-HMI</span></a></p></td>
+<td><p>320×240</p></td>
+<td><p>I80</p></td>
+<td class="text-right"><p>20</p></td>
+<td class="text-right"><p>92.95</p></td>
+<td class="text-right"><p>64.28</p></td>
+<td class="text-right"><p>66.69</p></td>
+<td class="text-right"><p>80.36</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-qt-pro"><span class="std std-ref">LilyGO T-QT Pro FN4R2</span></a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>80</p></td>
+<td class="text-right"><p>226.33</p></td>
+<td class="text-right"><p>189.40</p></td>
+<td class="text-right"><p>137.03</p></td>
+<td class="text-right"><p>179.18</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-qt-pro"><span class="std std-ref">LilyGO T-QT Pro N8</span></a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-rgb-h583"><span class="std std-ref">LilyGO T-RGB H583</span></a></p></td>
+<td><p>480×480</p></td>
+<td><p>RGB</p></td>
+<td class="text-right"><p>8</p></td>
+<td class="text-right"><p>27.19</p></td>
+<td class="text-right"><p>26.87</p></td>
+<td class="text-right"><p>27.08</p></td>
+<td class="text-right"><p>26.83</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-touch-bar-lcd"><span class="std std-ref">LilyGO T-Touch Bar LCD</span></a></p></td>
+<td><p>320×40</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>40</p></td>
+<td class="text-right"><p>164.47</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-track"><span class="std std-ref">LilyGO T-Track</span></a></p></td>
+<td><p>294×126</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>40</p></td>
+<td class="text-right"><p>57.50</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#m5stack-atoms3"><span class="std std-ref">M5Stack AtomS3</span></a></p></td>
+<td><p>128×128</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#m5stack-cores3"><span class="std std-ref">M5Stack CoreS3</span></a></p></td>
+<td><p>320×240</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="board-specific-notes.html#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare ESP32-S3-LCD-1.28</span></a></p></td>
+<td><p>240×240</p></td>
+<td><p>SPI</p></td>
+<td class="text-right"><p>80</p></td>
+<td class="text-right"><p>68.63</p></td>
+<td class="text-right"><p>45.45</p></td>
+<td class="text-right"><p>43.89</p></td>
+<td class="text-right"><p>61.87</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#wt32-sc01-plus"><span class="std std-ref">WT32-SC01 Plus N16R2</span></a></p></td>
+<td><p>480×320</p></td>
+<td><p>I80</p></td>
+<td class="text-right"><p>20</p></td>
+<td class="text-right"><p>35.66</p></td>
+<td class="text-right"><p>20.30</p></td>
+<td class="text-right"><p>20.50</p></td>
+<td class="text-right"><p>25.51</p></td>
+</tr>
+</tbody>
+</table>
+<section id="clock-and-frame-rates">
+<h2>Clock and frame rates<a class="headerlink" href="#clock-and-frame-rates" title="Link to this heading"></a></h2>
+<p><strong>Max MHz</strong> is the highest verified bus clock or RGB pixel clock on the
+tested unit. Start with the default in your board’s <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.
+The Guition and T-RGB H583 results use buffered RGB.</p>
+<p><strong>Show FPS</strong> measures <code class="docutils literal notranslate"><span class="pre">show()</span></code> alone. The other three columns include a
+one-pixel left shift with black fill on every frame.</p>
+<ul class="simple">
+<li><p><strong>CPU</strong> runs <code class="docutils literal notranslate"><span class="pre">scroll()</span></code> followed by <code class="docutils literal notranslate"><span class="pre">show()</span></code>.</p></li>
+<li><p><strong>DMA</strong> runs <code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> followed by <code class="docutils literal notranslate"><span class="pre">show()</span></code>.</p></li>
+<li><p><strong>Combined</strong> runs <a class="reference internal" href="driver-api.html#show-and-scroll"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">show_scroll_dma()</span></code></span></a> to display the
+current frame and prepare the next shift.</p></li>
+</ul>
+<p>To repeat a measurement, match the clock in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the table
+and run <a class="reference download internal" download="" href="_downloads/43d785dee177ad5d01d7e1af19c50a0a/scroll_dma.py"><code class="xref download docutils literal notranslate"><span class="pre">scroll_dma.py</span></code></a> from the repository root
+with the <a class="reference internal" href="getting-started.html#host-tools-and-serial-port"><span class="std std-ref">serial port</span></a> set. The benchmark
+also reports shift times and extra heap use.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>run<span class="w"> </span>examples/scroll_dma.py
+</pre></div>
+</div>
+<p>The script defaults to landscape on rectangular displays. Use
+<code class="docutils literal notranslate"><span class="pre">scroll_dma.main(rotation=0)</span></code> for the portrait test on the T-Display-S3 Pro.
+See the <a class="reference download internal" download="" href="_downloads/3e809f437e2035216b3712b889c01ff8/test_scroll_dma.py"><code class="xref download docutils literal notranslate"><span class="pre">Guition</span> <span class="pre">example</span></code></a>
+for a live graph drawn with zero-copy RGB.</p>
+</section>
+<section id="sequential-and-combined-updates">
+<h2>Sequential and combined updates<a class="headerlink" href="#sequential-and-combined-updates" title="Link to this heading"></a></h2>
+<p>To measure the benefit of overlapping display updates and scrolling,
+we compared <code class="docutils literal notranslate"><span class="pre">show()</span></code> followed by
+<code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> with the combined call on the same firmware. These results
+average two runs of 72 frames per method, separate from the single runs
+in the <a class="reference internal" href="#"><span class="std std-doc">main comparison</span></a>. Both timings exclude
+the final <code class="docutils literal notranslate"><span class="pre">show()</span></code> after the loop.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Board</p></th>
+<th class="head text-right"><p>Clock</p></th>
+<th class="head text-right"><p>Sequential FPS</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">show_scroll_dma()</span></code> FPS</p></th>
+<th class="head text-right"><p>Gain</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-amoled"><span class="std std-ref">T-Display-S3 AMOLED</span></a> · 536 × 240</p></td>
+<td class="text-right"><p>40 MHz QSPI</p></td>
+<td class="text-right"><p>44.85</p></td>
+<td class="text-right"><p>61.95</p></td>
+<td class="text-right"><p>38.1%</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Display-S3 AMOLED</p></td>
+<td class="text-right"><p>80 MHz QSPI</p></td>
+<td class="text-right"><p>63.06</p></td>
+<td class="text-right"><p>82.00</p></td>
+<td class="text-right"><p>30.0%</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-pro"><span class="std std-ref">T-Display-S3 Pro</span></a> · 480 × 222</p></td>
+<td class="text-right"><p>40 MHz SPI</p></td>
+<td class="text-right"><p>19.70</p></td>
+<td class="text-right"><p>21.91</p></td>
+<td class="text-right"><p>11.2%</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Display-S3 Pro</p></td>
+<td class="text-right"><p>80 MHz SPI</p></td>
+<td class="text-right"><p>33.99</p></td>
+<td class="text-right"><p>41.13</p></td>
+<td class="text-right"><p>21.0%</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-hmi"><span class="std std-ref">T-HMI</span></a> · 320 × 240</p></td>
+<td class="text-right"><p>10 MHz I80</p></td>
+<td class="text-right"><p>44.14</p></td>
+<td class="text-right"><p>50.85</p></td>
+<td class="text-right"><p>15.2%</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-HMI</p></td>
+<td class="text-right"><p>20 MHz I80</p></td>
+<td class="text-right"><p>66.80</p></td>
+<td class="text-right"><p>80.40</p></td>
+<td class="text-right"><p>20.3%</p></td>
+</tr>
+</tbody>
+</table>
+<p>On the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md#software-scrolling">Guition</a>,
+both call sequences reached about 30.4 FPS with default buffering and
+45.6 FPS with zero-copy RGB. The RGB driver performs the two operations
+sequentially.</p>
+</section>
+<section id="shift-time-and-full-frame-updates">
+<h2>Shift time and full-frame updates<a class="headerlink" href="#shift-time-and-full-frame-updates" title="Link to this heading"></a></h2>
+<p>The <a class="reference download internal" download="" href="_downloads/43d785dee177ad5d01d7e1af19c50a0a/scroll_dma.py"><code class="xref download docutils literal notranslate"><span class="pre">benchmark</span></code></a> shifted each image left by one pixel
+with black fill for 72 frames. Shift times exclude <code class="docutils literal notranslate"><span class="pre">show()</span></code>. Frame rates
+include it.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Board</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll()</span></code> shift</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> shift</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll()</span></code> FPS</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> FPS</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-display-s3-pro"><span class="std std-ref">T-Display-S3 Pro</span></a> · 222 × 480, 40 MHz SPI</p></td>
+<td class="text-right"><p>6.18 ms</p></td>
+<td class="text-right"><p>5.95 ms</p></td>
+<td class="text-right"><p>18.73</p></td>
+<td class="text-right"><p>18.78</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md#software-scrolling">Guition</a> · 480 × 480, 12 MHz RGB</p></td>
+<td class="text-right"><p>16.83 ms</p></td>
+<td class="text-right"><p>16.30 ms</p></td>
+<td class="text-right"><p>29.3</p></td>
+<td class="text-right"><p>30.4</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="board-specific-notes.html#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a> · 480 × 480, 8 MHz RGB</p></td>
+<td class="text-right"><p>15.42 ms</p></td>
+<td class="text-right"><p>14.52 ms</p></td>
+<td class="text-right"><p>26.87</p></td>
+<td class="text-right"><p>27.08</p></td>
+</tr>
+</tbody>
+</table>
+<p>On the Pro, sending each frame took about 47 ms, so the faster shift barely
+changed the frame rate. On the Guition, switching to zero-copy RGB with
+<code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> reached <strong>45.6 FPS</strong> in a separate 144-frame test per direction.</p>
+</section>
+<section id="earlier-landscape-measurements">
+<h2>Earlier landscape measurements<a class="headerlink" href="#earlier-landscape-measurements" title="Link to this heading"></a></h2>
+<p>These results predate <code class="docutils literal notranslate"><span class="pre">show_scroll_dma()</span></code>. They show the effect of raising
+the bus clock on each board. We timed 100 full-screen transfers on the Pro
+and 64 on the T-HMI. Each scrolling test included 72 one-pixel left shifts
+with black fill and a <code class="docutils literal notranslate"><span class="pre">show()</span></code> after each shift. The rates measure completed
+transfers. The panel refreshes independently.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Board</p></th>
+<th class="head text-right"><p>Clock</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">show()</span></code> FPS</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll()</span></code> + <code class="docutils literal notranslate"><span class="pre">show()</span></code> FPS</p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">scroll_dma()</span></code> + <code class="docutils literal notranslate"><span class="pre">show()</span></code> FPS</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>T-Display-S3 Pro · 480 × 222</p></td>
+<td class="text-right"><p>40 MHz SPI</p></td>
+<td class="text-right"><p>22.17</p></td>
+<td class="text-right"><p>19.50</p></td>
+<td class="text-right"><p>19.61</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Display-S3 Pro · 480 × 222</p></td>
+<td class="text-right"><p>80 MHz SPI</p></td>
+<td class="text-right"><p>42.06</p></td>
+<td class="text-right"><p>33.38</p></td>
+<td class="text-right"><p>33.72</p></td>
+</tr>
+<tr class="row-even"><td><p>T-HMI · 320 × 240</p></td>
+<td class="text-right"><p>10 MHz I80</p></td>
+<td class="text-right"><p>54.22</p></td>
+<td class="text-right"><p>43.05</p></td>
+<td class="text-right"><p>44.10</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-HMI · 320 × 240</p></td>
+<td class="text-right"><p>20 MHz I80</p></td>
+<td class="text-right"><p>92.96</p></td>
+<td class="text-right"><p>64.34</p></td>
+<td class="text-right"><p>66.72</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="driver-api.html" class="btn btn-neutral float-left" title="Driver API" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="building-the-firmware.html" class="btn btn-neutral float-right" title="Building the firmware" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Russ Hughes.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,451 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Board-specific notes &mdash; s3lcd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Examples" href="examples.html" />
+    <link rel="prev" title="Getting started" href="getting-started.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            s3lcd
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using s3lcd</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Board-specific notes</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#memory-variants-and-buttons">Memory variants and buttons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#banana-pi-bpi-centi-s3">Banana Pi BPI-Centi-S3</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#espressif-esp32-s3-box-and-box-lite">Espressif ESP32-S3-BOX and BOX-Lite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#guition-esp32-4848s040c-i">Guition ESP32-4848S040C_I</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-display-s3-lcd">LilyGO T-Display-S3 LCD</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-display-s3-amoled">LilyGO T-Display-S3 AMOLED</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-display-s3-pro">LilyGO T-Display-S3 Pro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-dongle-s3">LilyGO T-Dongle-S3</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-embed">LilyGO T-Embed</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-hmi">LilyGO T-HMI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-qt-pro">LilyGO T-QT Pro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-rgb-h583">LilyGO T-RGB H583</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-touch-bar-lcd">LilyGO T-Touch Bar LCD</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lilygo-t-track">LilyGO T-Track</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#m5stack-atoms3">M5Stack AtomS3</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#m5stack-cores3">M5Stack CoreS3</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28">Waveshare ESP32-S3-LCD-1.28</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#wt32-sc01-plus">WT32-SC01 Plus</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Programming</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-comparisons.html">Performance comparisons</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-the-firmware.html">Building the firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgments.html">Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">s3lcd</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Board-specific notes</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="board-specific-notes">
+<h1>Board-specific notes<a class="headerlink" href="#board-specific-notes" title="Link to this heading"></a></h1>
+<p>Use the <a class="reference internal" href="supported-devices.html"><span class="std std-doc">supported devices table</span></a> for downloads.
+The notes below follow the same board order.</p>
+<section id="memory-variants-and-buttons">
+<h2>Memory variants and buttons<a class="headerlink" href="#memory-variants-and-buttons" title="Link to this heading"></a></h2>
+<p>Check <a class="reference internal" href="#lilygo-t-embed"><span class="std std-ref">T-Embed</span></a>, <a class="reference internal" href="#lilygo-t-qt-pro"><span class="std std-ref">T-QT Pro</span></a> and
+<a class="reference internal" href="#wt32-sc01-plus"><span class="std std-ref">WT32-SC01 Plus</span></a> for memory variants. For limited or external
+controls, see <a class="reference internal" href="#banana-pi-bpi-centi-s3"><span class="std std-ref">Banana Pi</span></a>, <a class="reference internal" href="#espressif-esp32-s3-box-and-box-lite"><span class="std std-ref">ESP32-S3-BOX</span></a>,
+<a class="reference internal" href="#lilygo-t-dongle-s3"><span class="std std-ref">T-Dongle-S3</span></a>, <a class="reference internal" href="#lilygo-t-embed"><span class="std std-ref">T-Embed</span></a>,
+<a class="reference internal" href="#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>, <a class="reference internal" href="#m5stack-atoms3"><span class="std std-ref">AtomS3</span></a>, <a class="reference internal" href="#m5stack-cores3"><span class="std std-ref">CoreS3</span></a> and
+<a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare</span></a>.</p>
+</section>
+<section id="banana-pi-bpi-centi-s3">
+<h2>Banana Pi BPI-Centi-S3<a class="headerlink" href="#banana-pi-bpi-centi-s3" title="Link to this heading"></a></h2>
+<p>Check the <a class="reference download internal" download="" href="_downloads/7f184bc8ac83d324bf097e130e729118/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">example</span> <span class="pre">button</span> <span class="pre">pins</span></code></a>
+against your wiring. The mapping lacks fire and thrust controls for Roids.</p>
+</section>
+<section id="espressif-esp32-s3-box-and-box-lite">
+<h2>Espressif ESP32-S3-BOX and BOX-Lite<a class="headerlink" href="#espressif-esp32-s3-box-and-box-lite" title="Link to this heading"></a></h2>
+<p>The tested BOX displayed the color bars correctly at 40 MHz. At 80 MHz
+the SPI transfers completed, but the screen stayed white. The BOX-Lite
+has not been tested at these speeds.</p>
+<p>The original BOX has a <a class="reference download internal" download="" href="_downloads/34821ca9c2b17d2b1c2a640b2c21fab2/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">TT21100</span> <span class="pre">touchscreen</span></code></a>
+on I2C0 (SDA 8, SCL 18, address <code class="docutils literal notranslate"><span class="pre">0x24</span></code>, interrupt GPIO3). The
+<a class="reference download internal" download="" href="_downloads/951e8c43559aef1715da98bb3097311b/examples.py"><code class="xref download docutils literal notranslate"><span class="pre">example</span> <span class="pre">installer</span></code></a> copies the touch driver for
+<code class="docutils literal notranslate"><span class="pre">esp32-s3-box</span></code> only. <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#touch-controls">Roids touch controls</a>
+use this driver. The BOX-Lite shares the LCD configuration.</p>
+<p>Create <code class="docutils literal notranslate"><span class="pre">Touch</span></code> after <code class="docutils literal notranslate"><span class="pre">display.init()</span></code> because the LCD and touch controller
+<a class="reference external" href="https://github.com/espressif/esp-bsp/blob/master/bsp/esp-box/esp-box.c">share a reset pin</a>.
+Set <code class="docutils literal notranslate"><span class="pre">touch.rotation</span></code> to match the display whenever you change orientation.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tft_touch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Touch</span>
+
+<span class="n">touch</span> <span class="o">=</span> <span class="n">Touch</span><span class="p">(</span><span class="n">rotation</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="c1"># Poll in your application loop.</span>
+<span class="n">point</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>  <span class="c1"># First active (x, y) in pixels or None</span>
+<span class="n">home</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">home</span>     <span class="c1"># Red Home circle, updated by read()</span>
+</pre></div>
+</div>
+<p>With the configuration and touch driver installed, run the
+<a class="reference download internal" download="" href="_downloads/062096312c7643b4e7567943026bcd59/test_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">drawing</span> <span class="pre">test</span></code></a> from the repository
+root. Draw with one finger, tap Home to clear and rotate, and press Ctrl-C to exit.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>run<span class="w"> </span>examples/configs/esp32_s3_box/test_touch.py
+</pre></div>
+</div>
+<p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#esp32-s3-box">Mini Mahjong</a> uses the BOX touchscreen
+in landscape mode. Tap Home to toggle base-layer shading.</p>
+<p>The supplied button file is a template. Set the input pins for your wiring
+before using examples that read buttons.</p>
+</section>
+<section id="guition-esp32-4848s040c-i">
+<h2>Guition ESP32-4848S040C_I<a class="headerlink" href="#guition-esp32-4848s040c-i" title="Link to this heading"></a></h2>
+<p>The <a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">dedicated</span> <span class="pre">image</span></code></a> includes
+<code class="docutils literal notranslate"><span class="pre">tft_config</span></code> and <code class="docutils literal notranslate"><span class="pre">gt911</span></code>. Use the USB-to-serial bridge, often <code class="docutils literal notranslate"><span class="pre">/dev/ttyUSB0</span></code>.
+The <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md">Guition guide</a> covers touch rotation,
+RGB timing, buffering and panel and touchscreen tests.</p>
+</section>
+<section id="lilygo-t-display-s3-lcd">
+<h2>LilyGO T-Display-S3 LCD<a class="headerlink" href="#lilygo-t-display-s3-lcd" title="Link to this heading"></a></h2>
+<p>The 1.9-inch LCD uses an ST7789 on I80. Follow <a class="reference internal" href="getting-started.html"><span class="std std-doc">Getting started</span></a>
+for this model. Check the panel type before choosing between the LCD and
+AMOLED configurations.</p>
+</section>
+<section id="lilygo-t-display-s3-amoled">
+<h2>LilyGO T-Display-S3 AMOLED<a class="headerlink" href="#lilygo-t-display-s3-amoled" title="Link to this heading"></a></h2>
+<p>The 1.91-inch AMOLED and the 1.9-inch LCD share the same 16 MiB octal
+firmware. The AMOLED uses an RM67162 over QSPI and the LCD uses an ST7789
+over I80. Use <code class="docutils literal notranslate"><span class="pre">CONFIG=examples/configs/t-display-s3-amoled</span></code> for the AMOLED.
+The default is 40 MHz. We also verified <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/configs/t-display-s3-amoled/README.md#qspi-clock-and-performance">80 MHz QSPI</a>
+on the 1.91-inch AMOLED. See the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/configs/t-display-s3-amoled/README.md">AMOLED setup guide</a>
+for power, brightness, pin assignments and the display test. The Plus and
+Lite models have different hardware.</p>
+</section>
+<section id="lilygo-t-display-s3-pro">
+<h2>LilyGO T-Display-S3 Pro<a class="headerlink" href="#lilygo-t-display-s3-pro" title="Link to this heading"></a></h2>
+<p>The <a class="reference download internal" download="" href="_downloads/8d0991e1ee80f777e14fde066a92000b/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">Pro</span> <span class="pre">configuration</span></code></a>
+drives the ST7796U over 80 MHz SPI. The visible area starts 49 pixels
+into the controller RAM. Use <code class="docutils literal notranslate"><span class="pre">tft_config.WIDE</span></code> for 480 × 222 landscape
+and pass the same rotation to the <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/examples/configs/t-display-s3-pro/">touch driver</a>.
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#t-display-s3-pro">Mini Mahjong</a> uses the touchscreen.</p>
+<p>We verified colors, text, borders and fine lines at 80 MHz in landscape
+orientation. If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in
+<code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to use 40 MHz.</p>
+<p>For continuous scrolling, see the <a class="reference internal" href="performance-comparisons.html#earlier-landscape-measurements"><span class="std std-ref">landscape benchmarks</span></a>.
+Using <code class="docutils literal notranslate"><span class="pre">scroll()</span></code> in place saves 213,120 bytes on this board. Large opaque
+RGB565 blits can still use DMA automatically.</p>
+</section>
+<section id="lilygo-t-dongle-s3">
+<h2>LilyGO T-Dongle-S3<a class="headerlink" href="#lilygo-t-dongle-s3" title="Link to this heading"></a></h2>
+<p>Both directions map to the single GPIO 0 button. Two independent controls
+require a different input mapping. The board has no PSRAM, so scrolling
+uses the <a class="reference internal" href="driver-api.html#dma-implementation-and-limitations"><span class="std std-ref">CPU fallback</span></a>.</p>
+</section>
+<section id="lilygo-t-embed">
+<h2>LilyGO T-Embed<a class="headerlink" href="#lilygo-t-embed" title="Link to this heading"></a></h2>
+<p>Use the octal image for the original 16 MiB model with OPI PSRAM.
+The <a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">T-Embed</span> <span class="pre">configuration</span></code></a> uses
+80 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
+If your panel shows transfer errors, try <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.
+The example button mapping uses GPIO 17 and 18 for external inputs.</p>
+<p>For the built-in wheel, use <a class="reference download internal" download="" href="_downloads/c389942e55b61bbbd26cf82c22329913/tft_rotary.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_rotary.py</span></code></a>.
+It reads GPIO 1 and 2 with MicroPython’s hardware <code class="docutils literal notranslate"><span class="pre">machine.Encoder</span></code> and
+debounces the center switch on GPIO 0. Release the switch before resetting
+the board to avoid entering download mode.</p>
+<p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#lilygo-t-embed">Mini Mahjong</a> uses the wheel to
+move between free tiles. Press to select or hold to open the menu.
+In <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md#lilygo-t-embed">TinyLander</a> and
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#lilygo-t-embed">Roids</a>, turn the wheel to steer
+and hold the center switch for thrust. Roids fires automatically.</p>
+<p>Run the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/README.md#rotary">rotary example</a> to check direction,
+position and button presses on the display.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-embed<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>--run<span class="w"> </span>rotary
+</pre></div>
+</div>
+</section>
+<section id="lilygo-t-hmi">
+<h2>LilyGO T-HMI<a class="headerlink" href="#lilygo-t-hmi" title="Link to this heading"></a></h2>
+<p>The <a class="reference download internal" download="" href="_downloads/9f34b45978b997ebc8b82306eeca13b2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">T-HMI</span> <span class="pre">configuration</span></code></a> uses the
+10 MHz default for the 8-bit I80 bus. To try <strong>20 MHz</strong>, add
+<code class="docutils literal notranslate"><span class="pre">pclk=20_000_000,</span></code> after <code class="docutils literal notranslate"><span class="pre">cs=6,</span></code> in the <code class="docutils literal notranslate"><span class="pre">s3lcd.I80_BUS()</span></code> call. The test
+pattern looked correct at both speeds, and framebuffer checks passed in
+all four rotations.</p>
+<p>The <a class="reference download internal" download="" href="_downloads/51fcae4b4c590a42b2e20a9c6b3bd54d/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">XPT2046</span> <span class="pre">driver</span></code></a> uses SPI1 with
+<a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-HMI/blob/master/examples/factory/pins.h">LilyGO’s pin assignments</a>
+(SCK 1, MOSI 3, MISO 4, CS 2, IRQ 9). Set <code class="docutils literal notranslate"><span class="pre">Touch(rotation=tft_config.WIDE)</span></code>
+for landscape. The resistive panel needs light pressure. Try a blunt plastic
+stylus for precise taps in <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#lilygo-t-hmi">Mini Mahjong</a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">touch.read()</span></code> returns a pixel coordinate pair or <code class="docutils literal notranslate"><span class="pre">None</span></code> on release. The
+default calibration comes from one panel. If taps are offset, use
+<code class="docutils literal notranslate"><span class="pre">touch.read_raw()</span></code> in landscape at (24, 24) and (295, 215). For readings
+<code class="docutils literal notranslate"><span class="pre">(a,</span> <span class="pre">b)</span></code> and <code class="docutils literal notranslate"><span class="pre">(c,</span> <span class="pre">d)</span></code>, set <code class="docutils literal notranslate"><span class="pre">CALIBRATION</span> <span class="pre">=</span> <span class="pre">(b,</span> <span class="pre">d,</span> <span class="pre">a,</span> <span class="pre">c)</span></code> in the board’s
+<code class="docutils literal notranslate"><span class="pre">tft_touch.py</span></code> before uploading. The two ADC axes are swapped in landscape.</p>
+<p>See the <a class="reference internal" href="performance-comparisons.html#sequential-and-combined-updates"><span class="std std-ref">I80 benchmarks</span></a> for results at both clocks.</p>
+</section>
+<section id="lilygo-t-qt-pro">
+<h2>LilyGO T-QT Pro<a class="headerlink" href="#lilygo-t-qt-pro" title="Link to this heading"></a></h2>
+<p>Both versions share the same display configuration. Check the
+<a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-QT">LilyGO part numbers</a> and select
+the 4 MiB image for FN4R2 or the 8 MiB image for N8.</p>
+<p>The <a class="reference download internal" download="" href="_downloads/4718c5feebf5f0b8858df4f625d88007/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">display</span> <span class="pre">configuration</span></code></a> uses
+the flash size reported by <code class="docutils literal notranslate"><span class="pre">esp.flash_size()</span></code> to select the SPI clock.
+The 4 MiB FN4R2 defaults to 80 MHz. The 8 MiB N8 stays at 40 MHz.
+If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">PCLK</span> <span class="pre">=</span> <span class="pre">40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.</p>
+</section>
+<section id="lilygo-t-rgb-h583">
+<h2>LilyGO T-RGB H583<a class="headerlink" href="#lilygo-t-rgb-h583" title="Link to this heading"></a></h2>
+<p>Use the <code class="docutils literal notranslate"><span class="pre">t-rgb</span></code> profile for the 2.1-inch half-circle model with FT3267 touch.
+The <a class="reference external" href="https://github.com/Xinyuan-LilyGO/LilyGo-T-RGB">LilyGO variants</a>
+use different touch controllers. This profile initializes the ST7701S and
+resets touch through the XL9535 on I²C bus 0 (SDA 8, SCL 48).
+The <a class="reference download internal" download="" href="_downloads/342c4d7af91b37af256ef24c1bdbf9ce/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">H583</span> <span class="pre">configuration</span></code></a> uses an
+8 MHz RGB pixel clock. At 12 MHz the image shifted during touch testing.
+The <a class="reference download internal" download="" href="_downloads/d9b94af30db32e626aa85d86658dc644/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">touch</span> <span class="pre">driver</span></code></a> polls the FT3267
+directly and tolerates occasional I²C timeouts.</p>
+<p>After installing the generic 16 MiB octal image, run these commands from
+the repository root to check the display and touch.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span>examples/configs/t-rgb/tft_config.py<span class="w"> </span>examples/configs/t-rgb/tft_touch.py<span class="w"> </span>:
+mpremote<span class="w"> </span>run<span class="w"> </span>examples/configs/t-rgb/test_display.py
+</pre></div>
+</div>
+<p>Check the rings and color labels. The first touch clears the color bars.
+Drag a finger to move the yellow dot and check that the rings stay still.
+Press Ctrl-C to exit.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Game</p></th>
+<th class="head"><p>Onboard controls</p></th>
+<th class="head"><p>Xbox controls</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#lilygo-t-rgb-h583">Mini Mahjong</a></p></td>
+<td><p>Touch</p></td>
+<td><p>Optional</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md#lilygo-t-rgb-h583">TinyLander</a></p></td>
+<td><p>BOOT for vertical descent</p></td>
+<td><p>Optional for steering and thrust</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#lilygo-t-rgb-h583">Roids</a></p></td>
+<td><p>Touch</p></td>
+<td><p>Optional</p></td>
+</tr>
+</tbody>
+</table>
+<p>At rotation 0, Mahjong and Roids use <code class="docutils literal notranslate"><span class="pre">dirty_tracking=True</span></code> to preserve
+unchanged areas between frames. TinyLander redraws the entire scene, so
+it uses <code class="docutils literal notranslate"><span class="pre">zero_copy=True</span></code> to draw directly into the idle RGB buffer.
+See <a class="reference internal" href="driver-api.html#rgb-bus"><span class="std std-ref">RGB_BUS</span></a> for buffer and rotation requirements.</p>
+</section>
+<section id="lilygo-t-touch-bar-lcd">
+<h2>LilyGO T-Touch Bar LCD<a class="headerlink" href="#lilygo-t-touch-bar-lcd" title="Link to this heading"></a></h2>
+<p>This configuration supports the original backlit model with two GC9D01N
+LCDs. LilyGO also sells an AMOLED version with different controllers.
+The LCDs share a 40 MHz SPI bus, reset on GPIO15 and backlight on GPIO48.
+The <a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-Touch_Bar/tree/85c418abc47400be284a86de2a5c631a577dcd79/lib/T-0.99TFT/src">vendor driver</a>
+and <a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-Touch_Bar/blob/85c418abc47400be284a86de2a5c631a577dcd79/example/Flow_image/Flow_image.ino">Flow_image example</a>
+show the register settings and panel order.</p>
+<p>Use the linked firmware with <code class="docutils literal notranslate"><span class="pre">dual_cs</span></code> support. With <code class="docutils literal notranslate"><span class="pre">tft_config.WIDE</span></code>,
+draw into one 320 × 40 framebuffer. The physical seam falls between
+columns 159 and 160. <code class="docutils literal notranslate"><span class="pre">show()</span></code> sends each panel in one transfer. Keep
+<code class="docutils literal notranslate"><span class="pre">dma_rows=160</span></code> to avoid stray pixels along the edges. The test below cycles
+through all four rotations and finishes in landscape with a yellow border
+around each screen. The installer copies both <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> and
+<code class="docutils literal notranslate"><span class="pre">tft_touch.py</span></code>. The final command starts a 30-second drawing test.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-touch-bar<span class="w"> </span>--port<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>--run<span class="w"> </span>color_test
+mpremote<span class="w"> </span>connect<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>run<span class="w"> </span>examples/configs/t-touch-bar/test_display.py
+mpremote<span class="w"> </span>connect<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>run<span class="w"> </span>examples/configs/t-touch-bar/test_touch.py
+</pre></div>
+</div>
+<p>The <a class="reference download internal" download="" href="_downloads/aa132a44356a0e8ef5c21c9d139becd0/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">FT6336U</span> <span class="pre">driver</span></code></a> polls
+I²C address <code class="docutils literal notranslate"><span class="pre">0x38</span></code> on SDA GPIO10 and SCL GPIO11. It enables the strip on
+GPIO39 and resets it on GPIO9. Pass <code class="docutils literal notranslate"><span class="pre">i2c=bus</span></code> to share an existing bus and
+<code class="docutils literal notranslate"><span class="pre">reset=False</span></code> to skip the reset.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tft_config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tft_touch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Touch</span>
+
+<span class="n">touch</span> <span class="o">=</span> <span class="n">Touch</span><span class="p">(</span><span class="n">rotation</span><span class="o">=</span><span class="n">tft_config</span><span class="o">.</span><span class="n">WIDE</span><span class="p">)</span>
+<span class="n">point</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+<span class="k">if</span> <span class="n">point</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">point</span>
+</pre></div>
+</div>
+<p>Set <code class="docutils literal notranslate"><span class="pre">touch.rotation</span></code> to the display rotation whenever it changes.
+<code class="docutils literal notranslate"><span class="pre">read()</span></code> returns the first contact in display pixels, or <code class="docutils literal notranslate"><span class="pre">None</span></code> on release
+or in the physical gap. For a continuous slider across both panels, use
+<code class="docutils literal notranslate"><span class="pre">read_raw()</span></code>. It returns native <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code> coordinates regardless of rotation,
+or <code class="docutils literal notranslate"><span class="pre">None</span></code> on release. The long axis runs from 0 to 359. Values 160 through
+199 span the gap.</p>
+</section>
+<section id="lilygo-t-track">
+<h2>LilyGO T-Track<a class="headerlink" href="#lilygo-t-track" title="Link to this heading"></a></h2>
+<p>Use the 16 MiB octal firmware linked above with the
+<a class="reference download internal" download="" href="_downloads/24fb2d5ed4d80db6c3710ebcbafe8e5f/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">JD9613</span> <span class="pre">configuration</span></code></a>. It enables
+the shared display and trackball supply on GPIO4 and runs SPI at 40 MHz.
+The pin assignments follow LilyGO’s
+<a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-Track/blob/fd79525cd7aa7af71cf46aecbf3e8cb7d909cfa8/schematic/LilyGo-T-Track.pdf">schematic</a>
+and <a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-Track/tree/fd79525cd7aa7af71cf46aecbf3e8cb7d909cfa8/examples/factory">factory example</a>.
+SCK, MOSI, DC, RESET and CS use GPIOs 5, 6, 7, 8 and 9 respectively.
+The panel stays in its native 126 × 294 orientation. Use <code class="docutils literal notranslate"><span class="pre">tft_config.WIDE</span></code>
+for 294 × 126 landscape.</p>
+<p>After flashing, install both configuration files and check the display
+and trackball from the repository root.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>t-track<span class="w"> </span>--port<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>--run<span class="w"> </span>color_test
+mpremote<span class="w"> </span>connect<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>run<span class="w"> </span>examples/configs/t-track/test_display.py
+</pre></div>
+</div>
+<p>The second test shows red, green, blue and white bars in all four
+orientations. Roll the ball to move the yellow cursor and click to exit.
+The <a class="reference download internal" download="" href="_downloads/99f274b4ad4349ca7bb5de0681e529f9/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">trackball</span> <span class="pre">module</span></code></a> provides
+<code class="docutils literal notranslate"><span class="pre">Buttons.read()</span></code>, which returns horizontal and vertical movement since the
+last read and a Boolean click state. Positive movement is right and down
+in landscape. Call <code class="docutils literal notranslate"><span class="pre">buttons.deinit()</span></code> to detach the interrupts. The click
+switch doubles as BOOT on GPIO0. Hold it while resetting to enter the
+bootloader, then release it.</p>
+</section>
+<section id="m5stack-atoms3">
+<h2>M5Stack AtomS3<a class="headerlink" href="#m5stack-atoms3" title="Link to this heading"></a></h2>
+<p>The example button mapping uses Port A. Check your accessory wiring.</p>
+</section>
+<section id="m5stack-cores3">
+<h2>M5Stack CoreS3<a class="headerlink" href="#m5stack-cores3" title="Link to this heading"></a></h2>
+<p>The display configuration imports <code class="docutils literal notranslate"><span class="pre">m5cores3</span></code> to initialize the power
+controller and GPIO expander. Copy both files before running the test.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span class="nv">CONFIG</span><span class="o">=</span>examples/configs/m5stack-cores3
+mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="nv">$CONFIG</span><span class="s2">/m5cores3.py"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CONFIG</span><span class="s2">/tft_config.py"</span><span class="w"> </span>:
+</pre></div>
+</div>
+<p>The example button mapping uses Port A. Check your accessory wiring.</p>
+</section>
+<section id="waveshare-esp32-s3-lcd-1-28">
+<h2>Waveshare ESP32-S3-LCD-1.28<a class="headerlink" href="#waveshare-esp32-s3-lcd-1-28" title="Link to this heading"></a></h2>
+<p>This configuration targets the non-touch board with a round GC9A01 panel.
+The <a class="reference external" href="https://files.waveshare.com/wiki/ESP32-S3-LCD-1.28/Esp32-s3-lcd-.128-sch.pdf">Waveshare schematic</a>
+shows DC on GPIO8, CS on GPIO9, SCK on GPIO10, MOSI on GPIO11, reset on
+GPIO12 and backlight on GPIO40. BOOT on GPIO0 is the only onboard game button.</p>
+<p>The <a class="reference download internal" download="" href="_downloads/742bbe0088ee5f5113718c5d595d4363/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">Waveshare</span> <span class="pre">configuration</span></code></a> uses
+80 MHz SPI. We verified colors and all four rotations on this board. A
+120-frame test with double-buffered DMA and the default 16 rows averaged
+45.2 fps at 80 MHz and 29.7 fps at 40 MHz. Each frame filled the screen,
+drew a vertical line and called <code class="docutils literal notranslate"><span class="pre">show()</span></code>. If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.</p>
+<p>With the 16 MiB s3lcd firmware installed and only this board connected,
+run the color test from the repository root. Check that the centered labels
+match the background colors. The round bezel hides the framebuffer corners.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-lcd-1.28<span class="w"> </span>--run<span class="w"> </span>color_test
+</pre></div>
+</div>
+<p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#waveshare-esp32-s3-lcd-128">Roids</a> and
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md#waveshare-esp32-s3-lcd-128">TinyLander</a>
+use the onboard accelerometer for tap detection, steering and thrust.
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#waveshare-esp32-s3-lcd-128">Mini Mahjong</a>
+uses tilt to move between uncovered tiles, a tap to select and a long BOOT
+press for the menu. The installer includes <a class="reference download internal" download="" href="_downloads/16c4dd0107e750cd856eba79f66bbc81/tft_tilt.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_tilt.py</span></code></a>
+for these games when using board controls.</p>
+</section>
+<section id="wt32-sc01-plus">
+<h2>WT32-SC01 Plus<a class="headerlink" href="#wt32-sc01-plus" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">wt32-sc01-plus</span></code> profile targets 16 MiB flash and 2 MiB quad PSRAM.
+Check the physical flash capacity with <a class="reference internal" href="getting-started.html#host-tools-and-serial-port"><span class="std std-ref">esptool</span></a>
+before flashing. On our N16R2 board, the previous MicroPython image
+reported only 8 MiB. The original WT32-SC01 uses a different processor.</p>
+<p>The <a class="reference download internal" download="" href="_downloads/2f8c1ac98c7516d5b8567bdc47a8f8bd/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">FT6336</span> <span class="pre">driver</span></code></a> uses
+I2C0 at address <code class="docutils literal notranslate"><span class="pre">0x38</span></code> (SDA 6, SCL 5). Update the
+<a class="reference download internal" download="" href="_downloads/342ec3520640b652dfabf0f5a4085b85/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">display</span> <span class="pre">configuration</span></code></a>
+alongside it. Older configurations assigned GPIO6 to LCD chip select.
+Initialize the display before creating <code class="docutils literal notranslate"><span class="pre">Touch</span></code> because both devices share
+reset on GPIO4. <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#wt32-sc01-plus">Mini Mahjong</a>
+and <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/roids/README.md#touch-controls">Roids</a> use rotation 1 on both devices.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="getting-started.html" class="btn btn-neutral float-left" title="Getting started" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="examples.html" class="btn btn-neutral float-right" title="Examples" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Russ Hughes.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
