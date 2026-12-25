@@ -25,6 +25,8 @@ screenshots linked from the guides. Other repository links open GitHub.
 Add a `### program_name` entry to `sphinx/examples.md` for each new installer
 program. The build uses the `PROGRAMS` and `XBOX_PROGRAMS` mappings in
 `utils/examples.py` to generate download links and launch commands.
+Place native-resolution screenshots in `docs/examples/` and link each from
+its entry with `![Description](../docs/examples/program_name.png)`.
 
 Sphinx checks references and treats warnings as errors. Generated sources
 and cached doctrees stay in `NOTES/sphinx-src/` and `NOTES/sphinx-doctrees/`.

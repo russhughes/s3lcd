@@ -41,7 +41,11 @@ def guides(readme, source, output):
 
     def link(match):
         """Resolve a guide link or bundle a downloadable board file."""
-        label, target = match.groups()
+        image, label, target = match.groups()
+        if image:
+            # Screenshots are relative to sphinx/examples.md. Sphinx reads
+            # the generated page one directory deeper in NOTES/sphinx-src.
+            return f"![{label}](../{target})"
         if target.startswith("#"):
             return f"[{label}]({anchors[target[1:]]})"
         if target.endswith((".py", ".bin", ".png")):
@@ -52,7 +56,7 @@ def guides(readme, source, output):
 
     pages["examples"] = examples_page(pages["examples"])
     for page, text in pages.items():
-        text = re.sub(r"\[([^\]\n]+)\]\((?!https?://)([^)\n]+)\)", link, text)
+        text = re.sub(r"(!?)\[([^\]\n]+)\]\((?!https?://)([^)\n]+)\)", link, text)
         if page == "driver-api":
             text = driver_api(text, source)
         if page == "overview":
