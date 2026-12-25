@@ -12,7 +12,7 @@ import vga1_8x8 as font
 def message(display, text):
     """Show pairing instructions centered on rectangular or round panels."""
     display.fill(0)
-    display.text(font, text, (display.width() - len(text)*8)//2,
+    display.text(font, text, (display.width() - len(text)*font.WIDTH)//2,
                  display.height()//2 - 4, 0xFFFF)
     display.show()
 
@@ -35,12 +35,12 @@ class Xbox:
                 if state == "failed":
                     raise RuntimeError(pad.error)
                 if state == "retry":
-                    print("Xbox connection failed:", pad.error)
+                    print("GamePad connection failed:", pad.error)
                     message(display, "Retry in 3s")
                 elif state == "connecting":
-                    message(display, "Power on Xbox")
+                    message(display, "Power on GamePad")
                 elif state == "pairing":
-                    message(display, "Hold Xbox Pair")
+                    message(display, "Hold Pair button")
                 else:
                     message(display, "Release controls")
             time.sleep_ms(10)

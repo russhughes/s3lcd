@@ -363,15 +363,15 @@ the [monitor](#xbox-gamepad-monitor). At the board REPL, the first
 
 ### Re-pair in Roids on the T-Display-S3
 
-If you paired the Xbox with another device, the board may still remember
+If you paired the controller with another device, the board may still remember
 keys the controller no longer accepts. Try normal power-on first. If the
 game stays paused, you can replace the bond without restarting Roids.
 
-1. Hold the Xbox Pair button near the USB port until the logo flashes
+1. Hold the controller’s Pair button near the USB port until the logo flashes
    rapidly. Release it. Keep other controllers out of pairing mode.
 2. When **Retry in 3s** appears, hold the **board's RIGHT button**
    (GPIO 14) continuously for two seconds. Use the board button, not the
-   Xbox D-pad. Release it when **Pair Xbox** appears. If you miss the
+   Xbox D-pad. Release it when **Pair GamePad** appears. If you miss the
    prompt, wait for the next retry.
 3. When **Connected** appears, release all controls and center the sticks
    to resume the same game.

@@ -126,7 +126,7 @@ For a manual install, copy `tinylander_core.py`, `tinylander_xbox.py`
 and `s3pad.py` to the board root along with your board's `tft_config.py`
 and any helpers it imports.
 
-For the first connection, hold Xbox Pair until the logo flashes rapidly.
+For the first connection, hold the controller’s Pair button until the logo flashes rapidly.
 Release all controls after connecting. Press A to start or retry. Steer
 with the D-pad or left stick and hold B for thrust. The game pauses on
 disconnect. Turn the controller back on and release the controls to resume.

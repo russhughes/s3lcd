@@ -181,12 +181,12 @@ def connect(pad, display):
             if state == "failed":
                 raise RuntimeError(pad.error)
             if state == "retry":
-                print("Xbox connection failed:", pad.error)
+                print("GamePad connection failed:", pad.error)
                 message(display, "Retry in 3s")
             elif state == "connecting":
-                message(display, "Power on Xbox")
+                message(display, "Power on GamePad")
             elif state == "pairing":
-                message(display, "Hold Xbox Pair")
+                message(display, "Hold Pair button")
             else:
                 message(display, "Release controls")
         time.sleep_ms(10)
@@ -205,7 +205,7 @@ def run(display, assets, saves, trace=False):
                 key = keys.read(pad, time.ticks_ms())
                 if key:
                     if trace:
-                        print("Xbox", key)
+                        print("GamePad", key)
                     board.action(key)
                 time.sleep_ms(15)
     finally:

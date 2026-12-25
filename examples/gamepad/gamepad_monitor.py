@@ -37,7 +37,7 @@ class Screen:
         diameter = min(self.w, self.h)
         self.width = diameter * 88 // 100 if circular else min(self.w, 2 * self.h)
         if self.width < 160:
-            raise ValueError("Gamepad monitor needs a visible 160x80 area")
+            raise ValueError("GamePad monitor needs a visible 160x80 area")
         self.left = (self.w - self.width) // 2
         self.top = (self.h - self.s(160)) // 2
         self.font = small if self.width < 320 else large if self.width >= 480 else regular
@@ -105,7 +105,7 @@ class Screen:
 
     def status(self, title, hint):
         self.d.fill(BG)
-        self.line(1, "XBOX BLE", MINT)
+        self.line(1, "BLE GamePad", MINT)
         self.line(3, title)
         self.line(5, hint, GOLD)
         self.d.show()
@@ -149,7 +149,7 @@ class Screen:
             bg = MINT if p.held(button) else PANEL
             d.fill_rect(self.x(x), self.y(23), s(102), s(16), bg)
             self.text(x+51, 31, side+"B", BG if bg == MINT else TEXT, bg)
-        self.text(160, 12, "XBOX", MINT)
+        self.text(160, 12, "BLE", MINT)
         self.key(160, 38, "X", p.held(s3pad.XBOX), TEXT)
         self.key(131, 65, "V", p.held(s3pad.VIEW), BLUE)
         self.key(189, 65, "M", p.held(s3pad.MENU), BLUE)
@@ -174,7 +174,7 @@ class Screen:
             return
         lx, ly, rx, ry, lt, rt, hat, buttons, _ = struct.unpack("<6HBHB", data)
         for i, line in enumerate((
-            " ".join(v for v in (p.model or "XBOX", p.firmware or "RAW INPUT") if v),
+            " ".join(v for v in (p.model or "GamePad", p.firmware or "RAW INPUT") if v),
             "L  %5d  %5d" % (lx, ly),
             "R  %5d  %5d" % (rx, ry),
             "LT %4d  RT %4d" % (lt, rt),
@@ -204,9 +204,9 @@ def run(ui, pad):
         if changed:
             previous, state = state, pad.state
             if state == "connecting":
-                ui.status("Connecting", "Power on Xbox")
+                ui.status("Connecting", "Power on GamePad")
             elif state == "pairing":
-                ui.status("Pairing", "Hold Pair to flash")
+                ui.status("Pairing", "Hold Pair button")
             elif state == "retry":
                 ui.status(pad.error, "Retry in 3 seconds")
             elif state == "failed":

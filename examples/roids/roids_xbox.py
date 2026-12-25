@@ -10,7 +10,7 @@ roids_xbox.main() to play again in the same session.
 Hold Pair until the Xbox logo flashes rapidly on first use. On later
 runs, power on with the logo button. Release all controls to start or
 resume play. If the controller was paired elsewhere, wait for the retry
-prompt on the T-Display-S3. Put the Xbox in pairing mode and hold the
+prompt on the T-Display-S3. Put the controller in pairing mode and hold the
 board's RIGHT button for two seconds. Press Ctrl-C in the console to exit.
 """
 
@@ -122,16 +122,16 @@ class Controls:
                 if state == "failed":
                     raise RuntimeError(pad.error)
                 if state == "retry":
-                    print("Xbox connection failed:", pad.error)
+                    print("GamePad connection failed:", pad.error)
                     if self._retry(display):
                         pad.pair()
                     else:
                         pad.connect()
                 elif state == "connecting":
-                    message(display, "Roids paused", "Power on Xbox")
+                    message(display, "Roids paused", "Power on GamePad")
                 elif state == "pairing":
-                    hint = "Release RIGHT. Hold Xbox Pair" if self._wait_release else "Hold Pair"
-                    message(display, "Pair Xbox", hint)
+                    hint = "Release RIGHT. Hold Pair" if self._wait_release else "Hold Pair button"
+                    message(display, "Pair GamePad", hint)
                 else:
                     message(display, "Connected", "Release controls")
             time.sleep_ms(10)

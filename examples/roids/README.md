@@ -158,10 +158,10 @@ The board can still remember a bond that the controller no longer accepts.
 If normal power-on fails on a **T-Display-S3**, you can replace the bond
 without quitting the game.
 
-1. Hold the Xbox Pair button until the logo flashes rapidly, then release it.
+1. Hold the controller’s Pair button until the logo flashes rapidly, then release it.
 2. Wait for **Retry in 3s**. Hold the **board's RIGHT button (GPIO 14)**
    for two seconds. The Xbox D-pad cannot trigger this shortcut.
-3. Release RIGHT when **Pair Xbox** appears. If you miss the prompt,
+3. Release RIGHT when **Pair GamePad** appears. If you miss the prompt,
    wait for the next retry.
 4. At **Connected**, release all controls to resume play.
 
