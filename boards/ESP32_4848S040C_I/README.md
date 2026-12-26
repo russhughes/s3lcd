@@ -5,9 +5,9 @@ flash and 8 MB octal PSRAM. The UART REPL runs at 115200 baud through
 the board's USB-to-serial bridge. Native USB is disabled because GPIO19
 and GPIO20 carry touch and display signals.
 
-## Upgrade from v0.10.1
+## Upgrade from v0.10.1 or v0.10.2
 
-The v0.10.2 fixes are in the board profile. With one Guition connected,
+The new 10 MHz default is in the board profile. With one Guition connected,
 run these commands from the repository root to update the profile and
 restart the board. Keep your existing firmware and touch driver.
 
@@ -108,9 +108,13 @@ the updated [tft_config.py](../../examples/configs/esp32-4848s040c_i/tft_config.
 to the device root. Reset the board after copying. Earlier configurations
 leave the buffers disabled even on new firmware.
 
-The profile defaults to two 10-line bounce buffers at 12 MHz. These use
+The profile defaults to two 10-line bounce buffers at 10 MHz. These use
 19,200 bytes of internal RAM to keep RGB data flowing while the CPU
 accesses PSRAM. Both zero-copy drawing and dirty tracking use this setting.
+At 10 MHz, each refresh takes about 26.3 ms, giving applications more time
+to draw than the 21.9 ms available at 12 MHz. To restore the v0.10.2 timing
+with bounce buffers, call `tft_config.config(freq=12_000_000)`.
+
 To check support explicitly, call `tft_config.config(bounce_buffer_lines=10)`.
 If the panel still drifts, try `tft_config.config(freq=8_000_000)` with
 the same buffers. Older firmware without bounce buffer support defaults
@@ -131,11 +135,11 @@ mpremote connect /dev/ttyUSB0 run examples/configs/esp32-4848s040c_i/test_buffer
 ```
 
 To test a quarter turn, set `rotation=1` or `rotation=3` in the final
-`main()` call. On a 240 MHz Guition with a 12 MHz pixel clock, this test
-averaged 45.5 updates per second at rotation 0 and 22.8 at rotations
+`main()` call. On a 240 MHz Guition with a 10 MHz pixel clock, this test
+averaged 37.9 updates per second at rotation 0 and 19.0 at rotations
 1, 2 and 3 over 72 frames with double buffering enabled. Rotation 0 uses
 GDMA for the copy to the panel buffer. Other orientations use CPU rotation.
-The test includes drawing and `show()`. The panel refreshes at about 45.6 Hz.
+The test includes drawing and `show()`. The panel refreshes at about 38 Hz.
 
 ## Zero-copy drawing
 
@@ -162,8 +166,8 @@ finally:
 
 To benchmark partial updates, set the last line of `test_buffers.py` to
 `main(zero_copy=True)`. It clears both buffers at startup and tracks the
-previous bar position separately in each one. A 1,440-frame run on the
-Guition averaged 45.6 updates per second at rotation 0.
+previous bar position separately in each one. A 360-frame run on the
+Guition averaged 38.0 updates per second at rotation 0.
 
 ## Incremental drawing with dirty tiles
 
@@ -189,8 +193,8 @@ finally:
 ```
 
 Run `main(dirty_tracking=True)` in `test_buffers.py` to move the bar using
-a single previous position. This reached 45.6 updates per second on the
-Guition. A full-screen fill followed by a tracked swap measured 15.2 updates
+a single previous position. This reached 38.0 updates per second over 360
+frames. A full-screen fill followed by a tracked swap measured 19.0 updates
 per second. Leave tracking off when redrawing the entire screen every frame.
 
 ## Software scrolling
@@ -201,7 +205,7 @@ then call [`scroll_dma()`](../../README.md#dma-scrolling) **before**
 drawing each new frame's content. It reads the last displayed image and
 overwrites the drawing buffer.
 
-The Guition sustained 45.6 frames per second in tests of 144 consecutive
+The Guition sustained 38.0 frames per second in tests of 144 consecutive
 one-pixel shifts left, right, up, down and diagonally up-left, including
 `show()`. The first DMA call used about 3.4 KiB of internal RAM. Run
 the [scrolling graph](../../examples/configs/esp32-4848s040c_i/test_scroll_dma.py)
@@ -214,12 +218,12 @@ mpremote connect /dev/ttyUSB0 run examples/configs/esp32-4848s040c_i/test_scroll
 With the default buffered `tft_config.config()`, both methods shift the
 current drawing buffer. They preserve edits made since the last `show()`.
 The [buffered benchmark](../../examples/scroll_dma.py) measured 72 one-pixel
-shifts left with black fill at rotation 0 and a 12 MHz pixel clock.
+shifts left with black fill at rotation 0 and a 10 MHz pixel clock.
 
 | Method | Shift time | FPS including `show()` | Extra framebuffer |
 | --- | ---: | ---: | ---: |
-| [`scroll()`](../../README.md#software-scrolling) | 16.83 ms | 29.3 | None |
-| `scroll_dma()` | 16.30 ms | 30.4 | 450 KiB |
+| [`scroll()`](../../README.md#software-scrolling) | 20.75 ms | 25.4 | None |
+| `scroll_dma()` | 16.30 ms | 28.4 | 450 KiB |
 
 [`show_scroll_dma()`](../../README.md#show-and-scroll) presents the current frame
 and prepares the next drawing buffer. On RGB it runs the two operations
@@ -227,12 +231,12 @@ sequentially. It can present the first frame itself, even in zero-copy mode.
 Draw the new edge after each call, then use `show()` to present the last frame.
 
 At rotation 0, two 72-frame runs per method gave the following averages for
-a one-pixel left shift with black fill at 12 MHz.
+a one-pixel left shift with black fill at 10 MHz.
 
 | RGB configuration | `show()` then `scroll_dma()` | `show_scroll_dma()` |
 | --- | ---: | ---: |
-| Default double buffering | 30.43 FPS | 30.39 FPS |
-| Zero-copy, dirty tracking off | 45.65 FPS | 45.64 FPS |
+| Default double buffering | 28.58 FPS | 28.60 FPS |
+| Zero-copy, dirty tracking off | 37.70 FPS | 37.70 FPS |
 
 Use `scroll()` when memory is tight. In dirty-tracked mode, use `scroll()`
 and expect a full buffer copy after each swap because every tile is dirty.
@@ -240,7 +244,7 @@ and expect a full buffer copy after each swap because every tile is dirty.
 ## Hardware
 
 The [board configuration](../../examples/configs/esp32-4848s040c_i/tft_config.py)
-uses three-wire SPI for startup and a 12 MHz RGB565 bus for pixels. The default
+uses three-wire SPI for startup and a 10 MHz RGB565 bus for pixels. The default
 configuration uses one drawing buffer and two panel buffers, each 450 KiB
 (1,350 KiB total). Call `tft_config.deinit(tft)`
 when done to stop scanout. The configuration leaves the relays alone.

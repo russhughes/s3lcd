@@ -5,6 +5,17 @@ the driver and its bundled firmware, independently of the MicroPython version.
 
 ## Unreleased
 
+## v0.10.3 — 2026-12-25
+
+### Guition display timing
+
+- Refresh the Guition benchmarks at 10 MHz. All 14 firmware images are unchanged.
+
+- The Guition ESP32-4848S040C_I profile now defaults to 10 MHz with two
+  10-line bounce buffers. Copy the [board profile](examples/configs/esp32-4848s040c_i/tft_config.py)
+  to the device and reset. Use `tft_config.config(freq=12_000_000)` for the
+  v0.10.2 timing. Direct scanout still defaults to 8 MHz.
+
 ## v0.10.2 — 2026-12-25
 
 ### Guition ESP32-4848S040C_I display fixes

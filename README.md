@@ -301,18 +301,19 @@ before using examples that read buttons.
 
 ### Guition ESP32-4848S040C_I
 
-**Upgrading from v0.10.1?** Copy the [v0.10.2 Guition profile](examples/configs/esp32-4848s040c_i/tft_config.py)
+**Already on v0.10.1 or later?** Copy the [latest Guition profile](examples/configs/esp32-4848s040c_i/tft_config.py)
 to the board root and reset. The profile restores the panel's color
-mapping and enables two 10-line bounce buffers at 12 MHz to reduce
-sideways drift. The framebuffer stays RGB565. No firmware reflash is
-needed on v0.10.1.
+mapping and enables two 10-line bounce buffers at 10 MHz to reduce
+sideways drift and give redraws more time between refreshes. The framebuffer
+stays RGB565. No firmware reflash is needed. To use the v0.10.2 timing,
+call `tft_config.config(freq=12_000_000)`.
 
 ```sh
 mpremote connect "$PORT" fs cp examples/configs/esp32-4848s040c_i/tft_config.py :
 mpremote connect "$PORT" reset
 ```
 
-Older firmware uses 8 MHz without bounce buffers. For both fixes, install
+Older firmware uses 8 MHz without bounce buffers. For buffered scanout, install
 the dedicated firmware and the updated profile.
 
 Use the [dedicated image](firmware/ESP32_4848S040C_I/firmware.bin) with the
@@ -1614,12 +1615,13 @@ in [Supported devices](#supported-devices). Board names link to setup notes.
 A dash (—) means no confirmed measurement. FPS measures how many frames
 the driver processes per second. The display’s physical refresh rate may be lower.
 
-| Board | Pixels | Bus | Max MHz | Show FPS | CPU FPS | DMA FPS | Combined FPS |
+| Board | Pixels | Bus | Tested MHz | Show FPS | CPU FPS | DMA FPS | Combined FPS |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | [Banana Pi BPI-Centi-S3](#banana-pi-bpi-centi-s3) | 320×170 | I80 | — | — | — | — | — |
 | [Espressif ESP32-S3-BOX](#espressif-esp32-s3-box-and-box-lite) | 320×240 | SPI | 40 | 30.35 | 26.70 | 26.75 | 29.64 |
 | [Espressif ESP32-S3-BOX-Lite](#espressif-esp32-s3-box-and-box-lite) | 320×240 | SPI | — | — | — | — | — |
-| [Guition ESP32-4848S040C_I](#guition-esp32-4848s040c_i) | 480×480 | RGB | 12 | 45.38 | 29.31 | 30.41 | 30.42 |
+| [Guition ESP32-4848S040C_I](#guition-esp32-4848s040c_i) · default | 480×480 | RGB | 10 | 38.30 | 25.37 | 28.39 | 28.51 |
+| Guition ESP32-4848S040C_I · direct scanout | 480×480 | RGB | 12 | 45.38 | 29.31 | 30.41 | 30.42 |
 | [LilyGO T-Display-S3 LCD](#lilygo-t-display-s3-lcd) | 320×170 | I80 | 20 | 125.07 | 86.86 | 90.54 | 109.36 |
 | [LilyGO T-Display-S3 AMOLED 1.91″](#lilygo-t-display-s3-amoled) | 536×240 | QSPI | 80 | 112.79 | 60.95 | 62.60 | 81.41 |
 | [LilyGO T-Display-S3 Pro](#lilygo-t-display-s3-pro) | 480×222 | SPI | 80 | 42.49 | 33.60 | 33.89 | 40.99 |
@@ -1638,10 +1640,10 @@ the driver processes per second. The display’s physical refresh rate may be lo
 
 ### Clock and frame rates
 
-**Max MHz** is the highest verified bus clock or RGB pixel clock on the
-tested unit. Start with the default in your board's `tft_config.py`.
-The Guition and T-RGB H583 measurements predate the switch to 10-line
-bounce buffers. To reproduce the original scanout settings, use
+**Tested MHz** is the bus or RGB pixel clock used for each measurement.
+Start with the default in your board's `tft_config.py`. The Guition default
+uses 10 MHz and two 10-line bounce buffers. The older Guition and T-RGB
+H583 results used direct scanout. To reproduce those settings, use
 `tft_config.config(freq=12_000_000, bounce_buffer_lines=0)` on the Guition
 and `tft_config.config(freq=8_000_000, bounce_buffer_lines=0)` on the T-RGB.
 
@@ -1686,26 +1688,26 @@ the final `show()` after the loop.
 | T-HMI | 20 MHz I80 | 66.80 | 80.40 | 20.3% |
 
 On the [Guition](boards/ESP32_4848S040C_I/README.md#software-scrolling),
-both call sequences reached about 30.4 FPS with default buffering and
-45.6 FPS with zero-copy RGB. The RGB driver performs the two operations
+both call sequences reached about 28.6 FPS with default buffering and
+37.7 FPS with zero-copy RGB. The RGB driver performs the two operations
 sequentially.
 
 ### Shift time and full-frame updates
 
 The [benchmark](examples/scroll_dma.py) shifted each image left by one pixel
 with black fill for 72 frames. Shift times exclude `show()`. Frame rates
-include it. The Guition and T-RGB H583 results below predate the switch to
-bounce buffers.
+include it. The Guition uses the 10 MHz default with two 10-line bounce
+buffers. The T-RGB H583 result predates the switch to bounce buffers.
 
 | Board | `scroll()` shift | `scroll_dma()` shift | `scroll()` FPS | `scroll_dma()` FPS |
 | --- | ---: | ---: | ---: | ---: |
 | [T-Display-S3 Pro](#lilygo-t-display-s3-pro) · 222 × 480, 40 MHz SPI | 6.18 ms | 5.95 ms | 18.73 | 18.78 |
-| [Guition](boards/ESP32_4848S040C_I/README.md#software-scrolling) · 480 × 480, 12 MHz RGB | 16.83 ms | 16.30 ms | 29.3 | 30.4 |
+| [Guition](boards/ESP32_4848S040C_I/README.md#software-scrolling) · 480 × 480, 10 MHz RGB | 20.75 ms | 16.30 ms | 25.4 | 28.4 |
 | [T-RGB H583](#lilygo-t-rgb-h583) · 480 × 480, 8 MHz RGB | 15.42 ms | 14.52 ms | 26.87 | 27.08 |
 
 On the Pro, sending each frame took about 47 ms, so the faster shift barely
 changed the frame rate. On the Guition, switching to zero-copy RGB with
-`scroll_dma()` reached **45.6 FPS** in a separate 144-frame test per direction.
+`scroll_dma()` reached **38.0 FPS** in a separate 144-frame test per direction.
 
 ### Earlier landscape measurements
 

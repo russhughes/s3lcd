@@ -74,7 +74,7 @@ def config(rotation=0, options=0, *, double_buffer=True, zero_copy=False,
         double_buffer: Swap between two panel framebuffers.
         zero_copy: Draw directly into the back buffer.
         dirty_tracking: Synchronize modified tiles after each swap.
-        freq: Pixel clock in Hz. Defaults to 12 MHz with bounce buffers
+        freq: Pixel clock in Hz. Defaults to 10 MHz with bounce buffers
             and 8 MHz without them.
         bounce_buffer_lines: Rows per internal buffer. Defaults to 10 on
             supported firmware. Set to zero for direct PSRAM scanout.
@@ -100,7 +100,7 @@ def config(rotation=0, options=0, *, double_buffer=True, zero_copy=False,
     lines = 10 if bounce_buffer_lines is None else bounce_buffer_lines
     if lines:
         try:
-            bus = s3lcd.RGB_BUS(pins, freq=12_000_000 if freq is None else freq,
+            bus = s3lcd.RGB_BUS(pins, freq=10_000_000 if freq is None else freq,
                                 bounce_buffer_lines=lines, **args)
         except TypeError:
             if bounce_buffer_lines is not None:

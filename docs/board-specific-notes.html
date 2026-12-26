@@ -158,16 +158,17 @@ before using examples that read buttons.</p>
 </section>
 <section id="guition-esp32-4848s040c-i">
 <h2>Guition ESP32-4848S040C_I<a class="headerlink" href="#guition-esp32-4848s040c-i" title="Link to this heading"></a></h2>
-<p><strong>Upgrading from v0.10.1?</strong> Copy the <a class="reference download internal" download="" href="_downloads/0e5f3b751c370a68c1aa2284ebcc55d2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">v0.10.2</span> <span class="pre">Guition</span> <span class="pre">profile</span></code></a>
+<p><strong>Already on v0.10.1 or later?</strong> Copy the <a class="reference download internal" download="" href="_downloads/0e5f3b751c370a68c1aa2284ebcc55d2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">latest</span> <span class="pre">Guition</span> <span class="pre">profile</span></code></a>
 to the board root and reset. The profile restores the panel’s color
-mapping and enables two 10-line bounce buffers at 12 MHz to reduce
-sideways drift. The framebuffer stays RGB565. No firmware reflash is
-needed on v0.10.1.</p>
+mapping and enables two 10-line bounce buffers at 10 MHz to reduce
+sideways drift and give redraws more time between refreshes. The framebuffer
+stays RGB565. No firmware reflash is needed. To use the v0.10.2 timing,
+call <code class="docutils literal notranslate"><span class="pre">tft_config.config(freq=12_000_000)</span></code>.</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span>examples/configs/esp32-4848s040c_i/tft_config.py<span class="w"> </span>:
 mpremote<span class="w"> </span>connect<span class="w"> </span><span class="s2">"</span><span class="nv">$PORT</span><span class="s2">"</span><span class="w"> </span>reset
 </pre></div>
 </div>
-<p>Older firmware uses 8 MHz without bounce buffers. For both fixes, install
+<p>Older firmware uses 8 MHz without bounce buffers. For buffered scanout, install
 the dedicated firmware and the updated profile.</p>
 <p>Use the <a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">dedicated</span> <span class="pre">image</span></code></a> with the
 USB-to-serial bridge, often <code class="docutils literal notranslate"><span class="pre">/dev/ttyUSB0</span></code>. Starting with s3lcd v0.10.0,
