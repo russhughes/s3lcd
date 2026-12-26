@@ -301,6 +301,20 @@ before using examples that read buttons.
 
 ### Guition ESP32-4848S040C_I
 
+**Upgrading from v0.10.1?** Copy the [v0.10.2 Guition profile](examples/configs/esp32-4848s040c_i/tft_config.py)
+to the board root and reset. The profile restores the panel's color
+mapping and enables two 10-line bounce buffers at 12 MHz to reduce
+sideways drift. The framebuffer stays RGB565. No firmware reflash is
+needed on v0.10.1.
+
+```sh
+mpremote connect "$PORT" fs cp examples/configs/esp32-4848s040c_i/tft_config.py :
+mpremote connect "$PORT" reset
+```
+
+Older firmware uses 8 MHz without bounce buffers. For both fixes, install
+the dedicated firmware and the updated profile.
+
 Use the [dedicated image](firmware/ESP32_4848S040C_I/firmware.bin) with the
 USB-to-serial bridge, often `/dev/ttyUSB0`. Starting with s3lcd v0.10.0,
 install the board files separately. The example installer handles them
@@ -1626,10 +1640,10 @@ the driver processes per second. The display’s physical refresh rate may be lo
 
 **Max MHz** is the highest verified bus clock or RGB pixel clock on the
 tested unit. Start with the default in your board's `tft_config.py`.
-The Guition and T-RGB H583 results use buffered RGB. The T-RGB measurements
-in this table predate the switch to 10-line bounce buffers. To reproduce
-the original scanout settings with the updated T-RGB profile, use
-`tft_config.config(freq=8_000_000, bounce_buffer_lines=0)`.
+The Guition and T-RGB H583 measurements predate the switch to 10-line
+bounce buffers. To reproduce the original scanout settings, use
+`tft_config.config(freq=12_000_000, bounce_buffer_lines=0)` on the Guition
+and `tft_config.config(freq=8_000_000, bounce_buffer_lines=0)` on the T-RGB.
 
 **Show FPS** measures `show()` alone. The other three columns include a
 one-pixel left shift with black fill on every frame.
@@ -1680,8 +1694,8 @@ sequentially.
 
 The [benchmark](examples/scroll_dma.py) shifted each image left by one pixel
 with black fill for 72 frames. Shift times exclude `show()`. Frame rates
-include it. The T-RGB H583 results below were measured at 8 MHz before
-the profile enabled bounce buffers.
+include it. The Guition and T-RGB H583 results below predate the switch to
+bounce buffers.
 
 | Board | `scroll()` shift | `scroll_dma()` shift | `scroll()` FPS | `scroll_dma()` FPS |
 | --- | ---: | ---: | ---: | ---: |

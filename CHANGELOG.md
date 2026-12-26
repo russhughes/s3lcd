@@ -5,6 +5,22 @@ the driver and its bundled firmware, independently of the MicroPython version.
 
 ## Unreleased
 
+## v0.10.2 — 2026-12-25
+
+### Guition ESP32-4848S040C_I display fixes
+
+**Already on v0.10.1?** Copy the [updated Guition profile](examples/configs/esp32-4848s040c_i/tft_config.py)
+to the board root and reset. All firmware images are unchanged.
+
+- Restore Guition’s ST7701S pixel format setting (`0x3A, 0x60`) to correct
+  color shifts in gradients. Update the board’s `tft_config.py` and restart.
+  Existing RGB565 artwork and firmware need no changes for this correction.
+- The Guition profile defaults to two 10-line RGB bounce buffers at 12 MHz
+  to reduce sideways drift during redraws. Copy the updated
+  [tft_config.py](examples/configs/esp32-4848s040c_i/tft_config.py) and use
+  the dedicated v0.10.1 or later firmware. Older firmware falls back to
+  direct scanout at 8 MHz.
+
 ## v0.10.1 — 2026-12-25
 
 ### RGB display stability

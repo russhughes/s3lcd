@@ -5,6 +5,17 @@ flash and 8 MB octal PSRAM. The UART REPL runs at 115200 baud through
 the board's USB-to-serial bridge. Native USB is disabled because GPIO19
 and GPIO20 carry touch and display signals.
 
+## Upgrade from v0.10.1
+
+The v0.10.2 fixes are in the board profile. With one Guition connected,
+run these commands from the repository root to update the profile and
+restart the board. Keep your existing firmware and touch driver.
+
+```sh
+mpremote fs cp examples/configs/esp32-4848s040c_i/tft_config.py :
+mpremote reset
+```
+
 ## Upgrade from v0.9.0
 
 **Breaking change in s3lcd v0.10.0.** Keep using the dedicated firmware.
@@ -80,6 +91,31 @@ For a rotated display, use the same rotation (0 through 3) for
 
 [Mini Mahjong](../../examples/mahjong/) uses the GT911 touchscreen and
 RGB dirty tracking to play six layouts and resume saved games.
+
+## Incorrect colors in gradients
+
+Keep the ST7701S pixel format command at `0x3A, 0x60` as in Guition’s
+reference initialization. The panel uses its 18-bit input layout with the
+board’s 16 connected RGB data lines. The framebuffer and artwork remain
+RGB565. Setting the panel to `0x50` can turn teal gradients into bright
+blue with abrupt green patches. Copy the updated `tft_config.py` and
+reset the board to correct the colors in every application.
+
+## Sideways drift during redraws
+
+Use the dedicated Guition firmware from s3lcd v0.10.1 or later and copy
+the updated [tft_config.py](../../examples/configs/esp32-4848s040c_i/tft_config.py)
+to the device root. Reset the board after copying. Earlier configurations
+leave the buffers disabled even on new firmware.
+
+The profile defaults to two 10-line bounce buffers at 12 MHz. These use
+19,200 bytes of internal RAM to keep RGB data flowing while the CPU
+accesses PSRAM. Both zero-copy drawing and dirty tracking use this setting.
+To check support explicitly, call `tft_config.config(bounce_buffer_lines=10)`.
+If the panel still drifts, try `tft_config.config(freq=8_000_000)` with
+the same buffers. Older firmware without bounce buffer support defaults
+to direct scanout at 8 MHz. For the original direct scanout timing use
+`tft_config.config(freq=12_000_000, bounce_buffer_lines=0)`.
 
 ## Double buffering
 

@@ -288,10 +288,10 @@ the driver processes per second. The display’s physical refresh rate may be lo
 <h2>Clock and frame rates<a class="headerlink" href="#clock-and-frame-rates" title="Link to this heading"></a></h2>
 <p><strong>Max MHz</strong> is the highest verified bus clock or RGB pixel clock on the
 tested unit. Start with the default in your board’s <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.
-The Guition and T-RGB H583 results use buffered RGB. The T-RGB measurements
-in this table predate the switch to 10-line bounce buffers. To reproduce
-the original scanout settings with the updated T-RGB profile, use
-<code class="docutils literal notranslate"><span class="pre">tft_config.config(freq=8_000_000,</span> <span class="pre">bounce_buffer_lines=0)</span></code>.</p>
+The Guition and T-RGB H583 measurements predate the switch to 10-line
+bounce buffers. To reproduce the original scanout settings, use
+<code class="docutils literal notranslate"><span class="pre">tft_config.config(freq=12_000_000,</span> <span class="pre">bounce_buffer_lines=0)</span></code> on the Guition
+and <code class="docutils literal notranslate"><span class="pre">tft_config.config(freq=8_000_000,</span> <span class="pre">bounce_buffer_lines=0)</span></code> on the T-RGB.</p>
 <p><strong>Show FPS</strong> measures <code class="docutils literal notranslate"><span class="pre">show()</span></code> alone. The other three columns include a
 one-pixel left shift with black fill on every frame.</p>
 <ul class="simple">
@@ -377,8 +377,8 @@ sequentially.</p>
 <h2>Shift time and full-frame updates<a class="headerlink" href="#shift-time-and-full-frame-updates" title="Link to this heading"></a></h2>
 <p>The <a class="reference download internal" download="" href="_downloads/43d785dee177ad5d01d7e1af19c50a0a/scroll_dma.py"><code class="xref download docutils literal notranslate"><span class="pre">benchmark</span></code></a> shifted each image left by one pixel
 with black fill for 72 frames. Shift times exclude <code class="docutils literal notranslate"><span class="pre">show()</span></code>. Frame rates
-include it. The T-RGB H583 results below were measured at 8 MHz before
-the profile enabled bounce buffers.</p>
+include it. The Guition and T-RGB H583 results below predate the switch to
+bounce buffers.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Board</p></th>

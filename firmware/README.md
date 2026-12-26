@@ -40,6 +40,11 @@ image still shifts.
 
 ## Guition ESP32-4848S040C_I
 
+The v0.10.2 [Guition profile](../examples/configs/esp32-4848s040c_i/tft_config.py)
+corrects the panel color mapping and enables two 10-line bounce buffers
+at 12 MHz. If you already use v0.10.1 firmware, copy the new profile to
+the device root and reset. The firmware image is unchanged.
+
 [firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,
 the RGB display driver and common modules for the 16 MB flash and
 8 MB octal PSRAM board. Starting with s3lcd v0.10.0, install
