@@ -18,7 +18,12 @@ the files in this directory.
 the README examples with signatures and expandable parameter notes from
 the `///` comments in `src/s3lcd.c`. The alphabetical index links directly
 to the corresponding classes, methods and functions on that page.
-The bus signatures come from the README. No connected display or ESP-IDF
+The bus signatures come from the README. The firmware page comes from
+`firmware/README.md` and bundles all 14 combined images. Rebuild images
+before refreshing the release documentation. For a method under a topical
+heading, add the method name to `topics` in `generate.py` and include a
+`///` signature in the driver. Check the method in both the API page and
+the alphabetical index. No connected display or ESP-IDF
 installation is needed. The site includes the firmware, Python files and
 screenshots linked from the guides. Other repository links open GitHub.
 

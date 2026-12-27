@@ -24,6 +24,8 @@ This driver is a work in progress. Check your board revision before flashing.
 ## Features
 
 - RGB565 framebuffer, DMA transfers, rotation and alpha blending
+- [Asynchronous full-frame drawing](#asynchronous-spi-and-i80) on SPI and I80
+- [Selectable DMA staging buffers](#dma-staging-buffers) for block transfers
 - Lines, rectangles, circles, polygons and bitmap sprites
 - Bitmap fonts, converted TrueType fonts and Hershey vector fonts
 - JPEG decoding with [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html),
@@ -336,6 +338,14 @@ The 1.9-inch LCD uses an ST7789 on I80. Follow [Getting started](#getting-starte
 for this model. Check the panel type before choosing between the LCD and
 AMOLED configurations.
 
+At 20 MHz, [asynchronous I80](#asynchronous-spi-and-i80) raised the
+native 320 × 170 frame rate in The Sunless Vault from 35.0 to 42.2 FPS.
+With a 160 × 85 camera scaled to the panel, it rose from 49.5 to 64.3 FPS.
+Each result covers 360 scripted frames across three floors, including
+the HUD, game logic, controller polling and all display transfers.
+The controller was disconnected. These figures measure frames sent to
+the panel, independently of its physical refresh rate.
+
 ### LilyGO T-Display-S3 AMOLED
 
 The 1.91-inch AMOLED and the 1.9-inch LCD share the same 16 MiB octal
@@ -349,14 +359,14 @@ Lite models have different hardware.
 ### LilyGO T-Display-S3 Pro
 
 The [Pro configuration](examples/configs/t-display-s3-pro/tft_config.py)
-drives the ST7796U over 80 MHz SPI. The visible area starts 49 pixels
+drives the ST7796U over 40 MHz SPI by default. The visible area starts 49 pixels
 into the controller RAM. Use `tft_config.WIDE` for 480 × 222 landscape
 and pass the same rotation to the [touch driver](examples/configs/t-display-s3-pro/).
 [Mini Mahjong](examples/mahjong/README.md#t-display-s3-pro) uses the touchscreen.
 
-We verified colors, text, borders and fine lines at 80 MHz in landscape
-orientation. If you see display artifacts, set `pclk=40_000_000` in
-`tft_config.py` to use 40 MHz.
+The test panel also displayed colors, text, borders and fine lines correctly
+at 80 MHz in landscape orientation. To repeat that test, set
+`pclk=80_000_000` in `tft_config.py` and check for stray pixels during motion.
 
 For continuous scrolling, see the [landscape benchmarks](#earlier-landscape-measurements).
 Using `scroll()` in place saves 213,120 bytes on this board. Large opaque
@@ -372,8 +382,11 @@ uses the [CPU fallback](#dma-implementation-and-limitations).
 
 Use the octal image for the original 16 MiB model with OPI PSRAM.
 The [T-Embed configuration](examples/configs/t-embed/tft_config.py) uses
-80 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
-If your panel shows transfer errors, try `pclk=40_000_000` in `tft_config.py`.
+40 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
+The test panel showed stray red pixels at 80 MHz. Use `config(pclk=...)`
+to override the clock for one display. The profile sets `ASYNC_SPI = True`
+for games that use [asynchronous SPI](#asynchronous-spi-and-i80). Existing calls
+to `show()` still wait for the complete frame.
 The example button mapping uses GPIO 17 and 18 for external inputs.
 
 For the built-in wheel, use [tft_rotary.py](examples/configs/t-embed/tft_rotary.py).
@@ -423,9 +436,8 @@ Both versions share the same display configuration. Check the
 the 4 MiB image for FN4R2 or the 8 MiB image for N8.
 
 The [display configuration](examples/configs/t-qt-pro/tft_config.py) uses
-the flash size reported by `esp.flash_size()` to select the SPI clock.
-The 4 MiB FN4R2 defaults to 80 MHz. The 8 MiB N8 stays at 40 MHz.
-If you see display artifacts, set `PCLK = 40_000_000` in `tft_config.py`.
+40 MHz SPI on both versions. The earlier 80 MHz test used the FN4R2.
+To reproduce it on that model, set `PCLK = 80_000_000` in `tft_config.py`.
 
 ### LilyGO T-RGB H583
 
@@ -564,10 +576,10 @@ shows DC on GPIO8, CS on GPIO9, SCK on GPIO10, MOSI on GPIO11, reset on
 GPIO12 and backlight on GPIO40. BOOT on GPIO0 is the only onboard game button.
 
 The [Waveshare configuration](examples/configs/gc9a01/tft_config.py) uses
-80 MHz SPI. We verified colors and all four rotations on this board. A
+40 MHz SPI by default. We verified colors and all four rotations. A
 120-frame test with double-buffered DMA and the default 16 rows averaged
 45.2 fps at 80 MHz and 29.7 fps at 40 MHz. Each frame filled the screen,
-drew a vertical line and called `show()`. If you see display artifacts, set `pclk=40_000_000` in `tft_config.py`.
+drew a vertical line and called `show()`.
 
 With the 16 MiB s3lcd firmware installed and only this board connected,
 run the color test from the repository root. Check that the centered labels
@@ -702,6 +714,7 @@ and pass it to [ESPLCD](#esplcd-constructor).
 | [Choose a bus](#bus-configuration) | [SPI and QSPI](#spi_bus) · [I80](#i80_bus) · [RGB](#rgb_bus) |
 | Configure a panel | [ESPLCD](#esplcd-constructor) · [Custom initialization](#custom-initialization) · [Custom rotations](#custom-rotations) |
 | Start a display or change its orientation | [Display control](#display-control) |
+| Present complete frames | [Blocking show](#show) · [Asynchronous SPI and I80](#asynchronous-spi-and-i80) · [DMA staging buffers](#dma-staging-buffers) |
 | Draw pixels, lines or shapes | [Drawing primitives](#drawing-primitives) · [Polygons](#polygons) |
 | Measure and draw a label | [Fixed-width](#fixed-width-bitmap-text) · [Proportional](#proportional-and-monospaced-bitmap-text) · [Vector](#hershey-vector-text) |
 | Draw a sprite or photograph | [RGB565](#raw-rgb565-pixels) · [Bitmap](#bitmap-tuples-and-modules) · [JPEG](#jpeg-drawing-and-decoding) · [PNG](#png-drawing-and-screenshots) |
@@ -720,6 +733,13 @@ The [driver source](src/s3lcd.c) contains the C implementations and
 MicroPython method registrations.
 
 ### API compatibility notes
+
+**SPI and I80 upgrades.** Existing `show()` calls still wait for the frame.
+I80 may now use one extra DMA buffer. To recover that memory on a small
+board, call `display.dma_buffers(1)` after `display.init()`. Use
+`hasattr(display, "dma_buffers")` before calling it on older firmware.
+The T-Embed profile now requests 40 MHz. Copy the updated
+[configuration](examples/configs/t-embed/tft_config.py) separately.
 
 **Guition upgrade to v0.10.0** — The dedicated image no longer freezes
 `tft_config` or `gt911`. Before a non-erasing upgrade, back up customized
@@ -789,6 +809,9 @@ be positional.
 - `pclk` Requested SPI clock in Hz. Start with the default 40 MHz
   (`40_000_000`). If your display controller and wiring support it, try
   `pclk=80_000_000` for 80 MHz. Lower the clock if you see display errors.
+  All supplied SPI display profiles default to 40 MHz. After changing
+  the clock, copy `tft_config.py` to the board and reset it. Check moving
+  graphics for stray pixels or streaks. No firmware rebuild is needed.
   On ESP32-S3 with ESP-IDF 5.5.1, requests for 50 or 60 MHz select 40 MHz,
   and requests above 60 MHz through 80 MHz select 80 MHz.
 - `lcd_cmd_bits` and `lcd_param_bits` set the command and parameter widths in bits. Both default to 8.
@@ -913,11 +936,11 @@ DMA-capable memory. Reduce `dma_rows` to lower this allocation. Call
 `2 * width * height` bytes. See [RGB buffering](#rgb_bus) for the memory
 cost of each RGB mode.
 
-SPI and QSPI use two DMA buffers when memory permits. While one block is
+SPI, QSPI and I80 use two DMA buffers for multi-block transfers when memory permits. While one block is
 sent, the driver copies the next block from the framebuffer and swaps
 color bytes if requested. Each buffer uses `2 × max(width, height) × dma_rows`
 bytes. On a 240 × 240 display at 16 rows, that's 7,680 bytes per buffer.
-If the second buffer doesn't fit, the driver uses one buffer, as I80 does.
+If the second buffer doesn't fit, the driver uses one buffer.
 In either case, `show()` waits for the final transfer before returning.
 
 With `software_rotation=True`, the driver leaves the controller orientation
@@ -930,6 +953,28 @@ of the native rows rotated by 180°. The second receives the remaining rows.
 Both receive the same initialization and controller commands. Use a
 dedicated bus because both chip selects stay active between frames.
 The driver waits for the last DMA transfer on each panel before switching.
+
+#### DMA staging buffers
+
+After `display.init()`, use `display.dma_buffers()` to read the current
+number of staging buffers on SPI or I80. Call `display.dma_buffers(2)`
+to allocate a second buffer or `display.dma_buffers(1)` to release it.
+The method returns the active count. Change the setting between frames,
+outside a `pipeline()` callback.
+
+A second buffer lets the CPU copy the next group of rows while DMA sends
+the previous group. Both `show()` and `pipeline()` use this setting.
+At 320 × 170 with 16 rows per block, the extra buffer costs 10,240 bytes
+of DMA-capable memory. If allocation fails, the display remains in
+single-buffer mode and raises `OSError(ENOMEM)`. The two full framebuffers
+used by `pipeline()` are separate from these small staging buffers.
+
+On a 20 MHz T-Display-S3, a repeated 320 × 170 `show()` took 7.99 ms
+with one staging buffer and 6.32 ms with two. In a separate three-floor
+Vault comparison, native blocking gameplay rose from 35.0 to 37.6 FPS.
+Native `pipeline()` gameplay rose from 42.3 to 42.8 FPS across two
+runs with reversed buffer order. Rendering already overlaps most of the
+transfer in that mode.
 
 #### DMA timeouts
 
@@ -1013,6 +1058,64 @@ Call `display.deinit()` to release the panel, buffers and bus. Prefer
 shutdown code also runs. Use `try` and `finally` to release the display
 even if the program stops with Ctrl-C. To start again, create a new
 display object. Reinitializing an SPI or I80 object raises `ValueError`.
+
+#### Asynchronous SPI and I80
+
+`display.pipeline(draw, count)` calls a zero-argument function once per frame.
+The first call draws a complete frame. The driver then sends that frame by DMA
+while the next call draws into a second RGB565 buffer. The method returns
+after the final transfer and leaves the last frame available for drawing.
+
+Use a positive frame count and redraw every pixel each time. The call
+runs the batch synchronously from Python’s perspective. Poll input inside
+`draw` for responsive controls. Use `show()` for partial redraws. The temporary
+framebuffer costs `width × height × 2` bytes (108,800 bytes at 320 × 170),
+plus the sender task and synchronization objects. Use one SPI or I80 display with
+hardware rotation. RGB, dual panels and software rotation are unsupported.
+The pipeline inherits the display’s [DMA staging buffers](#dma-staging-buffers).
+On the T-Display-S3, Vault calls `display.dma_buffers(1)` after initialization
+to reclaim 10 KiB while retaining asynchronous full-frame transfers.
+
+This example uses the T-Embed or the parallel T-Display-S3 profile.
+
+```python
+import tft_config
+
+display = tft_config.config(rotation=tft_config.WIDE)
+display.init()
+x = 0
+
+def draw():
+    """Draw one complete frame of a moving white square."""
+    global x
+    display.fill(0)
+    display.fill_rect(x, 40, 16, 16, 0xffff)
+    x = (x + 2) % (display.width() - 15)
+
+try:
+    use_pipeline = (getattr(tft_config, "ASYNC_SPI", False)
+                    or (getattr(tft_config, "BOARD", "") == "t-display-s3"
+                        and hasattr(display, "dma_buffers")))
+    if use_pipeline and hasattr(display, "pipeline"):
+        display.pipeline(draw, 120)
+    else:
+        for _ in range(120):
+            draw()
+            display.show()
+finally:
+    display.deinit()
+```
+
+Keep `show()`, panel commands, DMA scrolling and teardown outside the
+callback. These operations raise `OSError` with code 16 (busy) during a batch.
+If the callback raises, the driver waits for any submitted frame, releases
+the worker and propagates the exception. Redraw the full screen before
+resuming. The usual [DMA timeout rules](#dma-timeouts) apply.
+
+The [combined firmware images](firmware/README.md) support both buses.
+Earlier experimental SPI-only builds expose `pipeline()` but reject I80.
+The example checks for `dma_buffers()` on the T-Display-S3 to distinguish
+the current images from those builds. It uses `show()` on older firmware.
 
 #### `show()`
 
@@ -1615,6 +1718,12 @@ in [Supported devices](#supported-devices). Board names link to setup notes.
 A dash (—) means no confirmed measurement. FPS measures how many frames
 the driver processes per second. The display’s physical refresh rate may be lower.
 
+The table records earlier measurements. The T-Embed, T-Display-S3 Pro,
+T-QT Pro FN4R2 and Waveshare ESP32-S3-LCD-1.28 were tested at 80 MHz SPI.
+Their profiles now default to 40 MHz. The T-Display-S3 LCD row used one
+I80 staging buffer. See the [staging comparison](#dma-staging-buffers)
+for measurements with two buffers.
+
 | Board | Pixels | Bus | Tested MHz | Show FPS | CPU FPS | DMA FPS | Combined FPS |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | [Banana Pi BPI-Centi-S3](#banana-pi-bpi-centi-s3) | 320×170 | I80 | — | — | — | — | — |
@@ -1637,6 +1746,19 @@ the driver processes per second. The display’s physical refresh rate may be lo
 | [M5Stack CoreS3](#m5stack-cores3) | 320×240 | SPI | — | — | — | — | — |
 | [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128) | 240×240 | SPI | 80 | 68.63 | 45.45 | 43.89 | 61.87 |
 | [WT32-SC01 Plus N16R2](#wt32-sc01-plus) | 480×320 | I80 | 20 | 35.66 | 20.30 | 20.50 | 25.51 |
+
+### Full-frame pipeline results
+
+The Sunless Vault rendered a 320 × 170 view with the HUD and controller
+polling enabled. Each measurement covered 120 scripted frames on each of
+three floors with no controller connected. The pipeline timings include
+worker startup and the last transfer. These figures measure the full game
+loop, including the time spent drawing and transferring pixels.
+
+| Display | Bus clock | Blocking `show()` | `pipeline()` |
+| --- | ---: | ---: | ---: |
+| T-Embed | 40 MHz SPI | 22.5 FPS | 37.3 FPS |
+| T-Display-S3 LCD | 20 MHz I80, one staging buffer | 35.0 FPS | 42.2 FPS |
 
 ### Clock and frame rates
 

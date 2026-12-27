@@ -72,9 +72,8 @@ _ROTATIONS = (
 def config(rotation=0, options=0):
     """Configure the display and enable the backlight."""
     # Full-screen test with double-buffered DMA: 45 fps at 80 MHz, 30 fps at 40 MHz.
-    # Set pclk=40_000_000 if you see display artifacts.
     bus = s3lcd.SPI_BUS(
-        1, mosi=11, sck=10, dc=8, cs=9, pclk=80_000_000, swap_color_bytes=True
+        1, mosi=11, sck=10, dc=8, cs=9, pclk=40_000_000, swap_color_bytes=True
     )
     tft = s3lcd.ESPLCD(
         bus,

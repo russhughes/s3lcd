@@ -44,9 +44,8 @@ def config(rotation=0, options=0):
     Pin(14, Pin.OUT, value=1)  # Deselect the SD card on the shared SPI bus.
     bl = Pin(48, Pin.OUT, value=0)
     sleep_ms(120)
-    # Reduce to 40 MHz if your panel shows display artifacts.
     bus = s3lcd.SPI_BUS(
-        1, mosi=17, sck=18, dc=9, cs=39, pclk=80_000_000, swap_color_bytes=True
+        1, mosi=17, sck=18, dc=9, cs=39, pclk=40_000_000, swap_color_bytes=True
     )
     display = s3lcd.ESPLCD(
         bus, 222, 480, reset=47, rotation=rotation, rotations=_ROTATIONS,

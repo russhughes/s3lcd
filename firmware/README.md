@@ -1,6 +1,6 @@
 # ESP32-S3 Firmware
 
-These images include all 40 Python modules in [`modules/`](../modules/).
+These 14 combined MicroPython v1.29.0 images include all 40 Python modules in [`modules/`](../modules/).
 Fonts and helpers such as `vga1_8x8`, `NotoSans_32`, and `sdcard` can be
 imported directly without copying files to the device.
 
@@ -12,6 +12,21 @@ colors on `clear()`, `fill()`, `pixel()`, `line()` and `fill_rect()`.
 [DMA scrolling](../README.md#dma-scrolling) is available on SPI, QSPI,
 I80 and RGB displays. Large opaque full-width RGB565 copies use DMA
 automatically when resources are available.
+
+## SPI and I80 transfers
+
+All images include [`pipeline(draw, count)`](../README.md#asynchronous-spi-and-i80)
+for full-frame animations and [`dma_buffers()`](../README.md#dma-staging-buffers)
+for choosing one or two staging buffers. Existing `show()` calls remain
+synchronous. I80 now requests a second DMA buffer for multi-block transfers
+and falls back to one if memory is tight.
+
+For the T-Embed, copy the [40 MHz profile](../examples/configs/t-embed/tft_config.py)
+to the device root. For the T-Display-S3 LCD, use its
+[20 MHz I80 profile](../examples/configs/t-display-s3/tft_config.py).
+Both use the [16 MiB octal image](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin).
+The Python profiles are separate from the images. Updating a profile alone
+cannot add native methods to older firmware.
 
 ## RGB displays and the T-RGB H583
 
@@ -43,7 +58,8 @@ image still shifts.
 The latest [Guition profile](../examples/configs/esp32-4848s040c_i/tft_config.py)
 corrects the panel color mapping and enables two 10-line bounce buffers
 at 10 MHz. If you already use v0.10.1 or later firmware, copy the new profile to
-the device root and reset. The firmware image is unchanged.
+the device root and reset to apply the RGB timing change. The SPI and I80
+pipeline does not apply to the Guition RGB panel.
 
 [firmware.bin](ESP32_4848S040C_I/firmware.bin) includes MicroPython v1.29.0,
 the RGB display driver and common modules for the 16 MB flash and

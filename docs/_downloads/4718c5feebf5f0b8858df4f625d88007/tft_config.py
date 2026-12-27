@@ -1,13 +1,11 @@
 """LILYGO T-QT Pro GC9107 128x128 display"""
 
-import esp
 from machine import Pin, freq
 import s3lcd
 
 BOARD = "t-qt-pro"
 
-# The 4 MiB FN4R2 was tested at 80 MHz. Keep the N8 at 40 MHz.
-PCLK = 80_000_000 if esp.flash_size() == 4 * 1024 * 1024 else 40_000_000
+PCLK = 40_000_000  # Shared by the FN4R2 and N8.
 
 TFA = 0
 BFA = 0

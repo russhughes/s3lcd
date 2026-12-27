@@ -47,6 +47,7 @@
 <li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">ESP32-S3 Firmware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Board-specific notes</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#memory-variants-and-buttons">Memory variants and buttons</a></li>
@@ -187,6 +188,13 @@ RGB timing, buffering and panel and touchscreen tests.</p>
 <p>The 1.9-inch LCD uses an ST7789 on I80. Follow <a class="reference internal" href="getting-started.html"><span class="std std-doc">Getting started</span></a>
 for this model. Check the panel type before choosing between the LCD and
 AMOLED configurations.</p>
+<p>At 20 MHz, <a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref">asynchronous I80</span></a> raised the
+native 320 × 170 frame rate in The Sunless Vault from 35.0 to 42.2 FPS.
+With a 160 × 85 camera scaled to the panel, it rose from 49.5 to 64.3 FPS.
+Each result covers 360 scripted frames across three floors, including
+the HUD, game logic, controller polling and all display transfers.
+The controller was disconnected. These figures measure frames sent to
+the panel, independently of its physical refresh rate.</p>
 </section>
 <section id="lilygo-t-display-s3-amoled">
 <h2>LilyGO T-Display-S3 AMOLED<a class="headerlink" href="#lilygo-t-display-s3-amoled" title="Link to this heading"></a></h2>
@@ -201,13 +209,13 @@ Lite models have different hardware.</p>
 <section id="lilygo-t-display-s3-pro">
 <h2>LilyGO T-Display-S3 Pro<a class="headerlink" href="#lilygo-t-display-s3-pro" title="Link to this heading"></a></h2>
 <p>The <a class="reference download internal" download="" href="_downloads/8d0991e1ee80f777e14fde066a92000b/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">Pro</span> <span class="pre">configuration</span></code></a>
-drives the ST7796U over 80 MHz SPI. The visible area starts 49 pixels
+drives the ST7796U over 40 MHz SPI by default. The visible area starts 49 pixels
 into the controller RAM. Use <code class="docutils literal notranslate"><span class="pre">tft_config.WIDE</span></code> for 480 × 222 landscape
 and pass the same rotation to the <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/examples/configs/t-display-s3-pro/">touch driver</a>.
 <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/mahjong/README.md#t-display-s3-pro">Mini Mahjong</a> uses the touchscreen.</p>
-<p>We verified colors, text, borders and fine lines at 80 MHz in landscape
-orientation. If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in
-<code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to use 40 MHz.</p>
+<p>The test panel also displayed colors, text, borders and fine lines correctly
+at 80 MHz in landscape orientation. To repeat that test, set
+<code class="docutils literal notranslate"><span class="pre">pclk=80_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> and check for stray pixels during motion.</p>
 <p>For continuous scrolling, see the <a class="reference internal" href="performance-comparisons.html#earlier-landscape-measurements"><span class="std std-ref">landscape benchmarks</span></a>.
 Using <code class="docutils literal notranslate"><span class="pre">scroll()</span></code> in place saves 213,120 bytes on this board. Large opaque
 RGB565 blits can still use DMA automatically.</p>
@@ -222,8 +230,11 @@ uses the <a class="reference internal" href="driver-api.html#dma-implementation-
 <h2>LilyGO T-Embed<a class="headerlink" href="#lilygo-t-embed" title="Link to this heading"></a></h2>
 <p>Use the octal image for the original 16 MiB model with OPI PSRAM.
 The <a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">T-Embed</span> <span class="pre">configuration</span></code></a> uses
-80 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
-If your panel shows transfer errors, try <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.
+40 MHz SPI and landscape rotation 3 with the rotary wheel on the right.
+The test panel showed stray red pixels at 80 MHz. Use <code class="docutils literal notranslate"><span class="pre">config(pclk=...)</span></code>
+to override the clock for one display. The profile sets <code class="docutils literal notranslate"><span class="pre">ASYNC_SPI</span> <span class="pre">=</span> <span class="pre">True</span></code>
+for games that use <a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref">asynchronous SPI</span></a>. Existing calls
+to <code class="docutils literal notranslate"><span class="pre">show()</span></code> still wait for the complete frame.
 The example button mapping uses GPIO 17 and 18 for external inputs.</p>
 <p>For the built-in wheel, use <a class="reference download internal" download="" href="_downloads/c389942e55b61bbbd26cf82c22329913/tft_rotary.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_rotary.py</span></code></a>.
 It reads GPIO 1 and 2 with MicroPython’s hardware <code class="docutils literal notranslate"><span class="pre">machine.Encoder</span></code> and
@@ -265,9 +276,8 @@ default calibration comes from one panel. If taps are offset, use
 <a class="reference external" href="https://github.com/Xinyuan-LilyGO/T-QT">LilyGO part numbers</a> and select
 the 4 MiB image for FN4R2 or the 8 MiB image for N8.</p>
 <p>The <a class="reference download internal" download="" href="_downloads/4718c5feebf5f0b8858df4f625d88007/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">display</span> <span class="pre">configuration</span></code></a> uses
-the flash size reported by <code class="docutils literal notranslate"><span class="pre">esp.flash_size()</span></code> to select the SPI clock.
-The 4 MiB FN4R2 defaults to 80 MHz. The 8 MiB N8 stays at 40 MHz.
-If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">PCLK</span> <span class="pre">=</span> <span class="pre">40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.</p>
+40 MHz SPI on both versions. The earlier 80 MHz test used the FN4R2.
+To reproduce it on that model, set <code class="docutils literal notranslate"><span class="pre">PCLK</span> <span class="pre">=</span> <span class="pre">80_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.</p>
 </section>
 <section id="lilygo-t-rgb-h583">
 <h2>LilyGO T-RGB H583<a class="headerlink" href="#lilygo-t-rgb-h583" title="Link to this heading"></a></h2>
@@ -407,10 +417,10 @@ The <a class="reference external" href="https://files.waveshare.com/wiki/ESP32-S
 shows DC on GPIO8, CS on GPIO9, SCK on GPIO10, MOSI on GPIO11, reset on
 GPIO12 and backlight on GPIO40. BOOT on GPIO0 is the only onboard game button.</p>
 <p>The <a class="reference download internal" download="" href="_downloads/742bbe0088ee5f5113718c5d595d4363/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">Waveshare</span> <span class="pre">configuration</span></code></a> uses
-80 MHz SPI. We verified colors and all four rotations on this board. A
+40 MHz SPI by default. We verified colors and all four rotations. A
 120-frame test with double-buffered DMA and the default 16 rows averaged
 45.2 fps at 80 MHz and 29.7 fps at 40 MHz. Each frame filled the screen,
-drew a vertical line and called <code class="docutils literal notranslate"><span class="pre">show()</span></code>. If you see display artifacts, set <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>.</p>
+drew a vertical line and called <code class="docutils literal notranslate"><span class="pre">show()</span></code>.</p>
 <p>With the 16 MiB s3lcd firmware installed and only this board connected,
 run the color test from the repository root. Check that the centered labels
 match the background colors. The round bezel hides the framebuffer corners.</p>

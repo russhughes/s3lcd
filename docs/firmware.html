@@ -1,0 +1,250 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32-S3 Firmware &mdash; s3lcd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Getting started" href="getting-started.html" />
+    <link rel="prev" title="Supported devices" href="supported-devices.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            s3lcd
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Using s3lcd</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">ESP32-S3 Firmware</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#spi-and-i80-transfers">SPI and I80 transfers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#rgb-displays-and-the-t-rgb-h583">RGB displays and the T-RGB H583</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#guition-esp32-4848s040c-i">Guition ESP32-4848S040C_I</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unexpected-maker">Unexpected Maker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#generic-esp32-s3">Generic ESP32-S3</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#choosing-an-image-for-a-display-board">Choosing an image for a display board</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Programming</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-comparisons.html">Performance comparisons</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-the-firmware.html">Building the firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgments.html">Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">s3lcd</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">ESP32-S3 Firmware</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="esp32-s3-firmware">
+<h1>ESP32-S3 Firmware<a class="headerlink" href="#esp32-s3-firmware" title="Link to this heading"></a></h1>
+<p>These 14 combined MicroPython v1.29.0 images include all 40 Python modules in <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/modules/"><code class="docutils literal notranslate"><span class="pre">modules/</span></code></a>.
+Fonts and helpers such as <code class="docutils literal notranslate"><span class="pre">vga1_8x8</span></code>, <code class="docutils literal notranslate"><span class="pre">NotoSans_32</span></code>, and <code class="docutils literal notranslate"><span class="pre">sdcard</span></code> can be
+imported directly without copying files to the device.</p>
+<p><strong>Upgrading an existing program?</strong> Read the <a class="reference internal" href="driver-api.html#api-compatibility-notes"><span class="std std-ref">API compatibility notes</span></a>
+before flashing. These builds change alpha blending, explicit scroll fills,
+negative outline rotations and buffer validation. They also support omitted
+colors on <code class="docutils literal notranslate"><span class="pre">clear()</span></code>, <code class="docutils literal notranslate"><span class="pre">fill()</span></code>, <code class="docutils literal notranslate"><span class="pre">pixel()</span></code>, <code class="docutils literal notranslate"><span class="pre">line()</span></code> and <code class="docutils literal notranslate"><span class="pre">fill_rect()</span></code>.</p>
+<p><a class="reference internal" href="driver-api.html#dma-scrolling"><span class="std std-ref">DMA scrolling</span></a> is available on SPI, QSPI,
+I80 and RGB displays. Large opaque full-width RGB565 copies use DMA
+automatically when resources are available.</p>
+<section id="spi-and-i80-transfers">
+<h2>SPI and I80 transfers<a class="headerlink" href="#spi-and-i80-transfers" title="Link to this heading"></a></h2>
+<p>All images include <a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">pipeline(draw,</span> <span class="pre">count)</span></code></span></a>
+for full-frame animations and <a class="reference internal" href="driver-api.html#dma-staging-buffers"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">dma_buffers()</span></code></span></a>
+for choosing one or two staging buffers. Existing <code class="docutils literal notranslate"><span class="pre">show()</span></code> calls remain
+synchronous. I80 now requests a second DMA buffer for multi-block transfers
+and falls back to one if memory is tight.</p>
+<p>For the T-Embed, copy the <a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">40</span> <span class="pre">MHz</span> <span class="pre">profile</span></code></a>
+to the device root. For the T-Display-S3 LCD, use its
+<a class="reference download internal" download="" href="_downloads/6f3865d23cd3bdfa20964b3259e2d741/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">20</span> <span class="pre">MHz</span> <span class="pre">I80</span> <span class="pre">profile</span></code></a>.
+Both use the <a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span> <span class="pre">image</span></code></a>.
+The Python profiles are separate from the images. Updating a profile alone
+cannot add native methods to older firmware.</p>
+</section>
+<section id="rgb-displays-and-the-t-rgb-h583">
+<h2>RGB displays and the T-RGB H583<a class="headerlink" href="#rgb-displays-and-the-t-rgb-h583" title="Link to this heading"></a></h2>
+<p>All 14 images include the <a class="reference internal" href="driver-api.html#rgb-bus"><span class="std std-ref">RGB_BUS</span></a>
+<code class="docutils literal notranslate"><span class="pre">bounce_buffer_lines</span></code> option. It stages rows in internal RAM to reduce
+image drift when other tasks use PSRAM. The default is zero, so existing
+RGB configurations keep their current behavior unless they enable it.
+SPI and I80 displays need no configuration changes.</p>
+<p>For the <strong>LilyGO T-RGB H583</strong>, install the
+<a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">octal</span> <span class="pre">image</span></code></a>
+and update <a class="reference download internal" download="" href="_downloads/342c4d7af91b37af256ef24c1bdbf9ce/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a>.
+From the s3lcd repository root, run</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mpremote<span class="w"> </span>fs<span class="w"> </span>cp<span class="w"> </span>examples/configs/t-rgb/tft_config.py<span class="w"> </span>:
+mpremote<span class="w"> </span>reset
+</pre></div>
+</div>
+<p>The new profile uses two 10-line buffers at 8 MHz, consuming 19,200 bytes
+of internal RAM. If you keep v0.10.0 firmware, the same profile falls back
+to 6 MHz without bounce buffers. Use the
+<a class="reference internal" href="board-specific-notes.html#lilygo-t-rgb-h583"><span class="std std-ref">display and touch test</span></a> to check alignment.
+See <a class="reference internal" href="getting-started.html#rgb-display-troubleshooting"><span class="std std-ref">RGB troubleshooting</span></a> if the
+image still shifts.</p>
+</section>
+<section id="guition-esp32-4848s040c-i">
+<h2>Guition ESP32-4848S040C_I<a class="headerlink" href="#guition-esp32-4848s040c-i" title="Link to this heading"></a></h2>
+<p>The latest <a class="reference download internal" download="" href="_downloads/0e5f3b751c370a68c1aa2284ebcc55d2/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">Guition</span> <span class="pre">profile</span></code></a>
+corrects the panel color mapping and enables two 10-line bounce buffers
+at 10 MHz. If you already use v0.10.1 or later firmware, copy the new profile to
+the device root and reset to apply the RGB timing change. The SPI and I80
+pipeline does not apply to the Guition RGB panel.</p>
+<p><a class="reference download internal" download="" href="_downloads/c80d2bc9820effee8337e494a010708f/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware.bin</span></code></a> includes MicroPython v1.29.0,
+the RGB display driver and common modules for the 16 MB flash and
+8 MB octal PSRAM board. Starting with s3lcd v0.10.0, install
+<code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tft_touch.py</span></code> separately. Read the
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/boards/ESP32_4848S040C_I/README.md#upgrade-from-v090">upgrade instructions</a>
+before flashing the combined image at offset 0.
+<a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/boards/ESP32_4848S040C_I/">Build instructions and display test</a></p>
+</section>
+<section id="unexpected-maker">
+<h2>Unexpected Maker<a class="headerlink" href="#unexpected-maker" title="Link to this heading"></a></h2>
+<p>The <a class="reference download internal" download="" href="_downloads/7e31db6881836d6198fbeb3d26e96c66/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">FeatherS3</span></code></a>, <a class="reference download internal" download="" href="_downloads/e7b933b986f4e8ca9718c107c7829f49/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">NanoS3</span></code></a>,
+<a class="reference download internal" download="" href="_downloads/aceda789078c7f36a430c94bbb142b2d/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">ProS3</span></code></a>, and <a class="reference download internal" download="" href="_downloads/3f4ad830d9422b1196cd41a59ea929d7/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">TinyS3</span></code></a> images
+also include their respective <code class="docutils literal notranslate"><span class="pre">feathers3</span></code>, <code class="docutils literal notranslate"><span class="pre">nanos3</span></code>, <code class="docutils literal notranslate"><span class="pre">pros3</span></code>, and <code class="docutils literal notranslate"><span class="pre">tinys3</span></code>
+modules. <a class="reference download internal" download="" href="_downloads/71f130ab078a89c7ab9a6b46190b96d7/firmware.bin"><code class="xref download docutils literal notranslate"><span class="pre">TinyWATCH</span> <span class="pre">S3</span></code></a> uses the standard
+ESP32 manifest plus the project modules.</p>
+<p>These MicroPython v1.29.0 builds use the upstream board settings. MicroPython
+detects the physical flash capacity at startup and uses the space after the
+first 2 MiB for the filesystem.</p>
+</section>
+<section id="generic-esp32-s3">
+<h2>Generic ESP32-S3<a class="headerlink" href="#generic-esp32-s3" title="Link to this heading"></a></h2>
+<p>These MicroPython v1.29.0 images include s3lcd. Match the flash capacity
+and PSRAM interface to your board. The capacity in the filename refers to
+flash, independent of how much PSRAM is installed. Flash the combined image
+at offset 0. Supply a <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> for the display wiring.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Flash</p></th>
+<th class="head"><p>Quad PSRAM or no PSRAM</p></th>
+<th class="head"><p>Octal PSRAM</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>4 MiB</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9e629a801e195d7851bdd058da82793e/firmware_4MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_4MiB.bin</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/2e49ff89971ee4017957f7639440b0ca/firmware_SPIRAM_OCT_4MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_SPIRAM_OCT_4MiB.bin</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>8 MiB</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/9c1b061451933fee5452a4e3f739cae0/firmware_8MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_8MiB.bin</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/89b5bfc3d70f6ebbd918e03f400f7e29/firmware_SPIRAM_OCT_8MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_SPIRAM_OCT_8MiB.bin</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p>16 MiB</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/15f1095c95ec67b3e43e66b67e5f9838/firmware_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_16MiB.bin</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_SPIRAM_OCT_16MiB.bin</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>32 MiB</p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/7cb79af8efcb16908bc36248dcd139d9/firmware_32MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_32MiB.bin</span></code></a></p></td>
+<td><p><a class="reference download internal" download="" href="_downloads/6a1fa66e30edbda648b938e1dde08b3b/firmware_SPIRAM_OCT_32MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware_SPIRAM_OCT_32MiB.bin</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+<section id="choosing-an-image-for-a-display-board">
+<h3>Choosing an image for a display board<a class="headerlink" href="#choosing-an-image-for-a-display-board" title="Link to this heading"></a></h3>
+<p>Use the <a class="reference internal" href="supported-devices.html"><span class="std std-doc">board and configuration table</span></a>
+to match your model and memory variant to a firmware image, <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code>
+and any additional files. Check the PSRAM interface independently of the
+display bus. For example, the T-Display-S3 LCD and AMOLED use the same
+16 MiB octal image with different display configurations.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">firmware-generic</span></code> from the repository root to rebuild all eight images.
+See the <a class="reference internal" href="building-the-firmware.html#generic-esp32-s3-flash-sizes"><span class="std std-ref">build instructions</span></a>.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="supported-devices.html" class="btn btn-neutral float-left" title="Supported devices" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="getting-started.html" class="btn btn-neutral float-right" title="Getting started" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Russ Hughes.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

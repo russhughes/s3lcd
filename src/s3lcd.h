@@ -107,9 +107,10 @@ typedef struct _s3lcd_obj_t {
 #endif
     uint16_t dma_rows;                      // dma transfer buffer height in rows
     uint16_t *dma_buffer;                   // dma transfer buffer
-    uint16_t *dma_buffer_alt;               // optional second SPI staging buffer
+    uint16_t *dma_buffer_alt;               // optional second SPI or I80 staging buffer
     bool software_rotation;                 // rotate SPI pixels in DMA staging
     int8_t dual_cs[2];                     // opposing SPI panels, -1 for a single panel
+    int dma_init_core;
     s3lcd_dma_t dma;                        // SPI / I80 completion and ownership
     size_t dma_buffer_size;                 // dma transfer buffer size in bytes
     uint16_t *work_buffer;                  // work frame buffer

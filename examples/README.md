@@ -11,6 +11,13 @@
 3. For a game, check the [controls](#game-compatibility) before uploading.
    Add `--dry-run` to any install command to preview the files.
 
+All SPI display profiles default to 40 MHz. To update an existing installation,
+copy the matching `tft_config.py` to the board and reset it. Check moving
+graphics as well as static colors. The [T-Embed profile](configs/t-embed/tft_config.py) uses
+40 MHz and sets `ASYNC_SPI = True`. Programs can use this flag to select
+[full-frame transfers](../README.md#asynchronous-spi-and-i80).
+Existing examples that call `show()` still wait for each transfer.
+
 ```sh
 python3 utils/examples.py --board t-display-s3 --run color_test
 python3 utils/examples.py --board t-display-s3 --list

@@ -8,6 +8,7 @@ BL = Pin(15, Pin.OUT)
 POWER = Pin(46, Pin.OUT)
 
 BOARD = "t-embed"
+ASYNC_SPI = True  # Prefer pipeline() for full-frame games.
 TFA = 0
 BFA = 0
 WIDE = 3  # Landscape with the rotary wheel on the right.
@@ -16,20 +17,28 @@ TALL = 0
 freq(240_000_000)
 
 
-def config(rotation=0, options=0):
-    """Configure the display and return an ESPLCD instance."""
+def config(rotation=0, options=0, *, pclk=40_000_000):
+    """Configure the T-Embed display.
+
+    Args:
+        rotation: Panel orientation, including WIDE and TALL.
+        options: Drawing options passed to ESPLCD.
+        pclk: SPI clock in Hz. The tested panel shows pixel errors at 80 MHz.
+
+    Returns:
+        An uninitialized ESPLCD instance.
+    """
 
     POWER.value(1)
     BL.value(1)
 
-    # Reduce to 40 MHz if your panel shows transfer errors.
     bus = s3lcd.SPI_BUS(
         1,
         mosi=11,
         sck=12,
         dc=13,
         cs=10,
-        pclk=80_000_000,
+        pclk=pclk,
         swap_color_bytes=True,
     )
 

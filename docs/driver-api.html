@@ -47,6 +47,7 @@
 <li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">ESP32-S3 Firmware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
@@ -75,6 +76,10 @@
 <li class="toctree-l4"><a class="reference internal" href="#s3lcd.ESPLCD"><code class="docutils literal notranslate"><span class="pre">ESPLCD</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="#dma-staging-buffers">DMA staging buffers</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#s3lcd.ESPLCD.dma_buffers"><code class="docutils literal notranslate"><span class="pre">ESPLCD.dma_buffers()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#dma-timeouts">DMA timeouts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#custom-initialization">Custom initialization</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#custom-rotations">Custom rotations</a></li>
@@ -84,6 +89,10 @@
 <li class="toctree-l3"><a class="reference internal" href="#init-and-deinit"><code class="docutils literal notranslate"><span class="pre">init()</span></code> and <code class="docutils literal notranslate"><span class="pre">deinit()</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#s3lcd.ESPLCD.init"><code class="docutils literal notranslate"><span class="pre">ESPLCD.init()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#s3lcd.ESPLCD.deinit"><code class="docutils literal notranslate"><span class="pre">ESPLCD.deinit()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#asynchronous-spi-and-i80">Asynchronous SPI and I80</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#s3lcd.ESPLCD.pipeline"><code class="docutils literal notranslate"><span class="pre">ESPLCD.pipeline()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a><ul>
@@ -258,19 +267,22 @@ and pass it to <a class="reference internal" href="#esplcd-constructor"><span cl
 <tr class="row-even"><td><p>Start a display or change its orientation</p></td>
 <td><p><a class="reference internal" href="#display-control"><span class="std std-ref">Display control</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Draw pixels, lines or shapes</p></td>
+<tr class="row-odd"><td><p>Present complete frames</p></td>
+<td><p><a class="reference internal" href="#show"><span class="std std-ref">Blocking show</span></a> · <a class="reference internal" href="#asynchronous-spi-and-i80"><span class="std std-ref">Asynchronous SPI and I80</span></a> · <a class="reference internal" href="#dma-staging-buffers"><span class="std std-ref">DMA staging buffers</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Draw pixels, lines or shapes</p></td>
 <td><p><a class="reference internal" href="#drawing-primitives"><span class="std std-ref">Drawing primitives</span></a> · <a class="reference internal" href="#polygons"><span class="std std-ref">Polygons</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Measure and draw a label</p></td>
+<tr class="row-odd"><td><p>Measure and draw a label</p></td>
 <td><p><a class="reference internal" href="#fixed-width-bitmap-text"><span class="std std-ref">Fixed-width</span></a> · <a class="reference internal" href="#proportional-and-monospaced-bitmap-text"><span class="std std-ref">Proportional</span></a> · <a class="reference internal" href="#hershey-vector-text"><span class="std std-ref">Vector</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Draw a sprite or photograph</p></td>
+<tr class="row-even"><td><p>Draw a sprite or photograph</p></td>
 <td><p><a class="reference internal" href="#raw-rgb565-pixels"><span class="std std-ref">RGB565</span></a> · <a class="reference internal" href="#bitmap-tuples-and-modules"><span class="std std-ref">Bitmap</span></a> · <a class="reference internal" href="#jpeg-drawing-and-decoding"><span class="std std-ref">JPEG</span></a> · <a class="reference internal" href="#png-drawing-and-screenshots"><span class="std std-ref">PNG</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#scrolling"><span class="std std-ref">Choose a scrolling method</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#scrolling"><span class="std std-ref">Choose a scrolling method</span></a></p></td>
 <td><p><a class="reference internal" href="#software-scrolling"><span class="std std-ref">Software scrolling</span></a> · <a class="reference internal" href="#dma-scrolling"><span class="std std-ref">DMA scrolling</span></a> · <a class="reference internal" href="#show-and-scroll"><span class="std std-ref">Show and scroll</span></a> · <a class="reference internal" href="#hardware-scrolling"><span class="std std-ref">Hardware scrolling</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Pack colors or expand a one-bit image</p></td>
+<tr class="row-even"><td><p>Pack colors or expand a one-bit image</p></td>
 <td><p><a class="reference internal" href="#helper-functions"><span class="std std-ref">Helper functions</span></a></p></td>
 </tr>
 </tbody>
@@ -286,6 +298,12 @@ Methods return <code class="docutils literal notranslate"><span class="pre">None
 MicroPython method registrations.</p>
 <section id="api-compatibility-notes">
 <h2>API compatibility notes<a class="headerlink" href="#api-compatibility-notes" title="Link to this heading"></a></h2>
+<p><strong>SPI and I80 upgrades.</strong> Existing <code class="docutils literal notranslate"><span class="pre">show()</span></code> calls still wait for the frame.
+I80 may now use one extra DMA buffer. To recover that memory on a small
+board, call <code class="docutils literal notranslate"><span class="pre">display.dma_buffers(1)</span></code> after <code class="docutils literal notranslate"><span class="pre">display.init()</span></code>. Use
+<code class="docutils literal notranslate"><span class="pre">hasattr(display,</span> <span class="pre">&quot;dma_buffers&quot;)</span></code> before calling it on older firmware.
+The T-Embed profile now requests 40 MHz. Copy the updated
+<a class="reference download internal" download="" href="_downloads/c352086e1efaa8c2059e8ff47d72a1f6/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">configuration</span></code></a> separately.</p>
 <p><strong>Guition upgrade to v0.10.0</strong> — The dedicated image no longer freezes
 <code class="docutils literal notranslate"><span class="pre">tft_config</span></code> or <code class="docutils literal notranslate"><span class="pre">gt911</span></code>. Before a non-erasing upgrade, back up customized
 files, <a class="reference internal" href="board-specific-notes.html#guition-esp32-4848s040c-i"><span class="std std-ref">install the board modules</span></a> and update
@@ -302,7 +320,7 @@ wrapped or produced an empty buffer can now raise <code class="docutils literal 
 <p><strong>Upgrading an older driver?</strong> Commit <code class="docutils literal notranslate"><span class="pre">d0d2661</span></code> changed drawing defaults,
 clipping, alpha blending and scroll fills. If your firmware predates that
 commit, including builds from <code class="docutils literal notranslate"><span class="pre">bf7295b</span></code> or the intervening PNG encoder
-update <code class="docutils literal notranslate"><span class="pre">5e74e67</span></code>, check these calls before installing new <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/firmware/">firmware</a>.
+update <code class="docutils literal notranslate"><span class="pre">5e74e67</span></code>, check these calls before installing new <a class="reference internal" href="firmware.html"><span class="std std-doc">firmware</span></a>.
 The MicroPython version alone does not identify the driver revision.
 Existing positional arguments keep their order.</p>
 <table class="docutils align-default">
@@ -384,6 +402,9 @@ for wiring, initialization and a display test.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pclk</span></code> Requested SPI clock in Hz. Start with the default 40 MHz
 (<code class="docutils literal notranslate"><span class="pre">40_000_000</span></code>). If your display controller and wiring support it, try
 <code class="docutils literal notranslate"><span class="pre">pclk=80_000_000</span></code> for 80 MHz. Lower the clock if you see display errors.
+All supplied SPI display profiles default to 40 MHz. After changing
+the clock, copy <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the board and reset it. Check moving
+graphics for stray pixels or streaks. No firmware rebuild is needed.
 On ESP32-S3 with ESP-IDF 5.5.1, requests for 50 or 60 MHz select 40 MHz,
 and requests above 60 MHz through 80 MHz select 80 MHz.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">lcd_cmd_bits</span></code> and <code class="docutils literal notranslate"><span class="pre">lcd_param_bits</span></code> set the command and parameter widths in bits. Both default to 8.</p></li>
@@ -583,11 +604,11 @@ DMA-capable memory. Reduce <code class="docutils literal notranslate"><span clas
 <code class="docutils literal notranslate"><span class="pre">init()</span></code> before using the display. The RGB565 drawing buffer requires
 <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">width</span> <span class="pre">*</span> <span class="pre">height</span></code> bytes. See <a class="reference internal" href="#rgb-bus"><span class="std std-ref">RGB buffering</span></a> for the memory
 cost of each RGB mode.</p>
-<p>SPI and QSPI use two DMA buffers when memory permits. While one block is
+<p>SPI, QSPI and I80 use two DMA buffers for multi-block transfers when memory permits. While one block is
 sent, the driver copies the next block from the framebuffer and swaps
 color bytes if requested. Each buffer uses <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">×</span> <span class="pre">max(width,</span> <span class="pre">height)</span> <span class="pre">×</span> <span class="pre">dma_rows</span></code>
 bytes. On a 240 × 240 display at 16 rows, that’s 7,680 bytes per buffer.
-If the second buffer doesn’t fit, the driver uses one buffer, as I80 does.
+If the second buffer doesn’t fit, the driver uses one buffer.
 In either case, <code class="docutils literal notranslate"><span class="pre">show()</span></code> waits for the final transfer before returning.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">software_rotation=True</span></code>, the driver leaves the controller orientation
 unchanged and rotates pixels while filling each DMA buffer. Each buffer uses
@@ -598,6 +619,38 @@ of the native rows rotated by 180°. The second receives the remaining rows.
 Both receive the same initialization and controller commands. Use a
 dedicated bus because both chip selects stay active between frames.
 The driver waits for the last DMA transfer on each panel before switching.</p>
+</section>
+<section id="dma-staging-buffers">
+<h3>DMA staging buffers<a class="headerlink" href="#dma-staging-buffers" title="Link to this heading"></a></h3>
+<dl class="py method">
+<dt class="sig sig-object py" id="s3lcd.ESPLCD.dma_buffers">
+<span class="sig-prename descclassname"><span class="pre">ESPLCD.</span></span><span class="sig-name descname"><span class="pre">dma_buffers</span></span><span class="sig-paren">(</span><span class="optional">[</span><em class="sig-param"><span class="n"><span class="pre">count</span></span></em><span class="optional">]</span><span class="sig-paren">)</span><a class="headerlink" href="#s3lcd.ESPLCD.dma_buffers" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<details>
+<summary>Parameters</summary>
+<p><strong>Optional parameters</strong></p>
+<ul class="simple">
+<li><p>count: Select 1 or 2 staging buffers between transfers. Omit to query.</p></li>
+</ul>
+</details>
+<p>After <code class="docutils literal notranslate"><span class="pre">display.init()</span></code>, use <code class="docutils literal notranslate"><span class="pre">display.dma_buffers()</span></code> to read the current
+number of staging buffers on SPI or I80. Call <code class="docutils literal notranslate"><span class="pre">display.dma_buffers(2)</span></code>
+to allocate a second buffer or <code class="docutils literal notranslate"><span class="pre">display.dma_buffers(1)</span></code> to release it.
+The method returns the active count. Change the setting between frames,
+outside a <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> callback.</p>
+<p>A second buffer lets the CPU copy the next group of rows while DMA sends
+the previous group. Both <code class="docutils literal notranslate"><span class="pre">show()</span></code> and <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> use this setting.
+At 320 × 170 with 16 rows per block, the extra buffer costs 10,240 bytes
+of DMA-capable memory. If allocation fails, the display remains in
+single-buffer mode and raises <code class="docutils literal notranslate"><span class="pre">OSError(ENOMEM)</span></code>. The two full framebuffers
+used by <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> are separate from these small staging buffers.</p>
+<p>On a 20 MHz T-Display-S3, a repeated 320 × 170 <code class="docutils literal notranslate"><span class="pre">show()</span></code> took 7.99 ms
+with one staging buffer and 6.32 ms with two. In a separate three-floor
+Vault comparison, native blocking gameplay rose from 35.0 to 37.6 FPS.
+Native <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> gameplay rose from 42.3 to 42.8 FPS across two
+runs with reversed buffer order. Rendering already overlaps most of the
+transfer in that mode.</p>
 </section>
 <section id="dma-timeouts">
 <h3>DMA timeouts<a class="headerlink" href="#dma-timeouts" title="Link to this heading"></a></h3>
@@ -707,6 +760,72 @@ built-in setup or your <a class="reference internal" href="#custom-initializatio
 shutdown code also runs. Use <code class="docutils literal notranslate"><span class="pre">try</span></code> and <code class="docutils literal notranslate"><span class="pre">finally</span></code> to release the display
 even if the program stops with Ctrl-C. To start again, create a new
 display object. Reinitializing an SPI or I80 object raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+</section>
+<section id="asynchronous-spi-and-i80">
+<h3>Asynchronous SPI and I80<a class="headerlink" href="#asynchronous-spi-and-i80" title="Link to this heading"></a></h3>
+<dl class="py method">
+<dt class="sig sig-object py" id="s3lcd.ESPLCD.pipeline">
+<span class="sig-prename descclassname"><span class="pre">ESPLCD.</span></span><span class="sig-name descname"><span class="pre">pipeline</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">draw</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#s3lcd.ESPLCD.pipeline" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<details>
+<summary>Parameters</summary>
+<p><strong>Required parameters</strong></p>
+<ul class="simple">
+<li><p>draw: Zero-argument callback that redraws the entire frame without calling show().</p></li>
+<li><p>count: Positive number of frames. The last transfer finishes before return.</p></li>
+</ul>
+</details>
+<p><code class="docutils literal notranslate"><span class="pre">display.pipeline(draw,</span> <span class="pre">count)</span></code> calls a zero-argument function once per frame.
+The first call draws a complete frame. The driver then sends that frame by DMA
+while the next call draws into a second RGB565 buffer. The method returns
+after the final transfer and leaves the last frame available for drawing.</p>
+<p>Use a positive frame count and redraw every pixel each time. The call
+runs the batch synchronously from Python’s perspective. Poll input inside
+<code class="docutils literal notranslate"><span class="pre">draw</span></code> for responsive controls. Use <code class="docutils literal notranslate"><span class="pre">show()</span></code> for partial redraws. The temporary
+framebuffer costs <code class="docutils literal notranslate"><span class="pre">width</span> <span class="pre">×</span> <span class="pre">height</span> <span class="pre">×</span> <span class="pre">2</span></code> bytes (108,800 bytes at 320 × 170),
+plus the sender task and synchronization objects. Use one SPI or I80 display with
+hardware rotation. RGB, dual panels and software rotation are unsupported.
+The pipeline inherits the display’s <a class="reference internal" href="#dma-staging-buffers"><span class="std std-ref">DMA staging buffers</span></a>.
+On the T-Display-S3, Vault calls <code class="docutils literal notranslate"><span class="pre">display.dma_buffers(1)</span></code> after initialization
+to reclaim 10 KiB while retaining asynchronous full-frame transfers.</p>
+<p>This example uses the T-Embed or the parallel T-Display-S3 profile.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tft_config</span>
+
+<span class="n">display</span> <span class="o">=</span> <span class="n">tft_config</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">rotation</span><span class="o">=</span><span class="n">tft_config</span><span class="o">.</span><span class="n">WIDE</span><span class="p">)</span>
+<span class="n">display</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+<span class="n">x</span> <span class="o">=</span> <span class="mi">0</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Draw one complete frame of a moving white square."""</span>
+    <span class="k">global</span> <span class="n">x</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">fill_rect</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mh">0xffff</span><span class="p">)</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span> <span class="o">%</span> <span class="p">(</span><span class="n">display</span><span class="o">.</span><span class="n">width</span><span class="p">()</span> <span class="o">-</span> <span class="mi">15</span><span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">use_pipeline</span> <span class="o">=</span> <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">tft_config</span><span class="p">,</span> <span class="s2">"ASYNC_SPI"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">tft_config</span><span class="p">,</span> <span class="s2">"BOARD"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"t-display-s3"</span>
+                        <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">display</span><span class="p">,</span> <span class="s2">"dma_buffers"</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">use_pipeline</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">display</span><span class="p">,</span> <span class="s2">"pipeline"</span><span class="p">):</span>
+        <span class="n">display</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">draw</span><span class="p">,</span> <span class="mi">120</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">120</span><span class="p">):</span>
+            <span class="n">draw</span><span class="p">()</span>
+            <span class="n">display</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">deinit</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Keep <code class="docutils literal notranslate"><span class="pre">show()</span></code>, panel commands, DMA scrolling and teardown outside the
+callback. These operations raise <code class="docutils literal notranslate"><span class="pre">OSError</span></code> with code 16 (busy) during a batch.
+If the callback raises, the driver waits for any submitted frame, releases
+the worker and propagates the exception. Redraw the full screen before
+resuming. The usual <a class="reference internal" href="#dma-timeouts"><span class="std std-ref">DMA timeout rules</span></a> apply.</p>
+<p>The <a class="reference internal" href="firmware.html"><span class="std std-doc">combined firmware images</span></a> support both buses.
+Earlier experimental SPI-only builds expose <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> but reject I80.
+The example checks for <code class="docutils literal notranslate"><span class="pre">dma_buffers()</span></code> on the T-Display-S3 to distinguish
+the current images from those builds. It uses <code class="docutils literal notranslate"><span class="pre">show()</span></code> on older firmware.</p>
 </section>
 <section id="show">
 <h3><code class="docutils literal notranslate"><span class="pre">show()</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>

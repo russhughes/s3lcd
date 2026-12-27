@@ -46,6 +46,14 @@ def guides(readme, source, output):
             # Screenshots are relative to sphinx/examples.md. Sphinx reads
             # the generated page one directory deeper in NOTES/sphinx-src.
             return f"![{label}](../{target})"
+        if page == "firmware":
+            # The firmware guide uses paths relative to firmware/README.md.
+            if target.startswith("../README.md#"):
+                target = target.removeprefix("../README.md")
+            elif not target.startswith("#"):
+                target = (target[3:] if target.startswith("../") else "firmware/" + target)
+        if target in ("firmware/README.md", "firmware/"):
+            return f"[{label}](firmware.md)"
         if target.startswith("#"):
             return f"[{label}]({anchors[target[1:]]})"
         if target.endswith((".py", ".bin", ".png")):
@@ -55,6 +63,7 @@ def guides(readme, source, output):
         return f"[{label}]({REPO}/{kind}/main/{target})"
 
     pages["examples"] = examples_page(pages["examples"])
+    pages["firmware"] = (ROOT / "firmware/README.md").read_text(encoding="utf-8")
     for page, text in pages.items():
         text = re.sub(r"(!?)\[([^\]\n]+)\]\((?!https?://)([^)\n]+)\)", link, text)
         if page == "driver-api":
@@ -220,6 +229,8 @@ def driver_api(text, source):
         "JPEG drawing and decoding": ["jpg", "jpg_decode"],
         "PNG drawing and screenshots": ["png", "png_write"],
         "Software scrolling": ["scroll"],
+        "DMA staging buffers": ["dma_buffers"],
+        "Asynchronous SPI and I80": ["pipeline"],
         "DMA scrolling": ["scroll_dma"],
         "Show and scroll": ["show_scroll_dma"],
     }

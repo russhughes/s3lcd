@@ -47,6 +47,7 @@
 <li class="toctree-l1"><a class="reference internal" href="index.html">s3lcd</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">ESP32-S3 Firmware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
@@ -55,6 +56,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="driver-api.html">Driver API</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Performance comparisons</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#full-frame-pipeline-results">Full-frame pipeline results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#clock-and-frame-rates">Clock and frame rates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#sequential-and-combined-updates">Sequential and combined updates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#shift-time-and-full-frame-updates">Shift time and full-frame updates</a></li>
@@ -98,6 +100,11 @@
 in <a class="reference internal" href="supported-devices.html"><span class="std std-doc">Supported devices</span></a>. Board names link to setup notes.
 A dash (—) means no confirmed measurement. FPS measures how many frames
 the driver processes per second. The display’s physical refresh rate may be lower.</p>
+<p>The table records earlier measurements. The T-Embed, T-Display-S3 Pro,
+T-QT Pro FN4R2 and Waveshare ESP32-S3-LCD-1.28 were tested at 80 MHz SPI.
+Their profiles now default to 40 MHz. The T-Display-S3 LCD row used one
+I80 staging buffer. See the <a class="reference internal" href="driver-api.html#dma-staging-buffers"><span class="std std-ref">staging comparison</span></a>
+for measurements with two buffers.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Board</p></th>
@@ -293,6 +300,35 @@ the driver processes per second. The display’s physical refresh rate may be lo
 </tr>
 </tbody>
 </table>
+<section id="full-frame-pipeline-results">
+<h2>Full-frame pipeline results<a class="headerlink" href="#full-frame-pipeline-results" title="Link to this heading"></a></h2>
+<p>The Sunless Vault rendered a 320 × 170 view with the HUD and controller
+polling enabled. Each measurement covered 120 scripted frames on each of
+three floors with no controller connected. The pipeline timings include
+worker startup and the last transfer. These figures measure the full game
+loop, including the time spent drawing and transferring pixels.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Display</p></th>
+<th class="head text-right"><p>Bus clock</p></th>
+<th class="head text-right"><p>Blocking <code class="docutils literal notranslate"><span class="pre">show()</span></code></p></th>
+<th class="head text-right"><p><code class="docutils literal notranslate"><span class="pre">pipeline()</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>T-Embed</p></td>
+<td class="text-right"><p>40 MHz SPI</p></td>
+<td class="text-right"><p>22.5 FPS</p></td>
+<td class="text-right"><p>37.3 FPS</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Display-S3 LCD</p></td>
+<td class="text-right"><p>20 MHz I80, one staging buffer</p></td>
+<td class="text-right"><p>35.0 FPS</p></td>
+<td class="text-right"><p>42.2 FPS</p></td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="clock-and-frame-rates">
 <h2>Clock and frame rates<a class="headerlink" href="#clock-and-frame-rates" title="Link to this heading"></a></h2>
 <p><strong>Tested MHz</strong> is the bus or RGB pixel clock used for each measurement.

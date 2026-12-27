@@ -18,6 +18,7 @@
 s3lcd <self>
 features
 supported-devices
+firmware
 getting-started
 board-specific-notes
 examples

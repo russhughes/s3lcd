@@ -46,6 +46,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">s3lcd</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">ESP32-S3 Firmware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
@@ -97,6 +98,8 @@ follow <a class="reference internal" href="getting-started.html"><span class="st
 <h2>Features<a class="headerlink" href="#features" title="Link to this heading"></a></h2>
 <ul class="simple">
 <li><p>RGB565 framebuffer, DMA transfers, rotation and alpha blending</p></li>
+<li><p><a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref">Asynchronous full-frame drawing</span></a> on SPI and I80</p></li>
+<li><p><a class="reference internal" href="driver-api.html#dma-staging-buffers"><span class="std std-ref">Selectable DMA staging buffers</span></a> for block transfers</p></li>
 <li><p>Lines, rectangles, circles, polygons and bitmap sprites</p></li>
 <li><p>Bitmap fonts, converted TrueType fonts and Hershey vector fonts</p></li>
 <li><p>JPEG decoding with <a class="reference external" href="http://elm-chan.org/fsw/tjpgd/00index.html">TJpgDec</a>,
@@ -114,6 +117,7 @@ PNG export with <a class="reference external" href="https://github.com/bitbank2/
 <li class="toctree-l1 current"><a class="current reference internal" href="#">s3lcd</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="supported-devices.html">Supported devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">ESP32-S3 Firmware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
@@ -135,6 +139,7 @@ PNG export with <a class="reference external" href="https://github.com/bitbank2/
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="performance-comparisons.html">Performance comparisons</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="performance-comparisons.html#full-frame-pipeline-results">Full-frame pipeline results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="performance-comparisons.html#clock-and-frame-rates">Clock and frame rates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="performance-comparisons.html#sequential-and-combined-updates">Sequential and combined updates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="performance-comparisons.html#shift-time-and-full-frame-updates">Shift time and full-frame updates</a></li>

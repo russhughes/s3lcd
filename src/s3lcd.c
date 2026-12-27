@@ -1435,6 +1435,7 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
     if (!self->dma.done) {
         mp_raise_OSError(MP_ENOMEM);
     }
+    self->dma_init_core = xPortGetCoreID();
     if (mp_obj_is_type(self->bus, &s3lcd_i80_bus_type)) {
         ESP_LOGI(TAG, "Initialize Intel 8080 bus");
         s3lcd_i80_bus_obj_t *config = MP_OBJ_TO_PTR(self->bus);
@@ -1567,8 +1568,9 @@ static mp_obj_t s3lcd_init(mp_obj_t self_in) {
     memset(self->frame_buffer, 0, self->frame_buffer_size);
 
     // Allocate after the bus and panel so an optional buffer cannot crowd them out.
-    if (mp_obj_is_type(self->bus, &s3lcd_spi_bus_type) &&
-        self->dma_rows < MAX(self->width, self->height)) {
+    // SPI and I80 share the same staging path. A failed allocation leaves
+    // dma_buffer_alt NULL, so dma_show_rows waits before reusing one buffer.
+    if (self->dma_rows < MAX(self->width, self->height)) {
         self->dma_buffer_alt = heap_caps_malloc(self->dma_buffer_size, MALLOC_CAP_DMA);
     }
 
@@ -2655,6 +2657,44 @@ unsigned char reverse(unsigned char b) {
    return b;
 }
 
+///
+/// .dma_buffers({count})
+/// Return the active SPI or I80 staging buffer count after initialization.
+/// Optional parameters:
+/// -- count: Select 1 or 2 staging buffers between transfers. Omit to query.
+///
+// Query or select staging buffers between frames. The pipeline owns both
+// pointers until its last transfer drains, even while Python is drawing.
+static mp_obj_t s3lcd_dma_buffers(size_t n_args, const mp_obj_t *args) {
+    s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    if (!mp_obj_is_type(self->bus, &s3lcd_i80_bus_type)
+        && !mp_obj_is_type(self->bus, &s3lcd_spi_bus_type)) {
+        mp_raise_msg(&mp_type_NotImplementedError, MP_ERROR_TEXT("requires SPI or I80"));
+    }
+    if (!self->panel_handle || !self->dma.done || !self->dma_buffer) {
+        mp_raise_OSError(MP_ENODEV);
+    }
+    if (n_args == 2) {
+        require_dma_idle(self);
+        mp_int_t count = mp_obj_get_int(args[1]);
+        if (count == 2) {
+            if (!self->dma_buffer_alt) {
+                self->dma_buffer_alt = heap_caps_malloc(self->dma_buffer_size, MALLOC_CAP_DMA);
+                if (!self->dma_buffer_alt) {
+                    mp_raise_OSError(MP_ENOMEM);
+                }
+            }
+        } else if (count == 1) {
+            free(self->dma_buffer_alt);
+            self->dma_buffer_alt = NULL;
+        } else {
+            mp_raise_ValueError(MP_ERROR_TEXT("expected one or two DMA buffers"));
+        }
+    }
+    return MP_OBJ_NEW_SMALL_INT(self->dma_buffer_alt ? 2 : 1);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_dma_buffers_obj, 1, 2, s3lcd_dma_buffers);
+
 // Keep panel errors as status codes until any concurrent PSRAM copy has
 // drained. A MicroPython exception here could leave GDMA writing to memory.
 static esp_err_t dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigned turn,
@@ -2689,7 +2729,7 @@ static esp_err_t dma_show_rows(s3lcd_obj_t *self, int width, int height, unsigne
         if (self->dma_buffer_alt) {
             dst = dst == self->dma_buffer ? self->dma_buffer_alt : self->dma_buffer;
         } else if (!s3lcd_dma_wait(&self->dma)) {
-            // I80 or insufficient DMA memory: finish before reusing the buffer.
+            // Single staging buffer: finish before reusing its storage.
             return ESP_ERR_TIMEOUT;
         }
     }
@@ -2731,6 +2771,118 @@ static void check_show(esp_err_t err) {
         mp_raise_msg_varg(&mp_type_OSError, MP_ERROR_TEXT("LCD show: %s"), esp_err_to_name(err));
     }
 }
+
+// Full redraws only. Worker owns a private descriptor and never calls Python.
+typedef struct {
+    s3lcd_obj_t panel;
+    SemaphoreHandle_t start, done;
+    esp_err_t status;
+} pipeline_job_t;
+
+static void pipeline_sender(void *arg) {
+    pipeline_job_t *job = arg;
+    for (;;) {
+        xSemaphoreTake(job->start, portMAX_DELAY);
+        if (!job->panel.frame_buffer) {
+            xSemaphoreGive(job->done);
+            vTaskDelete(NULL);
+            return;
+        }
+        job->status = dma_show(&job->panel);
+        xSemaphoreGive(job->done);
+    }
+}
+
+// Keep the NLR frame local. Even an exception in draw must drain the
+// pending transfer before releasing the staging buffers or the worker.
+static void *pipeline_draw_next(mp_obj_t draw) {
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        mp_call_function_0(draw);
+        nlr_pop();
+        return NULL;
+    }
+    return nlr.ret_val;
+}
+
+///
+/// .pipeline(draw, count)
+/// Overlap full-frame drawing with SPI or I80 DMA on one panel.
+/// Required parameters:
+/// -- draw: Zero-argument callback that redraws the entire frame without calling show().
+/// -- count: Positive number of frames. The last transfer finishes before return.
+///
+static mp_obj_t s3lcd_pipeline(mp_obj_t obj, mp_obj_t draw, mp_obj_t count) {
+    s3lcd_obj_t *d = drawing_display(obj);
+    int n = mp_obj_get_int(count);
+    require_dma_idle(d);
+    bool supported = mp_obj_is_type(d->bus, &s3lcd_spi_bus_type)
+        || mp_obj_is_type(d->bus, &s3lcd_i80_bus_type);
+    if (n < 1 || !supported ||
+        !d->panel_handle || !d->dma.done || d->dual_cs[0] >= 0 || d->software_rotation) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected initialized single SPI or I80 display and positive count"));
+    }
+    if (!mp_obj_is_callable(draw)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("expected draw callback"));
+    }
+    pipeline_job_t *job = m_new_obj(pipeline_job_t);
+    job->panel = *d;
+    job->panel.frame_buffer = m_malloc(d->frame_buffer_size);
+    job->start = xSemaphoreCreateBinary();
+    job->done = xSemaphoreCreateBinary();
+    // SPI post_cb gives the semaphore before the ISR retires its transaction.
+    // Stay on the bus init core: a higher-priority sender runs after ISR exit
+    // and sleeps between DMA chunks, letting the VM render in those gaps.
+    if (!job->start || !job->done || xTaskCreatePinnedToCore(pipeline_sender, "s3lcdDMA",
+            4096, job, 5, NULL, d->dma_init_core) != pdPASS) {
+        if (job->start) {
+            vSemaphoreDelete(job->start);
+        }
+        if (job->done) {
+            vSemaphoreDelete(job->done);
+        }
+        m_free(job->panel.frame_buffer);
+        m_del_obj(pipeline_job_t, job);
+        mp_raise_OSError(MP_ENOMEM);
+    }
+    d->dma.state = S3LCD_DMA_BUSY;
+    void *error = pipeline_draw_next(draw);
+    esp_err_t status = ESP_OK;
+    for (int i = 0; !error && i < n; ++i) {
+        uint16_t *tmp = job->panel.frame_buffer;
+        job->panel.frame_buffer = d->frame_buffer;
+        d->frame_buffer = tmp;
+        xSemaphoreGive(job->start);
+        if (i + 1 < n) {
+            error = pipeline_draw_next(draw);
+        }
+        xSemaphoreTake(job->done, portMAX_DELAY);
+        status = job->status;
+        if (status != ESP_OK) {
+            break;
+        }
+    }
+    uint16_t *unused = job->panel.frame_buffer;
+    job->panel.frame_buffer = NULL;
+    xSemaphoreGive(job->start);
+    xSemaphoreTake(job->done, portMAX_DELAY);
+    vSemaphoreDelete(job->start);
+    vSemaphoreDelete(job->done);
+    d->dma.state = job->panel.dma.state;
+    if (!error && status == ESP_OK) {
+        uint16_t *tmp = d->frame_buffer;
+        d->frame_buffer = unused;
+        unused = tmp;
+    }
+    m_free(unused);
+    m_del_obj(pipeline_job_t, job);
+    if (error) {
+        nlr_jump(error);
+    }
+    check_show(status);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(s3lcd_pipeline_obj, s3lcd_pipeline);
 
 ///
 /// .show()
@@ -2796,6 +2948,9 @@ static bool copy_and_show(void *arg, void *dst, const void *src, size_t bytes) {
 
 static mp_obj_t scroll_dma_impl(size_t n_args, const mp_obj_t *args, bool present) {
     s3lcd_obj_t *self = drawing_display(args[0]);
+    if (self->dma.state == S3LCD_DMA_BUSY) {
+        mp_raise_OSError(MP_EBUSY);
+    }
     int dx = mp_obj_get_int(args[1]);
     int dy = mp_obj_get_int(args[2]);
     OPTIONAL_ARG(3, int, mp_obj_get_int, fill, 0)
@@ -2895,6 +3050,9 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_show_scroll_dma_obj, 3, 4, s3lc
 
 static mp_obj_t s3lcd_deinit(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = MP_OBJ_TO_PTR(args[0]);
+    if (self->dma.state == S3LCD_DMA_BUSY) {
+        mp_raise_OSError(MP_EBUSY);
+    }
 
     if (s3lcd_copy_deinit(&self->copy) != ESP_OK) {
         mp_raise_OSError(MP_EBUSY);
@@ -3010,6 +3168,8 @@ static const mp_rom_map_elem_t s3lcd_locals_dict_table[] = {
     {MP_ROM_QSTR(MP_QSTR_polygon_center), MP_ROM_PTR(&s3lcd_polygon_center_obj)},
     {MP_ROM_QSTR(MP_QSTR_polygon), MP_ROM_PTR(&s3lcd_polygon_obj)},
     {MP_ROM_QSTR(MP_QSTR_fill_polygon), MP_ROM_PTR(&s3lcd_fill_polygon_obj)},
+    {MP_ROM_QSTR(MP_QSTR_dma_buffers), MP_ROM_PTR(&s3lcd_dma_buffers_obj)},
+    {MP_ROM_QSTR(MP_QSTR_pipeline), MP_ROM_PTR(&s3lcd_pipeline_obj)},
     {MP_ROM_QSTR(MP_QSTR_show), MP_ROM_PTR(&s3lcd_show_obj)},
 #if S3LCD_HAS_RGB
     {MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&s3lcd_deinit_obj)},

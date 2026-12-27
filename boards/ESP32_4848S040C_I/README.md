@@ -75,6 +75,18 @@ to `firmware/ESP32_4848S040C_I/firmware.bin`. Flash it at offset 0.
 Back up existing firmware and files before flashing.
 The common fonts and helpers remain frozen. Install the board files separately.
 
+If you previously built v0.9.0, use a fresh build directory for the
+upgrade. MicroPython can reuse a cached `frozen_content.c` after modules
+are removed from a manifest. That can leave the old display and touch
+drivers in the image. Choose an unused directory, for example
+
+```sh
+make firmware BUILD="$PWD/build/guition-upgrade"
+```
+
+On the current image, `tft_config.py` and `tft_touch.py` come from the
+device filesystem. You can update them without rebuilding the firmware.
+
 ## Check the panel
 
 ```sh

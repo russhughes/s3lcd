@@ -3,7 +3,21 @@
 This file records user-facing changes to s3lcd. Release numbers refer to
 the driver and its bundled firmware, independently of the MicroPython version.
 
-## Unreleased
+## v0.11.0 — 2026-12-26
+
+### SPI and I80 transfers
+
+- Set the Waveshare GC9A01, T-Display-S3 Pro and T-QT Pro FN4R2 SPI
+  profiles to 40 MHz. Both T-QT Pro variants now use the same clock.
+  Copy the updated `tft_config.py` to the board and reset it.
+- Rebuild all 14 MicroPython v1.29.0 firmware images with the SPI and
+  I80 transfer updates. The HTML firmware guide includes all 14 downloads.
+- Add `display.dma_buffers()` to query or select one or two staging buffers
+  on I80 and SPI. I80 now defaults to two when memory permits and falls back to one.
+- Add `ESPLCD.pipeline(draw, count)` to overlap full-frame rendering with SPI
+  or I80 DMA on a single panel. Existing `show()` calls remain synchronous.
+- Default the T-Embed profile to 40 MHz and enable `ASYNC_SPI` for games
+  that support it. Use `config(pclk=...)` to override the clock.
 
 ## v0.10.3 — 2026-12-25
 
