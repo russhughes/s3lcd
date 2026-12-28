@@ -14,7 +14,7 @@ static inline size_t dirty_bytes(unsigned width, unsigned height) {
     return (tile_count(width) * tile_count(height) + 7) / 8;
 }
 
-static inline void dirty_mark(uint8_t *bits, int width, int height, int x, int y, int w, int h) {
+static __attribute__((noinline)) void dirty_mark(uint8_t *bits, int width, int height, int x, int y, int w, int h) {
     if (!bits || w <= 0 || h <= 0 || x >= width || y >= height || x <= -w || y <= -h) {
         return;
     }
@@ -40,7 +40,7 @@ static inline int tile_dirty(const uint8_t *bits, unsigned bit) {
 }
 
 // After VSYNC, bring the newly available drawing surface up to date.
-static void dirty_sync(uint8_t *bits, uint16_t *dst, const uint16_t *src,
+static inline void dirty_sync(uint8_t *bits, uint16_t *dst, const uint16_t *src,
     unsigned width, unsigned height) {
     unsigned cols = tile_count(width);
     for (unsigned y = 0, base = 0; y < height; y += S3LCD_TILE, base += cols) {

@@ -97,7 +97,6 @@ typedef struct _s3lcd_obj_t {
 
     uint8_t color_space;
     bool inversion_mode;
-    mp_file_t *fp;                          // file object
     s3lcd_copy_t copy;
     uint16_t *scroll_buffer;
     size_t frame_buffer_size;               // frame buffer size in bytes
@@ -113,11 +112,9 @@ typedef struct _s3lcd_obj_t {
     int dma_init_core;
     s3lcd_dma_t dma;                        // SPI / I80 completion and ownership
     size_t dma_buffer_size;                 // dma transfer buffer size in bytes
-    uint16_t *work_buffer;                  // work frame buffer
-    void *work;                             // work buffer for jpg & png decoding
+    void *work;                             // active PNG decoder
     uint8_t *scanline_ringbuf;              // png scanline_ringbuf
     uint8_t *palette;                       // png palette
-    uint8_t *trans_palette;                 // png trans_palette
     uint8_t *gamma_table;                   // png gamma_table
     uint16_t width;                         // logical width (after rotation)
     uint16_t height;                        // logical height (after rotation)
@@ -126,7 +123,7 @@ typedef struct _s3lcd_obj_t {
     mp_obj_t custom_init;                   // custom init sequence
     uint8_t rotations_len;                  // number of rotations
     uint8_t options;                        // options bit array: wrap (optional)
-	gpio_num_t rst;
+    gpio_num_t rst;
     bool swap_color_bytes;                  // swap color bytes (SPI only, I80 is builtin)
 } s3lcd_obj_t;
 
@@ -135,4 +132,4 @@ mp_obj_t s3lcd_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, c
 extern void draw_pixel(s3lcd_obj_t *self, int16_t x, int16_t y, uint16_t color, uint8_t alpha);
 extern void fast_hline(s3lcd_obj_t *self, int16_t x, int16_t y, int16_t w, uint16_t color, uint8_t alpha);
 
-#endif // __ST7796_H__
+#endif // __S3LCD_H__

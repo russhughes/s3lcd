@@ -3,6 +3,73 @@
 This file records user-facing changes to s3lcd. Release numbers refer to
 the driver and its bundled firmware, independently of the MicroPython version.
 
+## v0.12.0
+
+- Reject non-finite Hershey scales and out-of-range pen advances
+  before converting to integers in `draw()` and `draw_len()`.
+- Allow JPEG and PNG input from read-only VFS files without a `write()`
+  method. Close the file if a required stream method is missing.
+- Speed up opaque Hershey text and shallow or steep lines by drawing
+  consecutive pixels in horizontal or vertical runs.
+- Read PNG samples directly from each scanline, skip redundant scaling
+  of 8-bit channels and use unsigned shifts when reading PNG fields.
+- Compile out unused PNG gamma correction. This saves about 4.7 KiB
+  per firmware image and preserves existing PNG colors.
+- Use 32-bit line distances, error terms and rectangle inputs. Keep
+  wide intermediates where clipping or translation can overflow.
+  The optional Unix backend now enforces the ESP32-S3 signed 32-bit
+  range for drawing coordinates and sizes.
+- Detect quarter turns in single precision and rotate them using
+  exact integer math. Other angles use single-precision trigonometry.
+  Vertices near half-pixel boundaries can shift one pixel. Large
+  distances from the pivot can lose more detail.
+- Rebuild all 14 ESP32-S3 images with the ESP-IDF log ceiling set to WARN.
+  The startup level remains ERROR. `esp.osdebug()` can enable warnings,
+  but INFO messages are omitted. The firmware keeps `-O2`, the same
+  partition layout and all 40 bundled Python modules.
+- Add an optional Unix SDL2 window with a writable RGB565 framebuffer,
+  integer scaling, keyboard and gamepad input, fills and fixed-width text.
+  When a controller disconnects, `controls()` reports one frame without a
+  controller before selecting a replacement.
+- Reject extra arguments to `clear()`, tuple-form `bitmap()` and
+  `map_bitarray_to_rgb565()`. Use `fill(color, alpha)` for translucent fills.
+- Round RGB565 channels to the nearest value and blend shared polygon
+  endpoints once. Preserve one-pixel spans in either winding direction,
+  skip collinear fills and handle repeated quarter turns.
+- Include the top scan line and exclude the bottom one when filling polygons.
+  Earlier builds skipped both on rectangles. Skip vertically wrapped fills
+  entirely outside the display horizontally when horizontal wrapping is off.
+- Preserve fractional Hershey advances and blend overlapping strokes once
+  per glyph. Limit temporary coverage masks to glyph bounds. The desktop
+  emulator now matches ESP32-S3 single precision for glyphs and advances.
+- Preserve source pixels when RGB565 blits overlap the destination.
+- Clip JPEG and PNG drawing at display edges. Blend interlaced PNG samples
+  once, accept padding in the final IDAT chunk and reject incomplete
+  streams and bad checksums.
+
+### Performance on the Guition ESP32-4848S040C_I
+
+On the 240 MHz Guition with a 480 × 480 RGB panel at 10 MHz, the
+line from (30, 40) to (280, 190) took 170 µs and translucent Hershey
+text took 694 µs. The same tests took 173 µs and 719 µs on v0.11.0.
+
+Compared with the preceding v0.12.0 development build with PNG gamma
+correction disabled, opaque Hershey text dropped from 513 to 457 µs
+and decoding a 320 × 240 RGB PNG from memory dropped from 236 to 223 ms.
+Shallow and steep test lines took 56% and 26% less time, respectively.
+The reference line took 0.84% longer. Free heap after the drawing
+workload was unchanged.
+
+These medians cover 11 warmed batches with dirty tracking and zero copy
+disabled. Results depend on the image, line slope, font and display bus.
+
+### Native modules
+
+- `draw_pixel` and `fast_hline` retain their 16-bit coordinate signatures.
+  Remove references to the former display fields `fp`, `work_buffer` and
+  `trans_palette`. Rebuild native modules that use the display structure
+  against the new `s3lcd.h`, even if they only access other fields.
+
 ## v0.11.0 — 2026-12-26
 
 ### SPI and I80 transfers

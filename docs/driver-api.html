@@ -298,6 +298,22 @@ Methods return <code class="docutils literal notranslate"><span class="pre">None
 MicroPython method registrations.</p>
 <section id="api-compatibility-notes">
 <h2>API compatibility notes<a class="headerlink" href="#api-compatibility-notes" title="Link to this heading"></a></h2>
+<p><strong>Drawing range.</strong> Pass coordinates, dimensions and scroll offsets as
+signed 32-bit integers. On ESP32-S3 MicroPython v1.29.0, integer
+conversion rejects −2,147,483,648. Use −2,147,483,647 through
+2,147,483,647 for portable code. Individual methods may have smaller
+limits. Keep polygon vertices near the pivot
+and use the translation arguments to place the result on screen.</p>
+<p><strong>Changes in v0.12.0.</strong> Extra positional arguments now raise
+<code class="docutils literal notranslate"><span class="pre">TypeError</span></code>. Use <code class="docutils literal notranslate"><span class="pre">fill(color,</span> <span class="pre">alpha)</span></code> for translucent fills. <code class="docutils literal notranslate"><span class="pre">clear()</span></code> takes
+only an optional byte value. For <code class="docutils literal notranslate"><span class="pre">bitmap((buffer,</span> <span class="pre">width,</span> <span class="pre">height),</span> <span class="pre">x,</span> <span class="pre">y,</span> <span class="pre">alpha)</span></code>,
+omit the sprite index. For <code class="docutils literal notranslate"><span class="pre">map_bitarray_to_rgb565()</span></code>, the last optional
+argument is <code class="docutils literal notranslate"><span class="pre">bg_color</span></code>. If you compare exact framebuffer pixels, check
+translucent colors, fractional vector text and rotated polygons again.</p>
+<p><strong>Native modules.</strong> The display structure in <code class="docutils literal notranslate"><span class="pre">s3lcd.h</span></code> changed in v0.12.0.
+Remove references to <code class="docutils literal notranslate"><span class="pre">fp</span></code>, <code class="docutils literal notranslate"><span class="pre">work_buffer</span></code> and <code class="docutils literal notranslate"><span class="pre">trans_palette</span></code> and recompile
+any C code that accesses the structure. The 16-bit coordinate signatures
+of <code class="docutils literal notranslate"><span class="pre">draw_pixel</span></code> and <code class="docutils literal notranslate"><span class="pre">fast_hline</span></code> are unchanged.</p>
 <p><strong>SPI and I80 upgrades.</strong> Existing <code class="docutils literal notranslate"><span class="pre">show()</span></code> calls still wait for the frame.
 I80 may now use one extra DMA buffer. To recover that memory on a small
 board, call <code class="docutils literal notranslate"><span class="pre">display.dma_buffers(1)</span></code> after <code class="docutils literal notranslate"><span class="pre">display.init()</span></code>. Use
@@ -962,7 +978,10 @@ pixel counts. A rectangle at <code class="docutils literal notranslate"><span cl
 from <code class="docutils literal notranslate"><span class="pre">s3lcd.color565()</span></code>. Shape colors default to <code class="docutils literal notranslate"><span class="pre">s3lcd.WHITE</span></code>.
 For shapes, <code class="docutils literal notranslate"><span class="pre">alpha</span></code> controls how much of the new color
 is mixed into the existing pixels. Use 0 to leave them unchanged, 128
-for approximately half opacity, or 255 for opaque drawing (the default).</p>
+for approximately half opacity, or 255 for opaque drawing (the default).
+Version 0.12.0 rounds each blended RGB565 channel to the nearest value.
+Adjacent polygon edges blend their shared endpoint once. Separate drawing
+calls can still blend the same pixel more than once.</p>
 <section id="clear-and-fill">
 <h3><code class="docutils literal notranslate"><span class="pre">clear()</span></code> and <code class="docutils literal notranslate"><span class="pre">fill()</span></code><a class="headerlink" href="#clear-and-fill" title="Link to this heading"></a></h3>
 <dl class="py method">
@@ -1084,6 +1103,8 @@ ignored this argument. Omit it for an opaque fill.</p>
 </ul>
 </details>
 <p>Draw a vertical run of <code class="docutils literal notranslate"><span class="pre">height</span></code> pixels starting at the top end.</p>
+<p>For fully visible shallow or steep lines, the renderer groups consecutive
+pixels into horizontal or vertical runs.</p>
 <p>For a crosshair centered on the screen, use an odd length so both arms
 extend the same distance from the center.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">display</span><span class="o">.</span><span class="n">width</span><span class="p">()</span> <span class="o">//</span> <span class="mi">2</span><span class="p">,</span> <span class="n">display</span><span class="o">.</span><span class="n">height</span><span class="p">()</span> <span class="o">//</span> <span class="mi">2</span>
@@ -1247,7 +1268,8 @@ circle with a contrasting rim, draw the fill first.</p>
 </details>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">polygon_center(points)</span></code> returns the area centroid as an integer
-<code class="docutils literal notranslate"><span class="pre">(cx,</span> <span class="pre">cy)</span></code> tuple. Supply at least three vertices enclosing a nonzero area.</p></li>
+<code class="docutils literal notranslate"><span class="pre">(cx,</span> <span class="pre">cy)</span></code> tuple, truncating toward zero. Supply at least three vertices.
+Zero signed area raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">polygon()</span></code> connects
 successive vertices. Repeat the first point at the end to close the outline.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">fill_polygon()</span></code> fills the
@@ -1261,6 +1283,16 @@ and default to zero. Positive angles turn clockwise on screen.
 Negative angles turn counterclockwise for both outlines and fills.
 <strong>Compatibility change</strong> — earlier <code class="docutils literal notranslate"><span class="pre">polygon()</span></code> ignored negative angles.
 Use zero for an unrotated outline.</p>
+<p>Local coordinates must fit signed 32-bit integers before and after rotation.
+The angle and quarter-turn detection use single precision. Recognized
+quarter turns use exact integer arithmetic, even across multiple
+revolutions. Other rotations use single
+precision for the sine, cosine and coordinates before rounding to the
+nearest pixel. A vertex near a half-pixel boundary can move by one pixel
+across builds or platforms. Very large distances from the pivot can lose
+several pixels of precision or make nearby vertices coincide.
+Fills include single-pixel spans in either winding direction. Collinear
+paths produce no fill, including paths that become collinear after rounding.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 
 <span class="n">points</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">16</span><span class="p">)]</span>
@@ -1451,7 +1483,19 @@ or an integer character code. The renderer handles codes 32 through 127
 and leaves the area between strokes unchanged.</p>
 <p><code class="docutils literal notranslate"><span class="pre">scale</span></code> is an integer or float multiplier, default 1. The default stroke
 color is white and the default alpha is 255. <code class="docutils literal notranslate"><span class="pre">draw_len()</span></code>
-returns the scaled advance in pixels. Use the same scale for both calls.</p>
+returns the scaled advance in pixels. Use the same scale for both calls.
+Scale must be finite and between -8,421,504 and 8,421,504 inclusive.
+Non-finite scales raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Larger magnitudes and scaled pen
+advances outside the signed 32-bit range raise <code class="docutils literal notranslate"><span class="pre">OverflowError</span></code>.
+The pen retains fractional advances between characters and rounds at
+placement, so measuring a whole string can differ from adding widths
+measured one character at a time.</p>
+<p>Opaque glyphs use the line renderer without a coverage mask.
+Translucent strokes blend once per pixel within each glyph, including
+crossings and wrapped edges. Overlapping glyphs blend separately. The
+coverage mask uses one bit per pixel in the glyph’s clipped bounding
+rectangle. Masks over 128 bytes use temporary heap memory. A glyph covering
+a full 480 × 480 display needs 28,800 bytes for its mask.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">romans</span>
 
 <span class="n">scale</span> <span class="o">=</span> <span class="mf">0.75</span>
@@ -1467,8 +1511,9 @@ returns the scaled advance in pixels. Use the same scale for both calls.</p>
 <h2>Images and bitmaps<a class="headerlink" href="#images-and-bitmaps" title="Link to this heading"></a></h2>
 <p>Choose the call by the data you already have. All drawing calls place
 the upper left pixel at <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code>. <code class="docutils literal notranslate"><span class="pre">bitmap()</span></code> and <code class="docutils literal notranslate"><span class="pre">blit_buffer()</span></code> clip at
-the screen edges, retaining the original source row width. Keep JPEG
-and PNG destinations inside the display. Image drawing does not call <code class="docutils literal notranslate"><span class="pre">show()</span></code>.</p>
+the screen edges, retaining the original source row width. Version 0.12.0
+also clips JPEG and PNG drawing, including negative destinations. A failed
+decode can leave some pixels drawn. Call <code class="docutils literal notranslate"><span class="pre">show()</span></code> to present the result.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Input</p></th>
@@ -1525,6 +1570,9 @@ or a short source raise <code class="docutils literal notranslate"><span class="
 no padding, and pixels from left to right. Each pixel is a little-endian
 RGB565 value on ESP32-S3.
 The bus handles any byte swap required by the panel.</p>
+<p>The source may overlap the destination in the framebuffer. If the source
+and display row widths differ, the driver may copy the visible region
+first. Allow two temporary bytes per visible pixel in that case.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Eight rows of eight red pixels. RGB565 red is 0xF800.</span>
 <span class="n">pixels</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\\</span><span class="s2">x00</span><span class="se">\\</span><span class="s2">xf8"</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
 <span class="n">display</span><span class="o">.</span><span class="n">blit_buffer</span><span class="p">(</span><span class="n">pixels</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
@@ -1649,15 +1697,18 @@ keeps background colors intact at alpha 0 and corrects translucent colors.</p>
 <p><code class="docutils literal notranslate"><span class="pre">jpg(source,</span> <span class="pre">x,</span> <span class="pre">y)</span></code> decodes directly into the framebuffer at the given
 position. <code class="docutils literal notranslate"><span class="pre">source</span></code> can be a filename string on the device or a <code class="docutils literal notranslate"><span class="pre">bytes</span></code>
 object containing the compressed file. Use <code class="docutils literal notranslate"><span class="pre">bytes(data)</span></code> if you have a
-<code class="docutils literal notranslate"><span class="pre">bytearray</span></code>. The same input forms work with <code class="docutils literal notranslate"><span class="pre">jpg_decode()</span></code> and <code class="docutils literal notranslate"><span class="pre">png()</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">bytearray</span></code>. The same input forms work with <code class="docutils literal notranslate"><span class="pre">jpg_decode()</span></code> and <code class="docutils literal notranslate"><span class="pre">png()</span></code>.
+Read-only VFS streams can omit <code class="docutils literal notranslate"><span class="pre">write()</span></code> and <code class="docutils literal notranslate"><span class="pre">tell()</span></code>. Provide <code class="docutils literal notranslate"><span class="pre">readinto()</span></code>
+and <code class="docutils literal notranslate"><span class="pre">close()</span></code>, plus <code class="docutils literal notranslate"><span class="pre">seek()</span></code> for JPEG decoders that skip input bytes.</p>
 <p><code class="docutils literal notranslate"><span class="pre">jpg_decode(source)</span></code> returns <code class="docutils literal notranslate"><span class="pre">(buffer,</span> <span class="pre">width,</span> <span class="pre">height)</span></code> without drawing.
 The buffer is a new RGB565 <code class="docutils literal notranslate"><span class="pre">bytearray</span></code>. It uses two bytes per decoded pixel.
 For example, a 320 × 240 image needs 153,600 bytes for the returned pixels,
 plus decoder working memory.</p>
 <p><code class="docutils literal notranslate"><span class="pre">jpg_decode(source,</span> <span class="pre">x,</span> <span class="pre">y,</span> <span class="pre">width,</span> <span class="pre">height)</span></code> selects a rectangle in the
 <strong>source image</strong>. Supply all four region arguments together. Use a
-positive size and an origin inside the image. Negative origins, zero
-dimensions and crops too large to represent raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+positive size and a nonnegative origin. The returned buffer keeps the
+requested dimensions. Pixels outside the source image are black. Negative
+origins, zero dimensions and crops too large to represent raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 <p>Both methods accept the keyword-only option <code class="docutils literal notranslate"><span class="pre">detailed_errors=True</span></code> and
 raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> if TJpgDec fails while preparing the image or
 decompressing its pixels. By default the message identifies the
@@ -1707,13 +1758,23 @@ to the device and decode it once.</p>
 
 <p><code class="docutils literal notranslate"><span class="pre">png(source,</span> <span class="pre">x,</span> <span class="pre">y)</span></code> decodes a PNG from a filename string or compressed
 <code class="docutils literal notranslate"><span class="pre">bytes</span></code>. The decoder blends the PNG’s alpha channel with the existing
-pixels, so draw the background first. A decoding failure raises
-<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. See <a class="reference download internal" download="" href="_downloads/cb6a8e911a42178b5111305717fffccd/png_bounce.py"><code class="xref download docutils literal notranslate"><span class="pre">png_bounce.py</span></code></a>.</p>
+pixels, so draw the background first. Each sample blends once, including
+in interlaced Adam7 images. The decoder ignores PNG gamma metadata.
+It uses 8-bit channel values directly and rounds other sample depths
+to 8 bits before converting to RGB565.</p>
+<p>The decoder accepts padding after the compressed stream in the final
+IDAT chunk and checks the entire chunk’s CRC.
+Incomplete streams and checksum failures raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>.
+Call <code class="docutils literal notranslate"><span class="pre">png()</span></code> outside the <code class="docutils literal notranslate"><span class="pre">pipeline()</span></code> callback to avoid <code class="docutils literal notranslate"><span class="pre">OSError(EBUSY)</span></code>.
+See <a class="reference download internal" download="" href="_downloads/cb6a8e911a42178b5111305717fffccd/png_bounce.py"><code class="xref download docutils literal notranslate"><span class="pre">png_bounce.py</span></code></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">png_write(filename)</span></code> saves the entire drawing buffer as a PNG on the
 device. <code class="docutils literal notranslate"><span class="pre">png_write(filename,</span> <span class="pre">x,</span> <span class="pre">y,</span> <span class="pre">width,</span> <span class="pre">height)</span></code> saves a rectangle of
 that buffer. Pass all four region arguments or omit all four. The return
 value is the file size in bytes. An empty rectangle or one outside the
 framebuffer returns 0. The encoder reads exactly the requested rows.
+The encoder accepts up to 853 pixels per row. On wider displays, save
+narrower rectangles. A wider export raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before the file
+is opened. An I/O error can leave a partial file.
 Use a new filename to avoid overwriting an existing image.</p>
 <p>To capture a newly drawn frame, save it <strong>before</strong> <code class="docutils literal notranslate"><span class="pre">show()</span></code>. This matters
 when an RGB buffer swap changes which buffer is available for drawing.</p>

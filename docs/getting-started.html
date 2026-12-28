@@ -10,7 +10,7 @@
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
-  
+
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="_static/documentation_options.js?v=7f41d439"></script>
@@ -23,14 +23,14 @@
     <link rel="prev" title="ESP32-S3 Firmware" href="firmware.html" />
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
         <div class="wy-side-nav-search" >
 
-          
-          
+
+
           <a href="index.html" class="icon icon-home">
             s3lcd
           </a>
@@ -56,6 +56,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#first-display-test">First display test</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#rgb-display-troubleshooting">RGB display troubleshooting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unix-sdl2-window">Unix SDL2 window</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="board-specific-notes.html">Board-specific notes</a></li>
@@ -95,7 +96,7 @@
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
-             
+
   <section id="getting-started">
 <h1>Getting started<a class="headerlink" href="#getting-started" title="Link to this heading"></a></h1>
 <p>These steps use a <strong>LilyGO T-Display-S3 LCD</strong> on Linux. Run the commands
@@ -265,6 +266,88 @@ display when finished.</p>
 </pre></div>
 </div>
 </section>
+<section id="unix-sdl2-window">
+<h2>Unix SDL2 window<a class="headerlink" href="#unix-sdl2-window" title="Link to this heading"></a></h2>
+<p>Build the optional Unix backend to display a writable RGB565 buffer in a
+desktop window. This repository’s <code class="docutils literal notranslate"><span class="pre">unix/</span></code> backend provides keyboard and
+gamepad input, a few drawing methods and a buffer for MicroPython’s <code class="docutils literal notranslate"><span class="pre">framebuf</span></code>.</p>
+<p>For programs that use ESP32 bus constructors, virtual pins, DMA emulation
+or built-in JPEG and PNG support, use the separate <code class="docutils literal notranslate"><span class="pre">s3lcd_sdl2</span></code> emulator
+for Linux and Windows. Both backends import as <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code>. Build only one
+into each interpreter.</p>
+<p>Install a C toolchain, Python 3, GNU Make, pkg-config and SDL2 development
+headers (<code class="docutils literal notranslate"><span class="pre">libsdl2-dev</span></code> on Debian and Ubuntu). Start in the s3lcd root with
+a sibling MicroPython v1.29.0 checkout.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span class="nv">MP</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/../micropython"</span>
+make<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$MP</span><span class="s2">/mpy-cross"</span>
+make<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$MP</span><span class="s2">/ports/unix"</span><span class="w"> </span>submodules
+make<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$MP</span><span class="s2">/ports/unix"</span><span class="w"> </span><span class="nv">BUILD</span><span class="o">=</span>build-sdl-only<span class="w"> </span><span class="nv">USER_C_MODULES</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/unix"</span>
+<span class="s2">"</span><span class="nv">$MP</span><span class="s2">/ports/unix/build-sdl-only/micropython"</span><span class="w"> </span>-X<span class="w"> </span><span class="nv">heapsize</span><span class="o">=</span>4m
+</pre></div>
+</div>
+<p>Run this example in the resulting interpreter. Press Q or close the window
+to exit.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">framebuf</span><span class="o">,</span><span class="w"> </span><span class="nn">s3lcd</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="n">display</span> <span class="o">=</span> <span class="n">s3lcd</span><span class="o">.</span><span class="n">ESPLCD</span><span class="p">(</span><span class="mi">320</span><span class="p">,</span> <span class="mi">170</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">fb</span> <span class="o">=</span> <span class="n">framebuf</span><span class="o">.</span><span class="n">FrameBuffer</span><span class="p">(</span><span class="n">display</span><span class="p">,</span> <span class="n">display</span><span class="o">.</span><span class="n">width</span><span class="p">(),</span> <span class="n">display</span><span class="o">.</span><span class="n">height</span><span class="p">(),</span> <span class="n">framebuf</span><span class="o">.</span><span class="n">RGB565</span><span class="p">)</span>
+<span class="n">display</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"s3lcd"</span><span class="p">)</span>
+    <span class="n">fb</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mh">0x0843</span><span class="p">)</span>
+    <span class="n">fb</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="s2">"Hello from MicroPython"</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mh">0x47ff</span><span class="p">)</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+    <span class="k">while</span> <span class="n">display</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Quit"</span><span class="p">,</span> <span class="s2">"Escape"</span><span class="p">,</span> <span class="s2">"Q"</span><span class="p">):</span>
+        <span class="n">time</span><span class="o">.</span><span class="n">sleep_ms</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">display</span><span class="o">.</span><span class="n">deinit</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ESPLCD(width,</span> <span class="pre">height,</span> <span class="pre">scale)</span></code> accepts an optional integer magnification
+from 1 to 16 (default 1). The window can be up to 8192 pixels per side.
+The buffer always holds two bytes per logical pixel. One display can be
+open at a time. Call <code class="docutils literal notranslate"><span class="pre">show()</span></code> after drawing and poll regularly even when
+the scene is still. Each <code class="docutils literal notranslate"><span class="pre">poll()</span></code> returns a key name such as <code class="docutils literal notranslate"><span class="pre">&quot;W&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;Up&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Quit&quot;</span></code> for window close, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when idle. Held keys do
+not repeat.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">init()</span></code> to open the window and <code class="docutils literal notranslate"><span class="pre">deinit()</span></code> to close it. <code class="docutils literal notranslate"><span class="pre">width()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">height()</span></code> report logical dimensions. Set the caption with <code class="docutils literal notranslate"><span class="pre">title(text)</span></code>.
+The following drawing methods take positional arguments. Alpha ranges
+from 0 (transparent) to 255 (opaque).</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Default behavior</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fill(color,</span> <span class="pre">alpha)</span></code></p></td>
+<td><p>Fill the buffer. The default color is black.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fill_rect(x,</span> <span class="pre">y,</span> <span class="pre">w,</span> <span class="pre">h,</span> <span class="pre">color,</span> <span class="pre">alpha)</span></code></p></td>
+<td><p>Clip to the display. The default color is white.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text(font,</span> <span class="pre">s,</span> <span class="pre">x,</span> <span class="pre">y,</span> <span class="pre">fg,</span> <span class="pre">bg,</span> <span class="pre">alpha)</span></code></p></td>
+<td><p>Draw white on black. Pass -1 for a transparent background.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Color arguments and alpha are optional. Use a fixed-width font with
+<code class="docutils literal notranslate"><span class="pre">WIDTH</span></code>, <code class="docutils literal notranslate"><span class="pre">HEIGHT</span></code>, <code class="docutils literal notranslate"><span class="pre">FIRST</span></code>, <code class="docutils literal notranslate"><span class="pre">LAST</span></code> and <code class="docutils literal notranslate"><span class="pre">FONT</span></code>. The width must be a positive
+multiple of eight.</p>
+<p>For games, call <code class="docutils literal notranslate"><span class="pre">controls()</span></code> once per frame. It consumes the same events
+as <code class="docutils literal notranslate"><span class="pre">poll()</span></code>, so choose one input method per loop. The returned tuple is
+<code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">buttons,</span> <span class="pre">lx,</span> <span class="pre">ly,</span> <span class="pre">rx,</span> <span class="pre">ry,</span> <span class="pre">lt,</span> <span class="pre">rt,</span> <span class="pre">keys,</span> <span class="pre">close,</span> <span class="pre">focus)</span></code>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> identifies the controller. Without a controller it is <code class="docutils literal notranslate"><span class="pre">None</span></code> and
+the six stick and trigger values are zero. On disconnect, one call returns
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for the name and zero buttons and axes. Keyboard input remains
+available. The next call can select another connected controller.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">buttons</span></code> is a bit mask indexed by SDL controller button number.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">keys</span></code> lists SDL scancode names for held keys and new presses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">close</span></code> signals a quit request and <code class="docutils literal notranslate"><span class="pre">focus</span></code> reports keyboard focus.</p></li>
+</ul>
+</section>
 </section>
 
 
@@ -284,7 +367,7 @@ display when finished.</p>
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
     <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
     provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
+
 
 </footer>
         </div>
@@ -295,7 +378,7 @@ display when finished.</p>
       jQuery(function () {
           SphinxRtdTheme.Navigation.enable(true);
       });
-  </script> 
+  </script>
 
 </body>
 </html>

@@ -9,6 +9,12 @@ s3lcd is a MicroPython C module for ESP32-S3 displays. It uses ESP-IDF’s
 **New to s3lcd?** Find your [board and files](#supported-devices), then
 follow [Getting started](#getting-started) to draw a test pattern.
 
+The v0.12.0 [bundled firmware](firmware/README.md) includes the drawing and image
+fixes described in the [changelog](CHANGELOG.md). See
+[Building the firmware](#building-the-firmware) for build settings.
+
+On a computer, try the [Unix SDL2 window](#unix-sdl2-window) with MicroPython.
+
 This driver is a work in progress. Check your board revision before flashing.
 
 [Build the searchable HTML guides and API reference](sphinx/README.md).
@@ -242,6 +248,84 @@ display when finished.
 ```sh
 mpremote connect "$PORT" run examples/scroll_dma.py
 ```
+
+### Unix SDL2 window
+
+Build the optional Unix backend to display a writable RGB565 buffer in a
+desktop window. This repository's `unix/` backend provides keyboard and
+gamepad input, a few drawing methods and a buffer for MicroPython's `framebuf`.
+
+For programs that use ESP32 bus constructors, virtual pins, DMA emulation
+or built-in JPEG and PNG support, use the separate `s3lcd_sdl2` emulator
+for Linux and Windows. Both backends import as `s3lcd`. Build only one
+into each interpreter.
+
+Install a C toolchain, Python 3, GNU Make, pkg-config and SDL2 development
+headers (`libsdl2-dev` on Debian and Ubuntu). Start in the s3lcd root with
+a sibling MicroPython v1.29.0 checkout.
+
+```sh
+MP="$PWD/../micropython"
+make -C "$MP/mpy-cross"
+make -C "$MP/ports/unix" submodules
+make -C "$MP/ports/unix" BUILD=build-sdl-only USER_C_MODULES="$PWD/unix"
+"$MP/ports/unix/build-sdl-only/micropython" -X heapsize=4m
+```
+
+Run this example in the resulting interpreter. Press Q or close the window
+to exit.
+
+```python
+import framebuf, s3lcd, time
+
+display = s3lcd.ESPLCD(320, 170, 3)
+fb = framebuf.FrameBuffer(display, display.width(), display.height(), framebuf.RGB565)
+display.init()
+try:
+    display.title("s3lcd")
+    fb.fill(0x0843)
+    fb.text("Hello from MicroPython", 16, 80, 0x47ff)
+    display.show()
+    while display.poll() not in ("Quit", "Escape", "Q"):
+        time.sleep_ms(10)
+finally:
+    display.deinit()
+```
+
+`ESPLCD(width, height, scale)` accepts an optional integer magnification
+from 1 to 16 (default 1). The window can be up to 8192 pixels per side.
+The buffer always holds two bytes per logical pixel. One display can be
+open at a time. Call `show()` after drawing and poll regularly even when
+the scene is still. Each `poll()` returns a key name such as `"W"` or
+`"Up"`, `"Quit"` for window close, or `None` when idle. Held keys do
+not repeat.
+
+Use `init()` to open the window and `deinit()` to close it. `width()` and
+`height()` report logical dimensions. Set the caption with `title(text)`.
+The following drawing methods take positional arguments. Alpha ranges
+from 0 (transparent) to 255 (opaque).
+
+| Method | Default behavior |
+| --- | --- |
+| `fill(color, alpha)` | Fill the buffer. The default color is black. |
+| `fill_rect(x, y, w, h, color, alpha)` | Clip to the display. The default color is white. |
+| `text(font, s, x, y, fg, bg, alpha)` | Draw white on black. Pass -1 for a transparent background. |
+
+Color arguments and alpha are optional. Use a fixed-width font with
+`WIDTH`, `HEIGHT`, `FIRST`, `LAST` and `FONT`. The width must be a positive
+multiple of eight.
+
+For games, call `controls()` once per frame. It consumes the same events
+as `poll()`, so choose one input method per loop. The returned tuple is
+`(name, buttons, lx, ly, rx, ry, lt, rt, keys, close, focus)`.
+
+- `name` identifies the controller. Without a controller it is `None` and
+  the six stick and trigger values are zero. On disconnect, one call returns
+  `None` for the name and zero buttons and axes. Keyboard input remains
+  available. The next call can select another connected controller.
+- `buttons` is a bit mask indexed by SDL controller button number.
+- `keys` lists SDL scancode names for held keys and new presses.
+- `close` signals a quit request and `focus` reports keyboard focus.
 
 ## Board-specific notes
 
@@ -734,6 +818,25 @@ MicroPython method registrations.
 
 ### API compatibility notes
 
+**Drawing range.** Pass coordinates, dimensions and scroll offsets as
+signed 32-bit integers. On ESP32-S3 MicroPython v1.29.0, integer
+conversion rejects −2,147,483,648. Use −2,147,483,647 through
+2,147,483,647 for portable code. Individual methods may have smaller
+limits. Keep polygon vertices near the pivot
+and use the translation arguments to place the result on screen.
+
+**Changes in v0.12.0.** Extra positional arguments now raise
+`TypeError`. Use `fill(color, alpha)` for translucent fills. `clear()` takes
+only an optional byte value. For `bitmap((buffer, width, height), x, y, alpha)`,
+omit the sprite index. For `map_bitarray_to_rgb565()`, the last optional
+argument is `bg_color`. If you compare exact framebuffer pixels, check
+translucent colors, fractional vector text and rotated polygons again.
+
+**Native modules.** The display structure in `s3lcd.h` changed in v0.12.0.
+Remove references to `fp`, `work_buffer` and `trans_palette` and recompile
+any C code that accesses the structure. The 16-bit coordinate signatures
+of `draw_pixel` and `fast_hline` are unchanged.
+
 **SPI and I80 upgrades.** Existing `show()` calls still wait for the frame.
 I80 may now use one extra DMA buffer. To recover that memory on a small
 board, call `display.dma_buffers(1)` after `display.init()`. Use
@@ -1188,6 +1291,9 @@ from `s3lcd.color565()`. Shape colors default to `s3lcd.WHITE`.
 For shapes, `alpha` controls how much of the new color
 is mixed into the existing pixels. Use 0 to leave them unchanged, 128
 for approximately half opacity, or 255 for opaque drawing (the default).
+Version 0.12.0 rounds each blended RGB565 channel to the nearest value.
+Adjacent polygon edges blend their shared endpoint once. Separate drawing
+calls can still blend the same pixel more than once.
 
 #### `clear({value})` and `fill({color, alpha})`
 
@@ -1213,6 +1319,9 @@ display.show()
 | `line(x0, y0, x1, y1 {, color, alpha})` | Draw from the start point to the end point, including both endpoints. |
 | `hline(x, y, width {, color, alpha})` | Draw a horizontal run of `width` pixels starting at the left end. |
 | `vline(x, y, height {, color, alpha})` | Draw a vertical run of `height` pixels starting at the top end. |
+
+For fully visible shallow or steep lines, the renderer groups consecutive
+pixels into horizontal or vertical runs.
 
 For a crosshair centered on the screen, use an odd length so both arms
 extend the same distance from the center.
@@ -1247,7 +1356,8 @@ display.show()
 #### Polygons
 
 - `polygon_center(points)` returns the area centroid as an integer
-  `(cx, cy)` tuple. Supply at least three vertices enclosing a nonzero area.
+  `(cx, cy)` tuple, truncating toward zero. Supply at least three vertices.
+  Zero signed area raises `ValueError`.
 - `polygon(points, x, y {, color, alpha, angle, cx, cy})` connects
   successive vertices. Repeat the first point at the end to close the outline.
 - `fill_polygon(points, x, y {, color, alpha, angle, cx, cy})` fills the
@@ -1261,6 +1371,17 @@ and default to zero. Positive angles turn clockwise on screen.
 Negative angles turn counterclockwise for both outlines and fills.
 **Compatibility change** — earlier `polygon()` ignored negative angles.
 Use zero for an unrotated outline.
+
+Local coordinates must fit signed 32-bit integers before and after rotation.
+The angle and quarter-turn detection use single precision. Recognized
+quarter turns use exact integer arithmetic, even across multiple
+revolutions. Other rotations use single
+precision for the sine, cosine and coordinates before rounding to the
+nearest pixel. A vertex near a half-pixel boundary can move by one pixel
+across builds or platforms. Very large distances from the pivot can lose
+several pixels of precision or make nearby vertices coincide.
+Fills include single-pixel spans in either winding direction. Collinear
+paths produce no fill, including paths that become collinear after rounding.
 
 ```python
 import math
@@ -1351,6 +1472,19 @@ and leaves the area between strokes unchanged.
 `scale` is an integer or float multiplier, default 1. The default stroke
 color is white and the default alpha is 255. `draw_len(font, s {, scale})`
 returns the scaled advance in pixels. Use the same scale for both calls.
+Scale must be finite and between -8,421,504 and 8,421,504 inclusive.
+Non-finite scales raise `ValueError`. Larger magnitudes and scaled pen
+advances outside the signed 32-bit range raise `OverflowError`.
+The pen retains fractional advances between characters and rounds at
+placement, so measuring a whole string can differ from adding widths
+measured one character at a time.
+
+Opaque glyphs use the line renderer without a coverage mask.
+Translucent strokes blend once per pixel within each glyph, including
+crossings and wrapped edges. Overlapping glyphs blend separately. The
+coverage mask uses one bit per pixel in the glyph's clipped bounding
+rectangle. Masks over 128 bytes use temporary heap memory. A glyph covering
+a full 480 × 480 display needs 28,800 bytes for its mask.
 
 ```python
 import romans
@@ -1366,8 +1500,9 @@ display.show()
 
 Choose the call by the data you already have. All drawing calls place
 the upper left pixel at `(x, y)`. `bitmap()` and `blit_buffer()` clip at
-the screen edges, retaining the original source row width. Keep JPEG
-and PNG destinations inside the display. Image drawing does not call `show()`.
+the screen edges, retaining the original source row width. Version 0.12.0
+also clips JPEG and PNG drawing, including negative destinations. A failed
+decode can leave some pixels drawn. Call `show()` to present the result.
 
 | Input | Method |
 | --- | --- |
@@ -1387,6 +1522,10 @@ or a short source raise `ValueError`. Store rows from top to bottom with
 no padding, and pixels from left to right. Each pixel is a little-endian
 RGB565 value on ESP32-S3.
 The bus handles any byte swap required by the panel.
+
+The source may overlap the destination in the framebuffer. If the source
+and display row widths differ, the driver may copy the visible region
+first. Allow two temporary bytes per visible pixel in that case.
 
 ```python
 # Eight rows of eight red pixels. RGB565 red is 0xF800.
@@ -1428,6 +1567,8 @@ Use [imgtobitmap.py](utils/imgtobitmap.py) for a single image,
 position. `source` can be a filename string on the device or a `bytes`
 object containing the compressed file. Use `bytes(data)` if you have a
 `bytearray`. The same input forms work with `jpg_decode()` and `png()`.
+Read-only VFS streams can omit `write()` and `tell()`. Provide `readinto()`
+and `close()`, plus `seek()` for JPEG decoders that skip input bytes.
 
 `jpg_decode(source)` returns `(buffer, width, height)` without drawing.
 The buffer is a new RGB565 `bytearray`. It uses two bytes per decoded pixel.
@@ -1436,8 +1577,9 @@ plus decoder working memory.
 
 `jpg_decode(source, x, y, width, height)` selects a rectangle in the
 **source image**. Supply all four region arguments together. Use a
-positive size and an origin inside the image. Negative origins, zero
-dimensions and crops too large to represent raise `ValueError`.
+positive size and a nonnegative origin. The returned buffer keeps the
+requested dimensions. Pixels outside the source image are black. Negative
+origins, zero dimensions and crops too large to represent raise `ValueError`.
 
 Both methods accept the keyword-only option `detailed_errors=True` and
 raise `RuntimeError` if TJpgDec fails while preparing the image or
@@ -1475,14 +1617,25 @@ See [jpg_tests.py](examples/jpg_tests/jpg_tests.py) for file and buffer examples
 
 `png(source, x, y)` decodes a PNG from a filename string or compressed
 `bytes`. The decoder blends the PNG's alpha channel with the existing
-pixels, so draw the background first. A decoding failure raises
-`RuntimeError`. See [png_bounce.py](examples/png_tests/png_bounce.py).
+pixels, so draw the background first. Each sample blends once, including
+in interlaced Adam7 images. The decoder ignores PNG gamma metadata.
+It uses 8-bit channel values directly and rounds other sample depths
+to 8 bits before converting to RGB565.
+
+The decoder accepts padding after the compressed stream in the final
+IDAT chunk and checks the entire chunk's CRC.
+Incomplete streams and checksum failures raise `RuntimeError`.
+Call `png()` outside the `pipeline()` callback to avoid `OSError(EBUSY)`.
+See [png_bounce.py](examples/png_tests/png_bounce.py).
 
 `png_write(filename)` saves the entire drawing buffer as a PNG on the
 device. `png_write(filename, x, y, width, height)` saves a rectangle of
 that buffer. Pass all four region arguments or omit all four. The return
 value is the file size in bytes. An empty rectangle or one outside the
 framebuffer returns 0. The encoder reads exactly the requested rows.
+The encoder accepts up to 853 pixels per row. On wider displays, save
+narrower rectangles. A wider export raises `ValueError` before the file
+is opened. An I/O error can leave a partial file.
 Use a new filename to avoid overwriting an existing image.
 
 To capture a newly drawn frame, save it **before** `show()`. This matters
@@ -1895,6 +2048,14 @@ configuration. Each build keeps the board's own settings and frozen manifest.
 [`manifest.py`](manifest.py), which freezes all Python files in `modules/`.
 Copy the matching `tft_config.py` to the board for display wiring.
 
+The s3lcd Makefile sets the ESP-IDF maximum log level to WARN and keeps
+the MicroPython performance profile (`-O2`). Startup logging remains at
+ERROR. Use `esp.osdebug(0, esp.LOG_WARNING)` to include warnings and
+`esp.osdebug(None)` to restore the startup level. Compiled-out INFO messages
+cannot be enabled at runtime. Python exceptions and `print()` are unaffected.
+The setting applies to builds through this Makefile. Projects that include
+`src/micropython.cmake` directly control their own ESP-IDF logging.
+
 | Target | Build directory | Combined image |
 | --- | --- | --- |
 | Default | `build/<board>/` | `firmware/<board>/firmware.bin` |
@@ -1921,6 +2082,32 @@ Use `BUILD_ROOT` to change the parent directory for intermediate files.
 These commands do not flash a device. To try your build, follow
 [Installing firmware](#installing-firmware) with `IMAGE` set to the combined
 image you just built.
+
+### Maintaining the drawing code
+
+Keep ESP32 panel transfers and MicroPython bindings in `src/s3lcd.c` and
+display state in `src/s3lcd.h`. Four headers under `src/` are shared with
+the desktop emulator.
+
+| Header | Responsibility |
+| --- | --- |
+| `s3lcd_pixels.h` | RGB565 blending, clipping and buffer operations |
+| `s3lcd_lines.h` | Line clipping, wrapping and shared endpoints |
+| `s3lcd_fonts.h` | Glyph lookup, vector strokes and per-glyph coverage |
+| `s3lcd_polygon.h` | Rotation, edge intersections, outlines and fills |
+
+After editing a shared header, update both copies. With sibling checkouts,
+run this comparison from the s3lcd root.
+
+```sh
+make -C ../s3lcd_sdl2 check-drawing S3LCD="$PWD"
+```
+
+This checks file contents only. Rebuild the affected board firmware and
+desktop interpreters. Compare RGB565 pixels for clipped lines, wrapped
+text, rotated polygons and translucent drawing on the board and desktop.
+Headless SDL runs can check pixels. Verify panel transfers and timing on
+the physical display.
 
 ## Acknowledgments
 

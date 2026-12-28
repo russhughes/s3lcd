@@ -60,6 +60,7 @@
 #endif
 
 #include "mpfile.h"
+#include "extmod/vfs.h"
 #include "s3lcd.h"
 #include "s3lcd_pixels.h"
 #if S3LCD_HAS_RGB
@@ -74,21 +75,12 @@
 
 #include "jpg/tjpgd565.h"
 
-#define PNGLE_NO_GAMMA_CORRECTION
 #include "png/pngle.h"
 #include "pngenc/pngenc.h"
 
 #define TAG "S3LCD"
 
 #define _swap_bytes(val) (((val >> 8) | (val << 8)) & 0xFFFF)
-#define _swap_int16_t(a, b) \
-    {                       \
-        int16_t t = a;      \
-        a = b;              \
-        b = t;              \
-    }
-
-#define ABS(N) (((N) < 0) ? (-(N)) : (N))
 #define mp_hal_delay_ms(delay) (mp_hal_delay_us(delay * 1000))
 
 //
@@ -198,9 +190,14 @@ static uint16_t color565(uint8_t r, uint8_t g, uint8_t b) {
         arg_name = arg_obj_get(args[arg_num]);                              \
     }                                                                       \
 
-static void _setpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color, uint8_t alpha) {
+static void set_pixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color, uint8_t alpha) {
     if ((x < self->width) && (y < self->height)) {
-        MARK_DIRTY(self, x, y, 1, 1);
+        #if S3LCD_HAS_RGB
+        if (self->dirty_tiles) {
+            unsigned bit = (y / S3LCD_TILE) * tile_count(self->width) + x / S3LCD_TILE;
+            self->dirty_tiles[bit >> 3] |= 1u << (bit & 7);
+        }
+        #endif
         uint16_t *b = self->frame_buffer + y * self->width + x;
         if (alpha < 255) {
             color = alpha_blend_565(color, *b, alpha);
@@ -208,10 +205,6 @@ static void _setpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t color,
         *b = color;
     }
 }
-
-// static uint16_t _getpixel(s3lcd_obj_t *self, uint16_t x, uint16_t y) {
-//     return *(self->frame_buffer + x + y * self->width);
-// }
 
 static void _fill(s3lcd_obj_t *self, uint16_t color) {
     MARK_DIRTY(self, 0, 0, self->width, self->height);
@@ -221,7 +214,7 @@ static void _fill(s3lcd_obj_t *self, uint16_t color) {
     }
 }
 
-static void _fill_rect(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color, uint8_t alpha) {
+static void fill_rect_pixels(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color, uint8_t alpha) {
 
     if (x >= self->width || (y >= self->height)) {
         return;
@@ -254,67 +247,15 @@ static void _fill_rect(s3lcd_obj_t *self, uint16_t x, uint16_t y, uint16_t w, ui
     }
 }
 
-static int mod(int x, int m) {
-    int r = x % m;
-    return (r < 0) ? r + m : r;
-}
+#include "s3lcd_lines.h"
 
+// Native modules built against the original driver use 16-bit coordinates.
 void draw_pixel(s3lcd_obj_t *self, int16_t x, int16_t y, uint16_t color, uint8_t alpha) {
-    if ((self->options & OPTIONS_WRAP)) {
-        if ((self->options & OPTIONS_WRAP_H) && ((x >= self->width) || (x < 0))) {
-            x = mod(x, self->width);
-        }
-        if ((self->options & OPTIONS_WRAP_V) && ((y >= self->height) || (y < 0))) {
-            y = mod(y, self->height);
-        }
-    }
-    _setpixel(self, x, y, color, alpha);
+    plot_pixel(self, x, y, color, alpha);
 }
 
 void fast_hline(s3lcd_obj_t *self, int16_t x, int16_t y, int16_t w, uint16_t color, uint8_t alpha) {
-    if ((self->options & OPTIONS_WRAP) == 0) {
-        if (y >= 0 && self->width > x && self->height > y) {
-            if (0 > x) {
-                w += x;
-                x = 0;
-            }
-
-            if (self->width < x + w) {
-                w = self->width - x;
-            }
-
-            if (w > 0) {
-                _fill_rect(self, x, y, w, 1, color, alpha);
-            }
-        }
-    } else {
-        for (int d = 0; d < w; d++) {
-            draw_pixel(self, x + d, y, color, alpha);
-        }
-    }
-}
-
-static void fast_vline(s3lcd_obj_t *self, int16_t x, int16_t y, int16_t h, uint16_t color, uint8_t alpha) {
-    if ((self->options & OPTIONS_WRAP) == 0) {
-        if (x >= 0 && self->width > x && self->height > y) {
-            if (0 > y) {
-                h += y;
-                y = 0;
-            }
-
-            if (self->height < y + h) {
-                h = self->height - y;
-            }
-
-            if (h > 0) {
-                _fill_rect(self, x, y, 1, h, color, alpha);
-            }
-        }
-    } else {
-        for (int d = 0; d < h; d++) {
-            draw_pixel(self, x, y + d, color, alpha);
-        }
-    }
+    horizontal_line(self, x, y, w, color, alpha);
 }
 
 ///
@@ -409,7 +350,10 @@ static mp_obj_t s3lcd_fill_rect(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    _fill_rect(self, x, y, w, h, color, alpha);
+    pixel_clip_t clip;
+    if (clip_pixels(&clip, self->width, self->height, x, y, w, h)) {
+        fill_rect_pixels(self, clip.x, clip.y, clip.w, clip.h, color, alpha);
+    }
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_rect_obj, 5, 7, s3lcd_fill_rect);
@@ -429,7 +373,7 @@ static mp_obj_t s3lcd_clear(size_t n_args, const mp_obj_t *args) {
     memset(self->frame_buffer, color & 0xff , self->frame_buffer_size);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_clear_obj, 1, 3, s3lcd_clear);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_clear_obj, 1, 2, s3lcd_clear);
 
 
 ///
@@ -448,7 +392,7 @@ static mp_obj_t s3lcd_fill(size_t n_args, const mp_obj_t *args) {
     if (alpha == 255) {
         _fill(self, color);
     } else if (alpha) {
-        _fill_rect(self, 0, 0, self->width, self->height, color, alpha);
+        fill_rect_pixels(self, 0, 0, self->width, self->height, color, alpha);
     }
     return mp_const_none;
 }
@@ -473,72 +417,10 @@ static mp_obj_t s3lcd_pixel(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    draw_pixel(self, x, y, color, alpha);
+    plot_pixel(self, x, y, color, alpha);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_pixel_obj, 3, 5, s3lcd_pixel);
-
-
-static void line(s3lcd_obj_t *self, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t color, uint8_t alpha) {
-    bool steep = ABS(y1 - y0) > ABS(x1 - x0);
-    if (steep) {
-        _swap_int16_t(x0, y0);
-        _swap_int16_t(x1, y1);
-    }
-
-    if (x0 > x1) {
-        _swap_int16_t(x0, x1);
-        _swap_int16_t(y0, y1);
-    }
-
-    int16_t dx = x1 - x0, dy = ABS(y1 - y0);
-    int16_t err = dx >> 1, ystep = -1, xs = x0, dlen = 0;
-
-    if (y0 < y1) {
-        ystep = 1;
-    }
-
-    // Split into steep and not steep for FastH/V separation
-    if (steep) {
-        for (; x0 <= x1; x0++) {
-            dlen++;
-            err -= dy;
-            if (err < 0) {
-                err += dx;
-                if (dlen == 1) {
-                    draw_pixel(self, y0, xs, color, alpha);
-                } else {
-                    fast_vline(self, y0, xs, dlen, color, alpha);
-                }
-                dlen = 0;
-                y0 += ystep;
-                xs = x0 + 1;
-            }
-        }
-        if (dlen) {
-            fast_vline(self, y0, xs, dlen, color, alpha);
-        }
-    } else {
-        for (; x0 <= x1; x0++) {
-            dlen++;
-            err -= dy;
-            if (err < 0) {
-                err += dx;
-                if (dlen == 1) {
-                    draw_pixel(self, xs, y0, color, alpha);
-                } else {
-                    fast_hline(self, xs, y0, dlen, color, alpha);
-                }
-                dlen = 0;
-                y0 += ystep;
-                xs = x0 + 1;
-            }
-        }
-        if (dlen) {
-            fast_hline(self, xs, y0, dlen, color, alpha);
-        }
-    }
-}
 
 ///
 /// .line(x0, y0, x1, y1{, color, alpha})
@@ -567,6 +449,49 @@ static mp_obj_t s3lcd_line(size_t n_args, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_line_obj, 5, 7, s3lcd_line);
 
+// Keep decoded JPEG blocks and ordinary non-overlapping blits on the fast path.
+static void blit_pixels(uint16_t *fb, int stride, const uint8_t *src, int width,
+    const pixel_clip_t *c, uint8_t alpha) {
+    const uint8_t *first = src + 2 * ((size_t)c->sy * width + c->sx);
+    uint16_t *dst = fb + c->y * stride + c->x;
+    size_t rows = c->h - 1;
+    uintptr_t d = (uintptr_t)dst, s = (uintptr_t)first;
+    if (d >= s ? d - s >= 2 * (rows * width + c->w) : s - d >= 2 * (rows * stride + c->w)) {
+        copy_pixels(fb, stride, src, width, c, alpha);
+        return;
+    }
+
+    if (width == stride) {
+        // Equal strides give every pixel the same displacement.
+        for (int i = 0; i < c->h; ++i) {
+            int row = (d > s ? c->h - 1 - i : i) * stride;
+            const uint8_t *line = first + 2 * row;
+            if (alpha == 255) {
+                memmove(dst + row, line, 2 * c->w);
+            } else {
+                for (int j = 0; j < c->w; ++j) {
+                    int x = d > s ? c->w - 1 - j : j;
+                    uint16_t color;
+                    memcpy(&color, line + 2 * x, sizeof(color));
+                    dst[row + x] = alpha_blend_565(color, dst[row + x], alpha);
+                }
+            }
+        }
+        return;
+    }
+
+    // Different strides can require both directions. Snapshot only visible pixels.
+    size_t bytes = (size_t)c->w * c->h * 2;
+    uint8_t *snapshot = m_malloc(bytes);
+    for (int i = 0; i < c->h; ++i) {
+        memcpy(snapshot + 2 * i * c->w, first + 2 * (size_t)i * width, 2 * c->w);
+    }
+    pixel_clip_t packed = *c;
+    packed.sx = packed.sy = 0;
+    copy_pixels(fb, stride, snapshot, c->w, &packed, alpha);
+    m_free(snapshot);
+}
+
 static void blit_rgb565(s3lcd_obj_t *self, const mp_buffer_info_t *buf, int x, int y,
     int width, int height, uint8_t alpha) {
     if (width <= 0 || height <= 0 || (size_t)width > buf->len / 2 / height) {
@@ -581,7 +506,7 @@ static void blit_rgb565(s3lcd_obj_t *self, const mp_buffer_info_t *buf, int x, i
                 mp_raise_OSError(MP_ETIMEDOUT);
             }
         } else {
-            copy_pixels(self->frame_buffer, self->width, buf->buf, width, &c, alpha);
+            blit_pixels(self->frame_buffer, self->width, buf->buf, width, &c, alpha);
         }
     }
 }
@@ -614,6 +539,8 @@ static mp_obj_t s3lcd_blit_buffer(size_t n_args, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_blit_buffer_obj, 6, 7, s3lcd_blit_buffer);
 
+#include "s3lcd_fonts.h"
+
 ///
 /// .draw(font, string|int, x, y {, color, scale, alpha})
 /// Draw a string or a single character.
@@ -630,94 +557,25 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_blit_buffer_obj, 6, 7, s3lcd_bl
 
 static mp_obj_t s3lcd_draw(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = drawing_display(args[0]);
-    char single_char_s[] = {0, 0};
-    const char *s;
-
-    mp_obj_module_t *hershey = MP_OBJ_TO_PTR(args[1]);
-
-    if (mp_obj_is_int(args[2])) {
-        mp_int_t c = mp_obj_get_int(args[2]);
-        single_char_s[0] = c & 0xff;
-        s = single_char_s;
-    } else {
-        s = mp_obj_str_get_str(args[2]);
-    }
-
+    char single[2];
+    const char *text = vector_text(args[2], single);
     mp_int_t x = mp_obj_get_int(args[3]);
     mp_int_t y = mp_obj_get_int(args[4]);
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, color, WHITE)
-
-    mp_float_t scale = 1.0;
-    if (n_args > 6) {
-        if (mp_obj_is_float(args[6])) {
-            scale = mp_obj_float_get(args[6]);
-        }
-        if (mp_obj_is_int(args[6])) {
-            scale = (mp_float_t)mp_obj_get_int(args[6]);
-        }
-    }
-
+    OPTIONAL_ARG(6, float, vector_scale, scale, 1)
     OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    mp_obj_dict_t *dict = MP_OBJ_TO_PTR(hershey->globals);
-    mp_obj_t *index_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_INDEX));
-    mp_buffer_info_t index_bufinfo;
-    mp_get_buffer_raise(index_data_buff, &index_bufinfo, MP_BUFFER_READ);
-    uint8_t *index = index_bufinfo.buf;
-
-    mp_obj_t *font_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_FONT));
-    mp_buffer_info_t font_bufinfo;
-    mp_get_buffer_raise(font_data_buff, &font_bufinfo, MP_BUFFER_READ);
-    int8_t *font = font_bufinfo.buf;
-
-    int16_t from_x = x;
-    int16_t from_y = y;
-    int16_t to_x = x;
-    int16_t to_y = y;
-    int16_t pos_x = x;
-    int16_t pos_y = y;
-    bool penup = true;
-    char c;
-    int16_t ii;
-
-    while ((c = *s++)) {
-        if (c >= 32 && c <= 127) {
-            ii = (c - 32) * 2;
-
-            int16_t offset = index[ii] | (index[ii + 1] << 8);
-            int16_t length = font[offset++];
-            int16_t left = (int)(scale * (font[offset++] - 0x52) + 0.5);
-            int16_t right = (int)(scale * (font[offset++] - 0x52) + 0.5);
-            int16_t width = right - left;
-
-            if (length) {
-                int16_t i;
-                for (i = 0; i < length; i++) {
-                    if (font[offset] == ' ') {
-                        offset += 2;
-                        penup = true;
-                        continue;
-                    }
-
-                    int16_t vector_x = (int)(scale * (font[offset++] - 0x52) + 0.5);
-                    int16_t vector_y = (int)(scale * (font[offset++] - 0x52) + 0.5);
-
-                    if (!i || penup) {
-                        from_x = pos_x + vector_x - left;
-                        from_y = pos_y + vector_y;
-                    } else {
-                        to_x = pos_x + vector_x - left;
-                        to_y = pos_y + vector_y;
-
-                        line(self, from_x, from_y, to_x, to_y, color, alpha);
-                        from_x = to_x;
-                        from_y = to_y;
-                    }
-                    penup = false;
-                }
-            }
-            pos_x += width;
-        }
+    hershey_font_t font;
+    load_hershey_font(&font, args[1]);
+    // Only round when placing a glyph so fractional advances do not drift.
+    float advance = 0;
+    unsigned char c;
+    while ((c = *text++)) {
+        if (c < 32 || c > 127) continue;
+        const uint8_t *glyph = hershey_glyph(&font, c);
+        int64_t pos_x = (int64_t)x + (int32_t)vector_advance(advance, scale);
+        draw_vector_glyph(self, glyph, pos_x, y, color, scale, alpha);
+        advance += glyph[2] - glyph[1];
     }
     return mp_const_none;
 }
@@ -734,66 +592,23 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_draw_obj, 5, 8, s3lcd_draw);
 ///
 
 static mp_obj_t s3lcd_draw_len(size_t n_args, const mp_obj_t *args) {
-    char single_char_s[] = {0, 0};
-    const char *s;
+    char single[2];
+    const char *s = vector_text(args[2], single);
+    OPTIONAL_ARG(3, float, vector_scale, scale, 1)
+    hershey_font_t font;
+    load_hershey_font(&font, args[1]);
 
-    mp_obj_module_t *hershey = MP_OBJ_TO_PTR(args[1]);
-
-    if (mp_obj_is_int(args[2])) {
-        mp_int_t c = mp_obj_get_int(args[2]);
-        single_char_s[0] = c & 0xff;
-        s = single_char_s;
-    } else {
-        s = mp_obj_str_get_str(args[2]);
-    }
-
-    mp_float_t scale = 1.0;
-    if (n_args > 3) {
-        if (mp_obj_is_float(args[3])) {
-            scale = mp_obj_float_get(args[3]);
-        }
-        if (mp_obj_is_int(args[3])) {
-            scale = (mp_float_t)mp_obj_get_int(args[3]);
-        }
-    }
-
-    mp_obj_dict_t *dict = MP_OBJ_TO_PTR(hershey->globals);
-    mp_obj_t *index_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_INDEX));
-    mp_buffer_info_t index_bufinfo;
-    mp_get_buffer_raise(index_data_buff, &index_bufinfo, MP_BUFFER_READ);
-    uint8_t *index = index_bufinfo.buf;
-
-    mp_obj_t *font_data_buff = mp_obj_dict_get(dict, MP_OBJ_NEW_QSTR(MP_QSTR_FONT));
-    mp_buffer_info_t font_bufinfo;
-    mp_get_buffer_raise(font_data_buff, &font_bufinfo, MP_BUFFER_READ);
-    int8_t *font = font_bufinfo.buf;
-
-    int16_t print_width = 0;
-    char c;
-    int16_t ii;
-
+    float print_width = 0;
+    unsigned char c;
     while ((c = *s++)) {
         if (c >= 32 && c <= 127) {
-            ii = (c - 32) * 2;
-
-            int16_t offset = (index[ii] | (index[ii + 1] << 8)) + 1;
-            int16_t left = font[offset++] - 0x52;
-            int16_t right = font[offset++] - 0x52;
-            int16_t width = right - left;
-            print_width += width;
+            const uint8_t *glyph = hershey_glyph(&font, c);
+            print_width += glyph[2] - glyph[1];
         }
     }
-    return mp_obj_new_int((int)(print_width * scale + 0.5));
+    return mp_obj_new_int_from_float(vector_advance(print_width, scale));
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_draw_len_obj, 3, 4, s3lcd_draw_len);
-
-static mp_obj_dict_t *font_dict(mp_obj_t obj) {
-    if (!mp_obj_is_type(obj, &mp_type_module)) {
-        mp_raise_TypeError(MP_ERROR_TEXT("expected font module"));
-    }
-    mp_obj_module_t *font = MP_OBJ_TO_PTR(obj);
-    return font->globals;
-}
 
 static void draw_glyph(s3lcd_obj_t *self, int x, int y, int width, int height,
     const uint8_t *data, size_t offset, int bpp, int fg, int bg, uint8_t alpha) {
@@ -837,27 +652,15 @@ static mp_obj_t s3lcd_write_len(size_t n_args, const mp_obj_t *args) {
     const byte *s = str_data, *top = str_data + str_len;
 
     while (s < top) {
-        unichar ch;
-        ch = utf8_get_char(s);
+        unichar ch = utf8_get_char(s);
         s = utf8_next_char(s);
 
-        const byte *map_s = map_data, *map_top = map_data + map_len;
-        size_t char_index = 0;
-
-        while (map_s < map_top) {
-            unichar map_ch;
-            map_ch = utf8_get_char(map_s);
-            map_s = utf8_next_char(map_s);
-
-            if (ch == map_ch) {
-                if (char_index >= widths_bufinfo.len) {
-                    mp_raise_ValueError(MP_ERROR_TEXT("short font widths"));
-                }
-                print_width += widths_data[char_index];
-                break;
-            }
-            char_index++;
+        size_t char_index = font_map_index(map_data, map_len, ch);
+        if (char_index == SIZE_MAX) continue;
+        if (char_index >= widths_bufinfo.len) {
+            mp_raise_ValueError(MP_ERROR_TEXT("short font widths"));
         }
+        print_width += widths_data[char_index];
     }
     return mp_obj_new_int(print_width);
 }
@@ -915,40 +718,28 @@ static mp_obj_t s3lcd_write(size_t n_args, const mp_obj_t *args) {
     const byte *str_data = (const byte *)mp_obj_str_get_data(args[2], &str_len);
     const byte *s = str_data, *top = str_data + str_len;
     while (s < top) {
-        unichar ch;
-        ch = utf8_get_char(s);
+        unichar ch = utf8_get_char(s);
         s = utf8_next_char(s);
 
-        const byte *map_s = map_data, *map_top = map_data + map_len;
-        size_t char_index = 0;
-
-        while (map_s < map_top) {
-            unichar map_ch;
-            map_ch = utf8_get_char(map_s);
-            map_s = utf8_next_char(map_s);
-
-            if (ch == map_ch) {
-                if (char_index >= widths_bufinfo.len || char_index >= offsets_bufinfo.len / offset_width) {
-                    mp_raise_ValueError(MP_ERROR_TEXT("short font table"));
-                }
-                int width = widths_data[char_index];
-                size_t offset = 0;
-                for (int i = 0; i < offset_width; i++) {
-                    offset = (offset << 8) | offsets_data[char_index * offset_width + i];
-                }
-                if ((offset + (size_t)width * height * bpp + 7) / 8 > bitmaps_bufinfo.len) {
-                    mp_raise_ValueError(MP_ERROR_TEXT("short glyph data"));
-                }
-                if (x < self->width) {
-                    draw_glyph(self, x, y, width, height, bitmaps_bufinfo.buf, offset,
-                        bpp, (uint16_t)fg_color, bg_color, alpha);
-                    x += width;
-                }
-                print_width += width;
-                break;
-            }
-            char_index++;
+        size_t char_index = font_map_index(map_data, map_len, ch);
+        if (char_index == SIZE_MAX) continue;
+        if (char_index >= widths_bufinfo.len || char_index >= offsets_bufinfo.len / offset_width) {
+            mp_raise_ValueError(MP_ERROR_TEXT("short font table"));
         }
+        int width = widths_data[char_index];
+        size_t offset = 0;
+        for (int i = 0; i < offset_width; i++) {
+            offset = (offset << 8) | offsets_data[char_index * offset_width + i];
+        }
+        if ((offset + (size_t)width * height * bpp + 7) / 8 > bitmaps_bufinfo.len) {
+            mp_raise_ValueError(MP_ERROR_TEXT("short glyph data"));
+        }
+        if (x < self->width) {
+            draw_glyph(self, x, y, width, height, bitmaps_bufinfo.buf, offset,
+                bpp, (uint16_t)fg_color, bg_color, alpha);
+            x += width;
+        }
+        print_width += width;
     }
     return mp_obj_new_int(print_width);
 }
@@ -1057,6 +848,7 @@ static mp_obj_t s3lcd_bitmap_from_module(size_t n_args, const mp_obj_t *args) {
 static mp_obj_t s3lcd_bitmap(size_t n_args, const mp_obj_t *args) {
 
     if (mp_obj_is_type(args[1], &mp_type_tuple)) {
+        mp_arg_check_num(n_args, 0, 4, 5, false);
         return s3lcd_bitmap_from_tuple(n_args, args);
     } else {
         if (mp_obj_is_type(args[1], &mp_type_module)) {
@@ -1598,7 +1390,7 @@ static mp_obj_t s3lcd_hline(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    fast_hline(self, x, y, w, color, alpha);
+    horizontal_line(self, x, y, w, color, alpha);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_hline_obj, 4, 6, s3lcd_hline);
@@ -1623,7 +1415,7 @@ static mp_obj_t s3lcd_vline(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    fast_vline(self, x, y, w, color, alpha);
+    vertical_line(self, x, y, w, color, alpha);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_vline_obj, 4, 6, s3lcd_vline);
@@ -1652,33 +1444,39 @@ static mp_obj_t s3lcd_circle(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    mp_int_t f = 1 - r;
-    mp_int_t ddF_x = 1;
-    mp_int_t ddF_y = -2 * r;
-    mp_int_t x = 0;
-    mp_int_t y = r;
+    if (r < 0) {
+        return mp_const_none;
+    }
+    plot_pixel(self, xm, ym + r, color, alpha);
+    if (r == 0) {
+        return mp_const_none;
+    }
+    plot_pixel(self, xm, ym - r, color, alpha);
+    plot_pixel(self, xm + r, ym, color, alpha);
+    plot_pixel(self, xm - r, ym, color, alpha);
 
-    draw_pixel(self, xm, ym + r, color, alpha);
-    draw_pixel(self, xm, ym - r, color, alpha);
-    draw_pixel(self, xm + r, ym, color, alpha);
-    draw_pixel(self, xm - r, ym, color, alpha);
-    while (x < y) {
+    mp_int_t f = 1 - r;
+    mp_int_t y = r;
+    for (mp_int_t x = 1; x <= y; ++x) {
         if (f >= 0) {
-            y -= 1;
-            ddF_y += 2;
-            f += ddF_y;
+            --y;
+            f -= 2 * y;
         }
-        x += 1;
-        ddF_x += 2;
-        f += ddF_x;
-        draw_pixel(self, xm + x, ym + y, color, alpha);
-        draw_pixel(self, xm - x, ym + y, color, alpha);
-        draw_pixel(self, xm + x, ym - y, color, alpha);
-        draw_pixel(self, xm - x, ym - y, color, alpha);
-        draw_pixel(self, xm + y, ym + x, color, alpha);
-        draw_pixel(self, xm - y, ym + x, color, alpha);
-        draw_pixel(self, xm + y, ym - x, color, alpha);
-        draw_pixel(self, xm - y, ym - x, color, alpha);
+        if (x > y) {
+            break;
+        }
+        f += 2 * x + 1;
+        plot_pixel(self, xm + x, ym + y, color, alpha);
+        plot_pixel(self, xm - x, ym + y, color, alpha);
+        plot_pixel(self, xm + x, ym - y, color, alpha);
+        plot_pixel(self, xm - x, ym - y, color, alpha);
+        if (x == y) {
+            break;
+        }
+        plot_pixel(self, xm + y, ym + x, color, alpha);
+        plot_pixel(self, xm - y, ym + x, color, alpha);
+        plot_pixel(self, xm + y, ym - x, color, alpha);
+        plot_pixel(self, xm - y, ym - x, color, alpha);
     }
     return mp_const_none;
 }
@@ -1709,27 +1507,27 @@ static mp_obj_t s3lcd_fill_circle(size_t n_args, const mp_obj_t *args) {
     OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
 
+    if (r < 0) {
+        return mp_const_none;
+    }
     mp_int_t f = 1 - r;
-    mp_int_t ddF_x = 1;
-    mp_int_t ddF_y = -2 * r;
-    mp_int_t x = 0;
     mp_int_t y = r;
-
-    fast_vline(self, xm, ym - y, 2 * y + 1, color, alpha);
-
-    while (x < y) {
-        if (f >= 0) {
-            y -= 1;
-            ddF_y += 2;
-            f += ddF_y;
+    for (mp_int_t x = 0; x <= y; ++x) {
+        vertical_line(self, xm + x, ym - y, 2 * y + 1, color, alpha);
+        if (x != 0) {
+            vertical_line(self, xm - x, ym - y, 2 * y + 1, color, alpha);
         }
-        x += 1;
-        ddF_x += 2;
-        f += ddF_x;
-        fast_vline(self, xm + x, ym - y, 2 * y + 1, color, alpha);
-        fast_vline(self, xm + y, ym - x, 2 * x + 1, color, alpha);
-        fast_vline(self, xm - x, ym - y, 2 * y + 1, color, alpha);
-        fast_vline(self, xm - y, ym - x, 2 * x + 1, color, alpha);
+        if (x == y) {
+            break;
+        }
+        // Emit the outer columns only when their final height is known.
+        if (f >= 0) {
+            vertical_line(self, xm + y, ym - x, 2 * x + 1, color, alpha);
+            vertical_line(self, xm - y, ym - x, 2 * x + 1, color, alpha);
+            --y;
+            f -= 2 * y;
+        }
+        f += 2 * x + 3;
     }
     return mp_const_none;
 }
@@ -1751,17 +1549,36 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_circle_obj, 4, 6, s3lcd_fi
 
 static mp_obj_t s3lcd_rect(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = drawing_display(args[0]);
-    mp_int_t x = mp_obj_get_int(args[1]);
-    mp_int_t y = mp_obj_get_int(args[2]);
-    mp_int_t w = mp_obj_get_int(args[3]);
-    mp_int_t h = mp_obj_get_int(args[4]);
+    int32_t x = mp_obj_get_int(args[1]);
+    int32_t y = mp_obj_get_int(args[2]);
+    int32_t w = mp_obj_get_int(args[3]);
+    int32_t h = mp_obj_get_int(args[4]);
     OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, color, WHITE)
     OPTIONAL_ARG(6, mp_int_t, mp_obj_get_int, alpha, 255)
 
-    fast_hline(self, x, y, w, color, alpha);
-    fast_vline(self, x, y, h, color, alpha);
-    fast_hline(self, x, y + h - 1, w, color, alpha);
-    fast_vline(self, x + w - 1, y, h, color, alpha);
+    if (w <= 0 || h <= 0) {
+        return mp_const_none;
+    }
+    // A wrapped origin can be reduced before computing the opposite edge.
+    if (self->options & OPTIONS_WRAP_H) x = mod(x, self->width);
+    if (self->options & OPTIONS_WRAP_V) y = mod(y, self->height);
+    if (x >= self->width || y >= self->height || x <= -w || y <= -h) {
+        return mp_const_none;
+    }
+    if (w == 1) {
+        vertical_line(self, x, y, h, color, alpha);
+        return mp_const_none;
+    }
+    horizontal_line(self, x, y, w, color, alpha);
+    if (h > 1) {
+        int64_t bottom = (int64_t)y + h - 1;
+        horizontal_line(self, x, bottom, w, color, alpha);
+    }
+    if (h > 2) {
+        int64_t right = (int64_t)x + w - 1;
+        vertical_line(self, x, y + 1, h - 2, color, alpha);
+        vertical_line(self, right, y + 1, h - 2, color, alpha);
+    }
     return mp_const_none;
 }
 
@@ -1832,7 +1649,7 @@ static mp_obj_t s3lcd_map_bitarray_to_rgb565(size_t n_args, const mp_obj_t *args
     map_bitarray_to_rgb565(bitarray_info.buf, buffer_info.buf, bitarray_info.len, width, color, bg_color);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_map_bitarray_to_rgb565_obj, 4, 7, s3lcd_map_bitarray_to_rgb565);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_map_bitarray_to_rgb565_obj, 4, 6, s3lcd_map_bitarray_to_rgb565);
 
 //
 // jpg routines
@@ -1844,7 +1661,7 @@ typedef struct {
     void *pool;
     mp_file_t *fp;                      // File pointer for input function
     uint8_t *fbuf;                      // Pointer to the frame buffer for output function
-    uint16_t wfbuf;                     // Width of the frame buffer [pix]
+    int dst_x, dst_y;                  // Visible image origin, possibly negative
     uint16_t left;                      // jpg crop left column
     uint16_t top;                       // jpg crop top row
     uint16_t right;                     // jpg crop right column
@@ -1911,25 +1728,16 @@ static int jpg_out(                                         // 1:Ok, 0:Aborted
     void *bitmap,                                           // Bitmap data to be output
     JRECT *rect) {                                          // Rectangular region of output image
     IODEV *dev = (IODEV *)jd->device;
-    uint16_t wd = dev->wfbuf;
-    uint16_t ws = rect->right - rect->left + 1;
-    uint16_t stride = wd - ws;
-
-    // Copy the decompressed RGB rectangular to the frame buffer (assuming RGB565)
-    uint16_t *src = (uint16_t *) bitmap;
-    uint16_t *dst = (uint16_t *) dev->fbuf + ((rect->top + jd->y_offs) * dev->wfbuf + rect->left + jd->x_offs);
-
-    for (int y = rect->top; y <= rect->bottom; y++) {
-        for (int x = rect->left; x <= rect->right; x++) {
-            if ( x+jd->x_offs < 0 || x+jd->x_offs >= dev->self->width || y+jd->y_offs < 0 || y+jd->y_offs >= dev->self->height) {
-                src++;
-                dst++;
-            }
-            else {
-                *dst++ = *src++;
-            }
-        }
-        dst += stride;
+    if (!dev->fbuf) {
+        return 1;  // Decode offscreen images normally, including error reporting.
+    }
+    int width = rect->right - rect->left + 1;
+    int height = rect->bottom - rect->top + 1;
+    pixel_clip_t clip;
+    if (clip_pixels(&clip, dev->self->width, dev->self->height,
+        dev->dst_x + rect->left, dev->dst_y + rect->top, width, height)) {
+        // A decoded block can be wider than the display. Keep its source stride.
+        copy_pixels((uint16_t *)dev->fbuf, dev->self->width, bitmap, width, &clip, 255);
     }
     return 1;
 }
@@ -2047,11 +1855,15 @@ static mp_obj_t jpeg_process(s3lcd_obj_t *display, mp_obj_t source, mp_int_t x, 
 
     size_t size = 0;
     if (display) {
-        decoder.x_offs = x;
-        decoder.y_offs = y;
-        dev.fbuf = (uint8_t *)display->frame_buffer;
-        dev.wfbuf = display->width;
-        MARK_DIRTY(display, x, y, decoder.width, decoder.height);
+        // Check full-width coordinates before narrowing. Intersecting origins
+        // are bounded by the 16-bit image and display dimensions.
+        if (x > -(mp_int_t)decoder.width && x < display->width &&
+            y > -(mp_int_t)decoder.height && y < display->height) {
+            dev.dst_x = x;
+            dev.dst_y = y;
+            dev.fbuf = (uint8_t *)display->frame_buffer;
+            MARK_DIRTY(display, dev.dst_x, dev.dst_y, decoder.width, decoder.height);
+        }
     } else {
         if (width == -1) {
             width = decoder.width;
@@ -2146,23 +1958,42 @@ static MP_DEFINE_CONST_FUN_OBJ_KW(s3lcd_jpg_decode_obj, 2, s3lcd_jpg_decode);
 // licensed under the MIT License
 //
 
-typedef struct _PNG_USER_DATA {
+typedef struct {
+    nlr_jump_callback_node_t cleanup;
     s3lcd_obj_t *self;
-    int16_t top;                                   // draw png starting at this row
-    int16_t left;                                  // draw png starting at this column
-    int16_t fg_color;                              // override foreground color
-} PNG_USER_DATA;
+    pngle_t *decoder;
+    mp_file_t *file;
+    int32_t top, left;
+    uint64_t pixels;
+    bool done;
+} png_decode_t;
 
-void pngle_on_draw(pngle_t *pngle, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint8_t rgba[4]) {
-    PNG_USER_DATA *user_data = pngle_get_user_data(pngle);
-    s3lcd_obj_t *self = user_data->self;
-
-    if ( x+user_data->left >= self->width || y+user_data->top >= self->height) {
-        return;
+static void png_cleanup(void *context) {
+    png_decode_t *data = context;
+    pngle_destroy(data->decoder);
+    data->self->work = NULL;
+    if (data->file) {
+        mp_close(data->file);
     }
+}
 
-    uint16_t color = (color565(rgba[0], rgba[1], rgba[2]));
-    _fill_rect(self, x + user_data->left, y + user_data->top, w, h, color, rgba[3]);
+static void png_done(pngle_t *decoder) {
+    png_decode_t *data = pngle_get_user_data(decoder);
+    data->done = true;
+}
+
+static void pngle_on_draw(pngle_t *pngle, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint8_t rgba[4]) {
+    png_decode_t *data = pngle_get_user_data(pngle);
+    s3lcd_obj_t *self = data->self;
+    // Adam7 preview rectangles overlap. Composite each actual sample once.
+    (void)w;
+    (void)h;
+    data->pixels++;
+    x += data->left;
+    y += data->top;
+    if (x < self->width && y < self->height) {
+        set_pixel(self, x, y, color565(rgba[0], rgba[1], rgba[2]), rgba[3]);
+    }
 }
 
 ///
@@ -2181,69 +2012,117 @@ static mp_obj_t s3lcd_png(size_t n_args, const mp_obj_t *args) {
     mp_int_t x = mp_obj_get_int(args[2]);
     mp_int_t y = mp_obj_get_int(args[3]);
 
-    char *buf = (char *)self->dma_buffer; // Reuse the dma_buffer
-    int len, remain = 0;
-
-    PNG_USER_DATA user_data = {
-        self, y, x
-    };
-
-    // allocate new pngle_t and store in self to protect memory from gc
-    self->work = pngle_new(self);
-    pngle_t *pngle = (pngle_t *)self->work;
-    pngle_set_user_data(pngle, (void *)&user_data);
-    pngle_set_draw_callback(pngle, pngle_on_draw);
+    png_decode_t data = {.self = self, .top = y, .left = x, .decoder = pngle_new(self)};
+    self->work = data.decoder;
+    nlr_push_jump_callback(&data.cleanup, png_cleanup);
+    pngle_set_user_data(data.decoder, &data);
+    pngle_set_draw_callback(data.decoder, pngle_on_draw);
+    pngle_set_done_callback(data.decoder, png_done);
 
     if (mp_obj_is_type(args[1], &mp_type_bytes)) {
         mp_buffer_info_t bufinfo;
         mp_get_buffer_raise(args[1], &bufinfo, MP_BUFFER_READ);
-        int fed = pngle_feed(pngle, bufinfo.buf, bufinfo.len);
-        if (fed < 0) {
-            mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("png decompress failed: %s"), pngle_error(pngle));
+        if (pngle_feed(data.decoder, bufinfo.buf, bufinfo.len) < 0) {
+            mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("png decompress failed: %s"), pngle_error(data.decoder));
         }
     } else {
         const char *filename = mp_obj_str_get_str(args[1]);
-        self->fp = mp_open(filename, "rb");
-        while ((len = mp_readinto(self->fp, buf + remain, self->dma_buffer_size - remain)) > 0) {
-            int fed = pngle_feed(pngle, buf, remain + len);
+        data.file = mp_open(filename, "rb");
+        // Reuse the DMA staging area once the hardware is idle.
+        char *buf = (char *)self->dma_buffer;
+        size_t remain = 0;
+        mp_int_t len;
+        while ((len = mp_readinto(data.file, buf + remain, self->dma_buffer_size - remain)) > 0) {
+            int fed = pngle_feed(data.decoder, buf, remain + len);
             if (fed < 0) {
-                mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("png decompress failed: %s"), pngle_error(pngle));
+                mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("png decompress failed: %s"), pngle_error(data.decoder));
             }
             remain = remain + len - fed;
-            if (remain > 0) {
+            if (remain) {
                 memmove(buf, buf + fed, remain);
             }
         }
-        mp_close(self->fp);
     }
-    pngle_destroy(pngle);
-    self->work = NULL;
+    uint64_t expected = (uint64_t)pngle_get_width(data.decoder) * pngle_get_height(data.decoder);
+    if (!data.done || !expected || data.pixels != expected) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("incomplete PNG image"));
+    }
+    nlr_pop_jump_callback(true);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_png_obj, 4, 4, s3lcd_png);
 
-//
-//  png_write fileio callback functions
-//
-
-int32_t pngWrite(PNGFILE *pFile, uint8_t *pBuf, int32_t iLen) {
-    return mp_write((mp_file_t *) pFile->fHandle,  pBuf, iLen);
+// Keep the stream in the per-call encoder from the moment open succeeds.
+// Resolve methods lazily so even a missing stream method reaches cleanup.
+static void *png_output_open(const char *filename) {
+    mp_obj_t args[] = {mp_obj_new_str(filename, strlen(filename)), mp_obj_new_str("w+b", 3)};
+    return MP_OBJ_TO_PTR(mp_vfs_open(2, args, (mp_map_t *)&mp_const_empty_map));
 }
 
-int32_t pngRead(PNGFILE *pFile, uint8_t *pBuf, int32_t iLen) {
-    return mp_readinto((mp_file_t *) pFile->fHandle, pBuf, iLen);
+static void png_output_close(PNGFILE *file) {
+    mp_obj_t stream = MP_OBJ_FROM_PTR(file->fHandle);
+    file->fHandle = NULL;  // A failing close must not be retried during unwinding.
+    mp_obj_t args[2];
+    mp_load_method(stream, MP_QSTR_close, args);
+    mp_call_method_n_kw(0, 0, args);
 }
 
-int32_t pngSeek(PNGFILE *pFile, int32_t iPosition) {
-    return mp_seek((mp_file_t *) pFile->fHandle, iPosition, SEEK_SET);
+static int32_t png_output_write(PNGFILE *file, uint8_t *buffer, int32_t length) {
+    mp_obj_t args[3];
+    mp_load_method(MP_OBJ_FROM_PTR(file->fHandle), MP_QSTR_write, args);
+    args[2] = mp_obj_new_bytes(buffer, length);
+    mp_obj_t result = mp_call_method_n_kw(1, 0, args);
+    if (result == mp_const_none || mp_obj_get_int(result) != length) {
+        mp_raise_OSError(MP_EIO);
+    }
+    return length;
 }
 
-void *pngOpen(const char *szFilename) {
-    return (void *)mp_open(szFilename, "w+b");
+static int32_t png_output_read(PNGFILE *file, uint8_t *buffer, int32_t length) {
+    // PNGenc reads the compressed data back to compute the IDAT checksum.
+    mp_obj_t args[3];
+    mp_load_method(MP_OBJ_FROM_PTR(file->fHandle), MP_QSTR_readinto, args);
+    args[2] = mp_call_function_1(MP_OBJ_FROM_PTR(&mp_type_bytearray), MP_OBJ_NEW_SMALL_INT(length));
+    mp_obj_t result = mp_call_method_n_kw(1, 0, args);
+    mp_buffer_info_t data;
+    mp_get_buffer_raise(args[2], &data, MP_BUFFER_READ);
+    if (result == mp_const_none || mp_obj_get_int(result) != length || data.len < (size_t)length) {
+        mp_raise_OSError(MP_EIO);
+    }
+    memcpy(buffer, data.buf, length);
+    return length;
 }
 
-void pngClose(PNGFILE *pFile) {
-    mp_close((mp_file_t *) pFile->fHandle);
+static int32_t png_output_seek(PNGFILE *file, int32_t position) {
+    mp_obj_t args[4];
+    mp_load_method(MP_OBJ_FROM_PTR(file->fHandle), MP_QSTR_seek, args);
+    args[2] = mp_obj_new_int(position);
+    args[3] = MP_OBJ_NEW_SMALL_INT(SEEK_SET);
+    if (mp_obj_get_int(mp_call_method_n_kw(2, 0, args)) != position) {
+        mp_raise_OSError(MP_EIO);
+    }
+    return position;
+}
+
+typedef struct {
+    nlr_jump_callback_node_t cleanup;
+    PNGIMAGE *encoder;
+    size_t size_bytes;
+} png_output_t;
+
+static void png_output_cleanup(void *context) {
+    png_output_t *output = context;
+    PNGFILE file = output->encoder->PNGFile;
+    m_del(uint8_t, output->encoder, output->size_bytes);
+    if (file.fHandle) {
+        // Only an earlier exception leaves an open handle here. Preserve it
+        // even if the stream also raises while being closed.
+        nlr_buf_t nlr;
+        if (nlr_push(&nlr) == 0) {
+            png_output_close(&file);
+            nlr_pop();
+        }
+    }
 }
 
 ///
@@ -2255,55 +2134,62 @@ void pngClose(PNGFILE *pFile) {
 static mp_obj_t s3lcd_png_write(size_t n_args, const mp_obj_t *args) {
     s3lcd_obj_t *self = drawing_display(args[0]);
     const char *filename = mp_obj_str_get_str(args[1]);
-    int data_size = 0;
-    int work_buffer_size = self->width * 3 * 2;
-    int rc;
-
-    if (n_args == 2 || n_args == 6) {
-        OPTIONAL_ARG(2, mp_int_t, mp_obj_get_int, x, 0)
-        OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, y, 0)
-        OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, width, self->width)
-        OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, height, self->height)
-
-        if (width > 0 && height > 0 && x >= 0 && y >= 0 &&
-            width <= self->width - x && height <= self->height - y) {
-
-            PNGIMAGE *pPNG = (PNGIMAGE *) m_malloc(sizeof(PNGIMAGE));
-            if (pPNG == NULL) {
-                mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("memory allocation failed"));
-            }
-            self->work = pPNG;
-
-            self->work_buffer = (uint16_t *) m_malloc(work_buffer_size);
-            if (self->work_buffer == NULL) {
-                mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("memory allocation failed"));
-            }
-
-            rc = PNG_openFile(pPNG, filename, pngOpen, pngClose, pngRead, pngWrite, pngSeek);
-            if (rc != PNG_SUCCESS) {
-                mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Error opening output file"));
-            }
-
-            rc = PNG_encodeBegin(pPNG, width, height, PNG_PIXEL_TRUECOLOR, 24, NULL, 9);
-            if (rc == PNG_SUCCESS) {
-                for (int row = 0; row < height && rc == PNG_SUCCESS; row++) {
-                    uint16_t *p = self->frame_buffer + (y + row) * self->width + x;
-                    rc = PNG_addRGB565Line(pPNG, p, self->work_buffer, row);
-                }
-                data_size = PNG_close(pPNG);
-            }
-            m_free(pPNG);
-            self->work = NULL;
-            m_free(self->work_buffer);
-            self->work_buffer = NULL;
-        }
-    } else {
+    if (n_args != 2 && n_args != 6) {
         mp_raise_TypeError(MP_ERROR_TEXT("png_write requires either 1 or 5 arguments"));
     }
+    OPTIONAL_ARG(2, mp_int_t, mp_obj_get_int, x, 0)
+    OPTIONAL_ARG(3, mp_int_t, mp_obj_get_int, y, 0)
+    OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, width, self->width)
+    OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, height, self->height)
 
+    if (width <= 0 || height <= 0 || x < 0 || y < 0 ||
+        width > self->width - x || height > self->height - y) {
+        return MP_OBJ_NEW_SMALL_INT(0);
+    }
+    // PNGenc stores a filter byte followed by three bytes per pixel.
+    if (width > (PNG_MAX_BUFFERED_PIXELS - 1) / 3) {
+        mp_raise_ValueError(MP_ERROR_TEXT("PNG row too wide"));
+    }
+
+    // Allocate the encoder and its RGB888 scratch row together.
+    size_t size_bytes = sizeof(PNGIMAGE) + 3 * width;
+    PNGIMAGE *png = m_malloc(size_bytes);
+    png_output_t output = {.encoder = png, .size_bytes = size_bytes};
+    nlr_push_jump_callback(&output.cleanup, png_output_cleanup);
+    // PNG_openFile zeroes the encoder before calling the open callback.
+    if (PNG_openFile(png, filename, png_output_open, png_output_close, png_output_read,
+        png_output_write, png_output_seek) != PNG_SUCCESS) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Error opening output file"));
+    }
+    int rc = PNG_encodeBegin(png, width, height, PNG_PIXEL_TRUECOLOR, 24, NULL, 9);
+    for (int row = 0; row < height && rc == PNG_SUCCESS; ++row) {
+        uint16_t *pixels = self->frame_buffer + (y + row) * self->width + x;
+        rc = PNG_addRGB565Line(png, pixels, png + 1, row);
+    }
+    if (rc != PNG_SUCCESS || png->iError != PNG_SUCCESS) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("PNG encoding failed"));
+    }
+    int data_size = PNG_close(png);
+    nlr_pop_jump_callback(true);
     return mp_obj_new_int(data_size);
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_png_write_obj, 2, 6, s3lcd_png_write);
+
+// Floor division rounds negative fractions down. Divide magnitudes first
+// to preserve polygon_center's truncation toward zero.
+static mp_obj_t centroid_quotient(mp_obj_t moment, mp_obj_t divisor) {
+    mp_obj_t zero = MP_OBJ_NEW_SMALL_INT(0);
+    bool negative = mp_binary_op(MP_BINARY_OP_LESS, moment, zero) !=
+                    mp_binary_op(MP_BINARY_OP_LESS, divisor, zero);
+    mp_obj_t quotient = mp_binary_op(MP_BINARY_OP_FLOOR_DIVIDE,
+        mp_unary_op(MP_UNARY_OP_ABS, moment), mp_unary_op(MP_UNARY_OP_ABS, divisor));
+    return negative ? mp_unary_op(MP_UNARY_OP_NEGATIVE, quotient) : quotient;
+}
+
+static mp_obj_t centroid_moment(mp_obj_t sum, mp_obj_t a, mp_obj_t b, mp_obj_t cross) {
+    mp_obj_t term = mp_binary_op(MP_BINARY_OP_MULTIPLY, mp_binary_op(MP_BINARY_OP_ADD, a, b), cross);
+    return mp_binary_op(MP_BINARY_OP_ADD, sum, term);
+}
 
 ///
 /// .polygon_center(polygon)
@@ -2317,155 +2203,119 @@ static mp_obj_t s3lcd_polygon_center(size_t n_args, const mp_obj_t *args) {
     mp_obj_t *polygon;
     mp_obj_get_array(args[1], &poly_len, &polygon);
 
-    mp_float_t sum = 0.0;
-    int vsx = 0;
-    int vsy = 0;
-
-    if (poly_len > 0) {
-        for (int idx = 0; idx < poly_len; idx++) {
-            size_t point_from_poly_len;
-            mp_obj_t *point_from_poly;
-            mp_obj_get_array(polygon[idx], &point_from_poly_len, &point_from_poly);
-            if (point_from_poly_len < 2) {
-                mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-            }
-
-            mp_int_t v1x = mp_obj_get_int(point_from_poly[0]);
-            mp_int_t v1y = mp_obj_get_int(point_from_poly[1]);
-
-            mp_obj_get_array(polygon[(idx + 1) % poly_len], &point_from_poly_len, &point_from_poly);
-            if (point_from_poly_len < 2) {
-                mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-            }
-
-            mp_int_t v2x = mp_obj_get_int(point_from_poly[0]);
-            mp_int_t v2y = mp_obj_get_int(point_from_poly[1]);
-
-            mp_float_t cross = v1x * v2y - v1y * v2x;
-            sum += cross;
-            vsx += (int)((v1x + v2x) * cross);
-            vsy += (int)((v1y + v2y) * cross);
-        }
-
-        mp_float_t z = 1.0 / (3.0 * sum);
-        vsx = (int)(vsx * z);
-        vsy = (int)(vsy * z);
-    } else {
+    if (!poly_len) {
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
     }
 
-    mp_obj_t center[2] = {mp_obj_new_int(vsx), mp_obj_new_int(vsy)};
+    // Keep the shoelace sums exact. Even a triangle's first moment can
+    // exceed 2^53. MicroPython promotes small integers when needed.
+    mp_obj_t twice_area = MP_OBJ_NEW_SMALL_INT(0);
+    mp_obj_t moment_x = twice_area, moment_y = twice_area;
+    mp_obj_t prev_x = twice_area, prev_y = twice_area;
+    for (size_t i = 0; i <= poly_len; i++) {
+        size_t count;
+        mp_obj_t *point;
+        mp_obj_get_array(polygon[i == poly_len ? 0 : i], &count, &point);
+        if (count < 2) {
+            mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
+        }
+
+        mp_obj_t x = mp_obj_is_int(point[0]) ? point[0] : mp_obj_new_int(mp_obj_get_int(point[0]));
+        mp_obj_t y = mp_obj_is_int(point[1]) ? point[1] : mp_obj_new_int(mp_obj_get_int(point[1]));
+        if (i != 0) {
+            mp_obj_t cross = mp_binary_op(MP_BINARY_OP_SUBTRACT,
+                mp_binary_op(MP_BINARY_OP_MULTIPLY, prev_x, y),
+                mp_binary_op(MP_BINARY_OP_MULTIPLY, prev_y, x));
+            twice_area = mp_binary_op(MP_BINARY_OP_ADD, twice_area, cross);
+            moment_x = centroid_moment(moment_x, prev_x, x, cross);
+            moment_y = centroid_moment(moment_y, prev_y, y, cross);
+        }
+        prev_x = x;
+        prev_y = y;
+    }
+
+    if (!mp_obj_is_true(twice_area)) {
+        mp_raise_ValueError(MP_ERROR_TEXT("polygon has zero area"));
+    }
+    mp_obj_t divisor = mp_binary_op(MP_BINARY_OP_MULTIPLY, MP_OBJ_NEW_SMALL_INT(3), twice_area);
+    mp_obj_t center[2] = {
+        centroid_quotient(moment_x, divisor),
+        centroid_quotient(moment_y, divisor),
+    };
     return mp_obj_new_tuple(2, center);
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_polygon_center_obj, 2, 2, s3lcd_polygon_center);
 
-//
-// RotatePolygon: Rotate a polygon around a center point angle radians
-//
+#include "s3lcd_polygon.h"
 
-static void RotatePolygon(Polygon *polygon, Point center, mp_float_t angle) {
-    if (polygon->length == 0) {
-        return;                                     /* reject null polygons */
+typedef struct {
+    nlr_jump_callback_node_t cleanup;
+    polygon_t polygon;
+} polygon_work_t;
 
-    }
-    mp_float_t cosAngle = MICROPY_FLOAT_C_FUN(cos)(angle);
-    mp_float_t sinAngle = MICROPY_FLOAT_C_FUN(sin)(angle);
-
-    for (int i = 0; i < polygon->length; i++) {
-        mp_float_t dx = (polygon->points[i].x - center.x);
-        mp_float_t dy = (polygon->points[i].y - center.y);
-
-        polygon->points[i].x = center.x + (int)0.5 + (dx * cosAngle - dy * sinAngle);
-        polygon->points[i].y = center.y + (int)0.5 + (dx * sinAngle + dy * cosAngle);
-    }
+static void polygon_cleanup(void *context) {
+    polygon_work_t *work = context;
+    m_del(point_t, work->polygon.points, work->polygon.length);
 }
 
-//
-// public-domain code by Darel Rex Finley, 2007
-// https://alienryderflex.com/polygon_fill/
-//
-
-#define MAX_POLY_CORNERS 32
-static void PolygonFill(s3lcd_obj_t *self, Polygon *polygon, Point location, uint16_t color, uint8_t alpha) {
-    int nodes, nodeX[MAX_POLY_CORNERS], pixelY, i, j, swap;
-
-    int minX = INT_MAX;
-    int maxX = INT_MIN;
-    int minY = INT_MAX;
-    int maxY = INT_MIN;
-
-    for (i = 0; i < polygon->length; i++) {
-        if (polygon->points[i].x < minX) {
-            minX = (int)polygon->points[i].x;
-        }
-
-        if (polygon->points[i].x > maxX) {
-            maxX = (int)polygon->points[i].x;
-        }
-
-        if (polygon->points[i].y < minY) {
-            minY = (int)polygon->points[i].y;
-        }
-
-        if (polygon->points[i].y > maxY) {
-            maxY = (int)polygon->points[i].y;
+static mp_obj_t render_polygon(size_t n_args, const mp_obj_t *args, bool filled) {
+    s3lcd_obj_t *self = drawing_display(args[0]);
+    size_t count;
+    mp_obj_t *vertices;
+    mp_obj_get_array(args[1], &count, &vertices);
+    if (!count || count > INT_MAX || count > SIZE_MAX / sizeof(point_t)) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
+    }
+    mp_int_t x = mp_obj_get_int(args[2]);
+    mp_int_t y = mp_obj_get_int(args[3]);
+    OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
+    OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
+    mp_float_t angle = 0;
+    if (n_args > 6) {
+        if (mp_obj_is_float(args[6])) {
+            angle = mp_obj_float_get(args[6]);
+        } else if (mp_obj_is_int(args[6])) {
+            angle = (mp_float_t)mp_obj_get_int(args[6]);
         }
     }
+    OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, cx, 0)
+    OPTIONAL_ARG(8, mp_int_t, mp_obj_get_int, cy, 0)
 
-    // Loop through the rows
-    for (pixelY = minY; pixelY < maxY; pixelY++) {
-        // Build a list of nodes.
-        nodes = 0;
-        j = polygon->length - 1;
-        for (i = 0; i < polygon->length; i++) {
-            if ((polygon->points[i].y < pixelY && polygon->points[j].y >= pixelY) ||
-                (polygon->points[j].y < pixelY && polygon->points[i].y >= pixelY)) {
-                if (nodes < MAX_POLY_CORNERS) {
-                    nodeX[nodes++] = (int)(polygon->points[i].x +
-                        (pixelY - polygon->points[i].y) /
-                        (polygon->points[j].y - polygon->points[i].y) *
-                        (polygon->points[j].x - polygon->points[i].x));
-                } else {
-                    mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon too complex increase MAX_POLY_CORNERS."));
-                }
-            }
-            j = i;
+    point_t *points = m_new(point_t, count);
+    polygon_work_t work = {.polygon = {count, points}};
+    nlr_push_jump_callback(&work.cleanup, polygon_cleanup);
+    for (size_t i = 0; i < count; ++i) {
+        size_t fields;
+        mp_obj_t *vertex;
+        mp_obj_get_array(vertices[i], &fields, &vertex);
+        if (fields < 2) {
+            mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
         }
-
-        // Sort the nodes, via a simple “Bubble” sort.
-        i = 0;
-        while (i < nodes - 1) {
-            if (nodeX[i] > nodeX[i + 1]) {
-                swap = nodeX[i];
-                nodeX[i] = nodeX[i + 1];
-                nodeX[i + 1] = swap;
-                if (i) {
-                    i--;
-                }
-            } else {
-                i++;
-            }
-        }
-
-        // Fill the pixels between node pairs.
-        for (i = 0; i < nodes; i += 2) {
-            if (nodeX[i] >= maxX) {
-                break;
-            }
-
-            if (nodeX[i + 1] > minX) {
-                if (nodeX[i] < minX) {
-                    nodeX[i] = minX;
-                }
-
-                if (nodeX[i + 1] > maxX) {
-                    nodeX[i + 1] = maxX;
-                }
-
-                fast_hline(self, (int)location.x + nodeX[i], (int)location.y + pixelY, nodeX[i + 1] - nodeX[i] + 1, color, alpha);
-            }
+        points[i].x = polygon_coordinate(mp_obj_get_int(vertex[0]));
+        points[i].y = polygon_coordinate(mp_obj_get_int(vertex[1]));
+    }
+    // Rounding a rotated line can create a spurious triangle.
+    if (filled && !has_noncollinear_points(points, count)) {
+        nlr_pop_jump_callback(true);
+        return mp_const_none;
+    }
+    if (angle != 0) {
+        rotate_polygon(&work.polygon, (point_t){polygon_coordinate(cx), polygon_coordinate(cy)}, angle);
+        if (filled && !has_noncollinear_points(points, count)) {
+            nlr_pop_jump_callback(true);
+            return mp_const_none;
         }
     }
+    // Reduce wrapped origins before adding signed vertex coordinates.
+    if (self->options & OPTIONS_WRAP_H) x = mod(x, self->width);
+    if (self->options & OPTIONS_WRAP_V) y = mod(y, self->height);
+    if (filled) {
+        polygon_fill(self, &work.polygon, x, y, color, alpha);
+    } else {
+        polygon_outline(self, points, count, x, y, color, alpha);
+    }
+    nlr_pop_jump_callback(true);
+    return mp_const_none;
 }
 
 ///
@@ -2484,83 +2334,7 @@ static void PolygonFill(s3lcd_obj_t *self, Polygon *polygon, Point location, uin
 ///
 
 static mp_obj_t s3lcd_polygon(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = drawing_display(args[0]);
-
-    size_t poly_len;
-    mp_obj_t *polygon;
-    mp_obj_get_array(args[1], &poly_len, &polygon);
-
-    self->work = NULL;
-
-    if (poly_len > 0) {
-        mp_int_t x = mp_obj_get_int(args[2]);
-        mp_int_t y = mp_obj_get_int(args[3]);
-        OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
-        OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
-
-        mp_float_t angle = 0.0;
-        if (n_args > 6) {
-            if (mp_obj_is_float(args[6])) {
-                angle = mp_obj_float_get(args[6]);
-            }
-            if (mp_obj_is_int(args[6])) {
-                angle = (mp_float_t)mp_obj_get_int(args[6]);
-            }
-        }
-
-        OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, cx, 0)
-        OPTIONAL_ARG(8, mp_int_t, mp_obj_get_int, cy, 0)
-
-        self->work = m_malloc(poly_len * sizeof(Point));
-        if (self->work) {
-            Point *point = (Point *)self->work;
-
-            for (int idx = 0; idx < poly_len; idx++) {
-                size_t point_from_poly_len;
-                mp_obj_t *point_from_poly;
-                mp_obj_get_array(polygon[idx], &point_from_poly_len, &point_from_poly);
-                if (point_from_poly_len < 2) {
-                    mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-                }
-
-                mp_int_t px = mp_obj_get_int(point_from_poly[0]);
-                mp_int_t py = mp_obj_get_int(point_from_poly[1]);
-                point[idx].x = px;
-                point[idx].y = py;
-            }
-
-            Point center;
-            center.x = cx;
-            center.y = cy;
-
-            Polygon polygon;
-            polygon.length = poly_len;
-            polygon.points = self->work;
-
-            if (angle != 0) {
-                RotatePolygon(&polygon, center, angle);
-            }
-
-            for (int idx = 1; idx < poly_len; idx++) {
-                line(
-                    self,
-                    (int)point[idx - 1].x + x,
-                    (int)point[idx - 1].y + y,
-                    (int)point[idx].x + x,
-                    (int)point[idx].y + y,
-                    color,
-                    alpha);
-            }
-
-            m_free(self->work);
-            self->work = NULL;
-        } else {
-            mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-        }
-    } else {
-        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-    }
-    return mp_const_none;
+    return render_polygon(n_args, args, false);
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_polygon_obj, 4, 9, s3lcd_polygon);
 
@@ -2584,69 +2358,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_polygon_obj, 4, 9, s3lcd_polygo
 ///
 
 static mp_obj_t s3lcd_fill_polygon(size_t n_args, const mp_obj_t *args) {
-    s3lcd_obj_t *self = drawing_display(args[0]);
-
-    size_t poly_len;
-    mp_obj_t *polygon;
-    mp_obj_get_array(args[1], &poly_len, &polygon);
-
-    self->work = NULL;
-
-    if (poly_len > 0) {
-        mp_int_t x = mp_obj_get_int(args[2]);
-        mp_int_t y = mp_obj_get_int(args[3]);
-        OPTIONAL_ARG(4, mp_int_t, mp_obj_get_int, color, WHITE)
-        OPTIONAL_ARG(5, mp_int_t, mp_obj_get_int, alpha, 255)
-
-        mp_float_t angle = 0.0;
-        if (n_args > 6) {
-            if (mp_obj_is_float(args[6])) {
-                angle = mp_obj_float_get(args[6]);
-            }
-            if (mp_obj_is_int(args[6])) {
-                angle = (mp_float_t)mp_obj_get_int(args[6]);
-            }
-        }
-
-        OPTIONAL_ARG(7, mp_int_t, mp_obj_get_int, cx, 0)
-        OPTIONAL_ARG(8, mp_int_t, mp_obj_get_int, cy, 0)
-
-        self->work = m_malloc(poly_len * sizeof(Point));
-        if (self->work) {
-            Point *point = (Point *)self->work;
-
-            for (int idx = 0; idx < poly_len; idx++) {
-                size_t point_from_poly_len;
-                mp_obj_t *point_from_poly;
-                mp_obj_get_array(polygon[idx], &point_from_poly_len, &point_from_poly);
-                if (point_from_poly_len < 2) {
-                    mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-                }
-
-                point[idx].x = mp_obj_get_int(point_from_poly[0]);
-                point[idx].y = mp_obj_get_int(point_from_poly[1]);
-            }
-
-            Point center = {cx, cy};
-            Polygon polygon = {poly_len, self->work};
-
-            if (angle != 0) {
-                RotatePolygon(&polygon, center, angle);
-            }
-
-            Point location = {x, y};
-            PolygonFill(self, &polygon, location, color, alpha);
-
-            m_free(self->work);
-            self->work = NULL;
-        } else {
-            mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-        }
-
-    } else {
-        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Polygon data error"));
-    }
-    return mp_const_none;
+    return render_polygon(n_args, args, true);
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(s3lcd_fill_polygon_obj, 4, 9, s3lcd_fill_polygon);
 

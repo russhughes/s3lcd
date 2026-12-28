@@ -115,6 +115,8 @@ struct _pngle_t {
 	uint32_t drawing_x;
 	uint32_t drawing_y;
 
+	uint8_t stream_complete; // The zlib trailer was consumed and verified.
+
 	// interlace
 	uint_fast8_t interlace_pass;
 
@@ -154,7 +156,7 @@ static inline uint8_t  read_uint8(const uint8_t *p)
 
 static inline uint32_t read_uint32(const uint8_t *p)
 {
-	return (p[0] << 24)
+	return ((uint32_t)p[0] << 24)
 	     | (p[1] << 16)
 	     | (p[2] <<  8)
 	     | (p[3] <<  0)
@@ -182,7 +184,6 @@ void pngle_reset(pngle_t *pngle)
 	if (pngle->palette) PNGLE_FREE(pngle->palette);
 	pngle->self->palette = NULL;  // Release for MicroPython GC
 	if (pngle->trans_palette) PNGLE_FREE(pngle->trans_palette);
-	pngle->self->trans_palette = NULL;  // Release for MicroPython GC
 #ifndef PNGLE_NO_GAMMA_CORRECTION
 	if (pngle->gamma_table) PNGLE_FREE(pngle->gamma_table);
 	pngle->self->gamma_table = NULL;  // Release for MicroPython GC
@@ -203,6 +204,7 @@ void pngle_reset(pngle_t *pngle)
 	pngle->n_palettes = 0;
 	pngle->n_trans_palettes = 0;
 
+	pngle->stream_complete = 0;
 	tinfl_init(&pngle->inflator);
 }
 
@@ -211,6 +213,7 @@ pngle_t *pngle_new(s3lcd_obj_t *self)
 	pngle_t *pngle = (pngle_t *)PNGLE_CALLOC(1, sizeof(pngle_t), "pngle_t");
 	if (!pngle) return NULL;
 
+	memset(pngle, 0, sizeof(*pngle));
 	pngle->self = self;		// save reference back to MicroPython Object
 	pngle_reset(pngle);
 
@@ -267,52 +270,26 @@ static inline void scanline_ringbuf_push(pngle_t *pngle, uint8_t value)
 	pngle->scanline_ringbuf_cidx = (pngle->scanline_ringbuf_cidx + 1) % pngle->scanline_ringbuf_size;
 }
 
-static inline uint16_t get_value(pngle_t *pngle, size_t *ridx, int *bitcount, int depth)
-{
-	uint16_t v;
-
-	switch (depth) {
-	case 1:
-	case 2:
-	case 4:
-		if (*bitcount >= 8) {
-			*bitcount = 0;
-			*ridx = (*ridx + 1) % pngle->scanline_ringbuf_size;
-		}
-		*bitcount += depth;
-		uint8_t mask = ((1UL << depth) - 1);
-		uint8_t shift = (8 - *bitcount);
-		return (pngle->scanline_ringbuf[*ridx] >> shift) & mask;
-
-	case 8:
-		v = pngle->scanline_ringbuf[*ridx];
-		*ridx = (*ridx + 1) % pngle->scanline_ringbuf_size;
-		return v;
-
-	case 16:
-		v = pngle->scanline_ringbuf[*ridx];
-		*ridx = (*ridx + 1) % pngle->scanline_ringbuf_size;
-
-		v = v * 0x100 + pngle->scanline_ringbuf[*ridx];
-		*ridx = (*ridx + 1) % pngle->scanline_ringbuf_size;
-		return v;
-	}
-
-	return 0;
-}
-
 static int pngle_draw_pixels(pngle_t *pngle, size_t scanline_ringbuf_xidx)
 {
 	uint16_t v[4]; // MAX_CHANNELS
-	int bitcount = 0;
+	// Each complete pixel occupies contiguous bytes: both the scanline
+	// stride and the two padding pixels are multiples of the pixel size.
+	// Packed grayscale and indexed pixels share one byte.
+	const uint8_t *samples = pngle->scanline_ringbuf + scanline_ringbuf_xidx;
 	uint8_t pixel_depth = (pngle->hdr.color_type & 1) ? 8 : pngle->hdr.depth;
 	uint16_t maxval = (1UL << pixel_depth) - 1;
 
 	int n_pixels = pngle->hdr.depth == 16 ? 1 : (8 / pngle->hdr.depth);
 
 	for (; n_pixels-- > 0 && pngle->drawing_x < pngle->hdr.width; pngle->drawing_x = U32_CLAMP_ADD(pngle->drawing_x, interlace_div_x[pngle->interlace_pass], pngle->hdr.width)) {
-		for (uint_fast8_t c = 0; c < pngle->channels; c++) {
-			v[c] = get_value(pngle, &scanline_ringbuf_xidx, &bitcount, pngle->hdr.depth);
+		if (pngle->hdr.depth < 8) {
+			v[0] = (samples[0] >> (n_pixels * pngle->hdr.depth)) & ((1U << pngle->hdr.depth) - 1);
+		} else {
+			for (unsigned c = 0; c < pngle->channels; c++) {
+				v[c] = *samples++;
+				if (pngle->hdr.depth == 16) v[c] = (v[c] << 8) | *samples++;
+			}
 		}
 
 		// color type: 0000 0111
@@ -348,12 +325,10 @@ static int pngle_draw_pixels(pngle_t *pngle, size_t scanline_ringbuf_xidx)
 		}
 
 		if (pngle->draw_callback) {
-			uint8_t rgba[4] = {
-				(v[0] * 255 + maxval / 2) / maxval,
-				(v[1] * 255 + maxval / 2) / maxval,
-				(v[2] * 255 + maxval / 2) / maxval,
-				(v[3] * 255 + maxval / 2) / maxval
-			};
+			uint8_t rgba[4];
+			for (int i = 0; i < 4; ++i) {
+				rgba[i] = maxval == 255 ? v[i] : (v[i] * 255 + maxval / 2) / maxval;
+			}
 
 #ifndef PNGLE_NO_GAMMA_CORRECTION
 			if (pngle->gamma_table) {
@@ -392,14 +367,20 @@ static int set_interlace_pass(pngle_t *pngle, uint_fast8_t pass)
 
 	uint_fast8_t bytes_per_pixel = (pngle->channels * pngle->hdr.depth + 7) / 8; // 1 if depth <= 8
 	size_t scanline_pixels = (pngle->hdr.width - interlace_off_x[pngle->interlace_pass] + interlace_div_x[pngle->interlace_pass] - 1) / interlace_div_x[pngle->interlace_pass];
+	if (scanline_pixels > (SIZE_MAX - 7) / (pngle->channels * pngle->hdr.depth))
+		return PNGLE_ERROR("Invalid scanline size");
 	size_t scanline_stride = (scanline_pixels * pngle->channels * pngle->hdr.depth + 7) / 8;
 
 	pngle->scanline_ringbuf_size = scanline_stride + bytes_per_pixel * 2; // 2 rooms for c/x and a
 
 	if (pngle->scanline_ringbuf) PNGLE_FREE(pngle->scanline_ringbuf);
+	// Allocation can raise before the replacement pointer is assigned.
+	pngle->scanline_ringbuf = NULL;
 	pngle->self->scanline_ringbuf = NULL;  // Release for MicroPython GC
 
 	if ((pngle->scanline_ringbuf = PNGLE_CALLOC(pngle->scanline_ringbuf_size, 1, "scanline ringbuf")) == NULL) return PNGLE_ERROR("Insufficient memory");
+	// The first row of every pass has an all-zero previous row.
+	memset(pngle->scanline_ringbuf, 0, pngle->scanline_ringbuf_size);
 	pngle->self->scanline_ringbuf = pngle->scanline_ringbuf;  // Protect from MicroPython GC
 
 	pngle->drawing_x = interlace_off_x[pngle->interlace_pass];
@@ -591,46 +572,35 @@ static int pngle_handle_chunk(pngle_t *pngle, const uint8_t *buf, size_t len)
 	case PNGLE_CHUNK_IDAT:
 		// parse & decode IDAT chunk
 		if (len < 1) return 0;
+		// Padding may continue into the next feed of this same chunk.
+		// The chunk reader includes all consumed bytes in the CRC.
+		if (pngle->stream_complete) return len;
 
-		debug_printf("[pngle]   Reading IDAT (len %zd / chunk remain %u)\n", len, pngle->chunk_remain);
+		// The 64-bit inflater can read the entire IDAT while output is
+		// still pending. Drain it even when no compressed bytes remain.
+		tinfl_status status;
+		do {
+			size_t in_bytes = len - consume;
+			size_t out_bytes = pngle->avail_out;
+			status = tinfl_decompress(&pngle->inflator, buf + consume, &in_bytes,
+				pngle->lz_buf, pngle->next_out, &out_bytes,
+				TINFL_FLAG_HAS_MORE_INPUT | TINFL_FLAG_PARSE_ZLIB_HEADER);
+			if (status < TINFL_STATUS_DONE) {
+				return PNGLE_ERROR("Failed to decompress the IDAT stream");
+			}
+			consume += in_bytes;
+			pngle->next_out += out_bytes;
+			pngle->avail_out -= out_bytes;
 
-		size_t in_bytes  = len;
-		size_t out_bytes = pngle->avail_out;
-
-		//debug_printf("[pngle]     in_bytes %zd, out_bytes %zd, next_out %p\n", in_bytes, out_bytes, pngle->next_out);
-
-		// XXX: tinfl_decompress always requires (next_out - lz_buf + avail_out) == TINFL_LZ_DICT_SIZE
-		tinfl_status status = tinfl_decompress(&pngle->inflator, (const mz_uint8 *)buf, &in_bytes, pngle->lz_buf, (mz_uint8 *)pngle->next_out, &out_bytes, TINFL_FLAG_HAS_MORE_INPUT | TINFL_FLAG_PARSE_ZLIB_HEADER);
-
-		//debug_printf("[pngle]       tinfl_decompress\n");
-		//debug_printf("[pngle]       => in_bytes %zd, out_bytes %zd, next_out %p, status %d\n", in_bytes, out_bytes, pngle->next_out, status);
-
-		if (status < TINFL_STATUS_DONE) {
-			// Decompression failed.
-			debug_printf("[pngle] tinfl_decompress() failed with status %d!\n", status);
-			return PNGLE_ERROR("Failed to decompress the IDAT stream");
-		}
-
-		pngle->next_out   += out_bytes;
-		pngle->avail_out  -= out_bytes;
-
-		// debug_printf("[pngle]         => avail_out %zd, next_out %p\n", pngle->avail_out, pngle->next_out);
-
-		if (status == TINFL_STATUS_DONE || pngle->avail_out == 0) {
-			// Output buffer is full, or decompression is done, so write buffer to output file.
-			// XXX: This is the only chance to process the buffer.
-			uint8_t *read_ptr = pngle->lz_buf;
-			size_t n = TINFL_LZ_DICT_SIZE - (size_t)pngle->avail_out;
-
-			// pngle_on_data() usually returns n, otherwise -1 on error
-			if (pngle_on_data(pngle, read_ptr, n) < 0) return -1;
-
-			// XXX: tinfl_decompress always requires (next_out - lz_buf + avail_out) == TINFL_LZ_DICT_SIZE
-			pngle->next_out = pngle->lz_buf;
-			pngle->avail_out = TINFL_LZ_DICT_SIZE;
-		}
-
-		consume = in_bytes;
+			if (status == TINFL_STATUS_DONE || pngle->avail_out == 0) {
+				size_t n = TINFL_LZ_DICT_SIZE - pngle->avail_out;
+				if (pngle_on_data(pngle, pngle->lz_buf, n) < 0) return -1;
+				pngle->next_out = pngle->lz_buf;
+				pngle->avail_out = TINFL_LZ_DICT_SIZE;
+			}
+		} while (status == TINFL_STATUS_HAS_MORE_OUTPUT);
+		pngle->stream_complete = status == TINFL_STATUS_DONE;
+		if (pngle->stream_complete) consume = len;
 		break;
 
 	case PNGLE_CHUNK_PLTE:
@@ -731,10 +701,15 @@ static int pngle_feed_internal(pngle_t *pngle, const uint8_t *buf, size_t len)
 			break;
 
 		case PNGLE_CHUNK_IDAT:
-			if (pngle->chunk_remain <= 0) return PNGLE_ERROR("Invalid IDAT chunk size");
+			if (pngle->stream_complete && pngle->chunk_remain) return PNGLE_ERROR("Unexpected IDAT after zlib stream");
 			if (pngle->channels == 0) return PNGLE_ERROR("No IHDR chunk is found");
 			if (pngle->hdr.color_type == 3 && pngle->palette == NULL) return PNGLE_ERROR("No PLTE chunk is found");
 
+			// Empty IDAT chunks still carry a CRC but supply no zlib input.
+			if (pngle->chunk_remain == 0) {
+				pngle->state = PNGLE_STATE_CRC;
+				break;
+			}
 			if (pngle->next_out == NULL) {
 				// Very first IDAT
 				pngle->next_out = pngle->lz_buf;
@@ -767,7 +742,7 @@ static int pngle_feed_internal(pngle_t *pngle, const uint8_t *buf, size_t len)
 			break;
 
 		case PNGLE_CHUNK_IEND:
-			if (pngle->next_out == NULL) return PNGLE_ERROR("No IDAT chunk is found");
+			if (!pngle->stream_complete) return PNGLE_ERROR("Incomplete IDAT stream");
 			if (pngle->chunk_remain > 0) return PNGLE_ERROR("Invalid IEND chunk size");
 			break;
 

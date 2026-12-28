@@ -25,6 +25,11 @@
 #ifndef __PNGLE_H__
 #define __PNGLE_H__
 
+// s3lcd uses the stored PNG samples without display gamma correction.
+#ifndef PNGLE_NO_GAMMA_CORRECTION
+#define PNGLE_NO_GAMMA_CORRECTION
+#endif
+
 #include <stdint.h>
 
 #ifdef __cplusplus

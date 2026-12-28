@@ -1,8 +1,15 @@
+// Shared with the other s3lcd port. MIT license, see s3lcd.c.
 #pragma once
 
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+
+static inline uint8_t blend_channel(uint8_t fg, uint8_t bg, uint8_t alpha) {
+    // Exact round-to-nearest division by 255 for channel sums up to 63 * 255.
+    unsigned weighted = fg * alpha + bg * (255 - alpha) + 128;
+    return (weighted + (weighted >> 8)) >> 8;
+}
 
 static uint16_t alpha_blend_565(uint16_t fg, uint16_t bg, uint8_t alpha) {
     if (alpha == 0) {
@@ -13,9 +20,9 @@ static uint16_t alpha_blend_565(uint16_t fg, uint16_t bg, uint8_t alpha) {
         return fg;
     }
 
-    uint8_t r = ((fg >> 11) * alpha + (bg >> 11) * (255 - alpha)) >> 8;
-    uint8_t g = (((fg >> 5) & 0x3f) * alpha + ((bg >> 5) & 0x3f) * (255 - alpha)) >> 8;
-    uint8_t b = ((fg & 0x1f) * alpha + (bg & 0x1f) * (255 - alpha)) >> 8;
+    uint8_t r = blend_channel(fg >> 11, bg >> 11, alpha);
+    uint8_t g = blend_channel((fg >> 5) & 0x3f, (bg >> 5) & 0x3f, alpha);
+    uint8_t b = blend_channel(fg & 0x1f, bg & 0x1f, alpha);
     return (r << 11) | (g << 5) | b;
 }
 

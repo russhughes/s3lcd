@@ -1,8 +1,28 @@
 # ESP32-S3 Firmware
 
+The v0.12.0 builds include the drawing and image fixes in the
+[changelog](../CHANGELOG.md). They use `-O2` and retain ESP-IDF errors
+and warnings. The default is ERROR. See the [build settings](../README.md#building-the-firmware)
+for details about `esp.osdebug()`.
+
 These 14 combined MicroPython v1.29.0 images include all 40 Python modules in [`modules/`](../modules/).
 Fonts and helpers such as `vga1_8x8`, `NotoSans_32`, and `sdcard` can be
 imported directly without copying files to the device.
+
+Standard firmware includes `s3lcd`. Games that import `s3raycast` require
+a custom ESP32-S3 build with that module. The Linux and Windows
+[s3lcd_sdl2 packages](https://github.com/russhughes/s3lcd_sdl2) include both.
+
+Before flashing, run the following from the repository root to verify
+all 14 images against the [bundled checksums](SHA256SUMS).
+
+```sh
+sha256sum -c firmware/SHA256SUMS
+```
+
+For a single download, run `sha256sum` on the file and compare its hash
+with the entry for your board and variant in `firmware/SHA256SUMS`.
+Several boards use the same filename.
 
 **Upgrading an existing program?** Read the [API compatibility notes](../README.md#api-compatibility-notes)
 before flashing. These builds change alpha blending, explicit scroll fills,

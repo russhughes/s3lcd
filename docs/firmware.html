@@ -99,9 +99,24 @@
 
   <section id="esp32-s3-firmware">
 <h1>ESP32-S3 Firmware<a class="headerlink" href="#esp32-s3-firmware" title="Link to this heading"></a></h1>
+<p>The v0.12.0 builds include the drawing and image fixes in the
+<a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/CHANGELOG.md">changelog</a>. They use <code class="docutils literal notranslate"><span class="pre">-O2</span></code> and retain ESP-IDF errors
+and warnings. The default is ERROR. See the <a class="reference internal" href="building-the-firmware.html"><span class="std std-doc">build settings</span></a>
+for details about <code class="docutils literal notranslate"><span class="pre">esp.osdebug()</span></code>.</p>
 <p>These 14 combined MicroPython v1.29.0 images include all 40 Python modules in <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/modules/"><code class="docutils literal notranslate"><span class="pre">modules/</span></code></a>.
 Fonts and helpers such as <code class="docutils literal notranslate"><span class="pre">vga1_8x8</span></code>, <code class="docutils literal notranslate"><span class="pre">NotoSans_32</span></code>, and <code class="docutils literal notranslate"><span class="pre">sdcard</span></code> can be
 imported directly without copying files to the device.</p>
+<p>Standard firmware includes <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code>. Games that import <code class="docutils literal notranslate"><span class="pre">s3raycast</span></code> require
+a custom ESP32-S3 build with that module. The Linux and Windows
+<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2">s3lcd_sdl2 packages</a> include both.</p>
+<p>Before flashing, run the following from the repository root to verify
+all 14 images against the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/firmware/SHA256SUMS">bundled checksums</a>.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>sha256sum<span class="w"> </span>-c<span class="w"> </span>firmware/SHA256SUMS
+</pre></div>
+</div>
+<p>For a single download, run <code class="docutils literal notranslate"><span class="pre">sha256sum</span></code> on the file and compare its hash
+with the entry for your board and variant in <code class="docutils literal notranslate"><span class="pre">firmware/SHA256SUMS</span></code>.
+Several boards use the same filename.</p>
 <p><strong>Upgrading an existing program?</strong> Read the <a class="reference internal" href="driver-api.html#api-compatibility-notes"><span class="std std-ref">API compatibility notes</span></a>
 before flashing. These builds change alpha blending, explicit scroll fills,
 negative outline rotations and buffer validation. They also support omitted

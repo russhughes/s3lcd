@@ -51,10 +51,21 @@ endif
 else ifneq ($(FLASH_SIZE),)
 	$(error FLASH_SIZE only applies to ESP32_GENERIC_S3)
 endif
+	# Cap esp.osdebug() at WARN. Keep the port's -O2 performance profile.
+	@mkdir -p "$(BUILD)"
+	@set -e; cfg="$(BUILD)/sdkconfig"; \
+	if ! test -f "$$cfg" || ! grep -qx 'CONFIG_LOG_MAXIMUM_LEVEL_WARN=y' "$$cfg"; then \
+	    { if test -f "$$cfg"; then sed '/CONFIG_LOG_MAXIMUM_/d' "$$cfg"; fi; \
+	      echo 'CONFIG_LOG_MAXIMUM_LEVEL_WARN=y'; } > "$$cfg.tmp"; \
+	    mv "$$cfg.tmp" "$$cfg"; \
+	fi
 	@test -x "$(MICROPY_MPYCROSS)" || { echo "Build mpy-cross first: make -C $(MICROPY_DIR)/mpy-cross"; exit 1; }
 	$(MAKE) -C "$(PORT)" all BOARD="$(BOARD)" BOARD_VARIANT="$(BOARD_VARIANT)" \
 		BOARD_DIR="$(BOARD_DIR)" USER_C_MODULES="$(CURDIR)/src/micropython.cmake" \
 		BUILD="$(abspath $(BUILD))"
+	@grep -qx 'CONFIG_LOG_MAXIMUM_LEVEL=2' "$(BUILD)/sdkconfig" && \
+	    grep -qx 'CONFIG_COMPILER_OPTIMIZATION_PERF=y' "$(BUILD)/sdkconfig" || \
+	    { echo "Expected WARN logging and -O2 in $(BUILD)/sdkconfig"; exit 1; }
 ifneq ($(FLASH_SUFFIX),)
 	@grep -qx 'CONFIG_ESPTOOLPY_FLASHSIZE="$(FLASH_SIZE)MB"' "$(BUILD)/sdkconfig" || \
 		{ echo "Unexpected flash size in $(BUILD)/sdkconfig"; exit 1; }
