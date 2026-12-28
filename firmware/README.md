@@ -9,9 +9,12 @@ These 14 combined MicroPython v1.29.0 images include all 40 Python modules in [`
 Fonts and helpers such as `vga1_8x8`, `NotoSans_32`, and `sdcard` can be
 imported directly without copying files to the device.
 
-Standard firmware includes `s3lcd`. Games that import `s3raycast` require
-a custom ESP32-S3 build with that module. The Linux and Windows
-[s3lcd_sdl2 packages](https://github.com/russhughes/s3lcd_sdl2) include both.
+These images include `s3lcd` but omit `s3raycast`. To run games that
+import [s3raycast](https://github.com/russhughes/s3raycast), follow the
+[combined ESP32-S3 build instructions](https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3).
+To play without flashing a board, the
+[Linux and Windows packages](https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0)
+include both native modules and [both games](https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play).
 
 Before flashing, run the following from the repository root to verify
 all 14 images against the [bundled checksums](SHA256SUMS).

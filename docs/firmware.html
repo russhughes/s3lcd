@@ -106,9 +106,12 @@ for details about <code class="docutils literal notranslate"><span class="pre">e
 <p>These 14 combined MicroPython v1.29.0 images include all 40 Python modules in <a class="reference external" href="https://github.com/russhughes/s3lcd/tree/main/modules/"><code class="docutils literal notranslate"><span class="pre">modules/</span></code></a>.
 Fonts and helpers such as <code class="docutils literal notranslate"><span class="pre">vga1_8x8</span></code>, <code class="docutils literal notranslate"><span class="pre">NotoSans_32</span></code>, and <code class="docutils literal notranslate"><span class="pre">sdcard</span></code> can be
 imported directly without copying files to the device.</p>
-<p>Standard firmware includes <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code>. Games that import <code class="docutils literal notranslate"><span class="pre">s3raycast</span></code> require
-a custom ESP32-S3 build with that module. The Linux and Windows
-<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2">s3lcd_sdl2 packages</a> include both.</p>
+<p>These images include <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code> but omit <code class="docutils literal notranslate"><span class="pre">s3raycast</span></code>. To run games that
+import <a class="reference external" href="https://github.com/russhughes/s3raycast">s3raycast</a>, follow the
+<a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3">combined ESP32-S3 build instructions</a>.
+To play without flashing a board, the
+<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0">Linux and Windows packages</a>
+include both native modules and <a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play">both games</a>.</p>
 <p>Before flashing, run the following from the repository root to verify
 all 14 images against the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/firmware/SHA256SUMS">bundled checksums</a>.</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>sha256sum<span class="w"> </span>-c<span class="w"> </span>firmware/SHA256SUMS

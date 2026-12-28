@@ -122,7 +122,11 @@ make<span class="w"> </span>-C<span class="w"> </span>micropython/ports/esp32<sp
 </section>
 <section id="esp32-s3-builds">
 <h2>ESP32-S3 builds<a class="headerlink" href="#esp32-s3-builds" title="Link to this heading"></a></h2>
-<p>Run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">list-boards</span></code> and choose a build command. The examples assume
+<p>The standard builds include <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code> without <code class="docutils literal notranslate"><span class="pre">s3raycast</span></code>. For games that
+import both modules, follow the <a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3">s3raycast build instructions</a>
+for Guition ESP32-4848S040C_I, LilyGO T-Embed or T-Display-S3 LCD.
+Those builds omit optional s3lcd fonts and artwork.</p>
+<p>For standard firmware, run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">list-boards</span></code> and choose a build command. The examples assume
 MicroPython is in <code class="docutils literal notranslate"><span class="pre">../micropython</span></code>.
 Set <code class="docutils literal notranslate"><span class="pre">MICROPY_DIR=/path/to/micropython</span></code> on the make command line for another
 checkout.</p>

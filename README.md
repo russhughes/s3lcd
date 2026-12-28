@@ -13,7 +13,10 @@ The v0.12.0 [bundled firmware](firmware/README.md) includes the drawing and imag
 fixes described in the [changelog](CHANGELOG.md). See
 [Building the firmware](#building-the-firmware) for build settings.
 
-On a computer, try the [Unix SDL2 window](#unix-sdl2-window) with MicroPython.
+On Linux or Windows, [download s3lcd_sdl2 v0.3.0](https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0)
+to run display programs without a board. The packages include
+[s3raycast](https://github.com/russhughes/s3raycast) and two playable games.
+For a smaller Unix build, try the [Unix SDL2 window](#unix-sdl2-window).
 
 This driver is a work in progress. Check your board revision before flashing.
 
@@ -256,9 +259,16 @@ desktop window. This repository's `unix/` backend provides keyboard and
 gamepad input, a few drawing methods and a buffer for MicroPython's `framebuf`.
 
 For programs that use ESP32 bus constructors, virtual pins, DMA emulation
-or built-in JPEG and PNG support, use the separate `s3lcd_sdl2` emulator
-for Linux and Windows. Both backends import as `s3lcd`. Build only one
-into each interpreter.
+or built-in JPEG and PNG support, use the separate
+[s3lcd_sdl2 emulator](https://github.com/russhughes/s3lcd_sdl2).
+Both backends import as `s3lcd`. Build only one into each interpreter.
+
+To skip compilation, follow the [desktop guide](https://russhughes.github.io/s3lcd_sdl2/)
+for Linux x86-64 or Windows x64. The v0.3.0 packages include s3raycast v0.2.0.
+See [desktop play](https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play)
+for downloads and launchers for Crystal Run and The Sunless Vault.
+
+To build this repository's Unix backend, follow the steps below.
 
 Install a C toolchain, Python 3, GNU Make, pkg-config and SDL2 development
 headers (`libsdl2-dev` on Debian and Ubuntu). Start in the s3lcd root with
@@ -2025,7 +2035,12 @@ cd s3lcd
 
 ### ESP32-S3 builds
 
-Run `make list-boards` and choose a build command. The examples assume
+The standard builds include `s3lcd` without `s3raycast`. For games that
+import both modules, follow the [s3raycast build instructions](https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3)
+for Guition ESP32-4848S040C_I, LilyGO T-Embed or T-Display-S3 LCD.
+Those builds omit optional s3lcd fonts and artwork.
+
+For standard firmware, run `make list-boards` and choose a build command. The examples assume
 MicroPython is in `../micropython`.
 Set `MICROPY_DIR=/path/to/micropython` on the make command line for another
 checkout.

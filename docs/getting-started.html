@@ -272,9 +272,14 @@ display when finished.</p>
 desktop window. This repository’s <code class="docutils literal notranslate"><span class="pre">unix/</span></code> backend provides keyboard and
 gamepad input, a few drawing methods and a buffer for MicroPython’s <code class="docutils literal notranslate"><span class="pre">framebuf</span></code>.</p>
 <p>For programs that use ESP32 bus constructors, virtual pins, DMA emulation
-or built-in JPEG and PNG support, use the separate <code class="docutils literal notranslate"><span class="pre">s3lcd_sdl2</span></code> emulator
-for Linux and Windows. Both backends import as <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code>. Build only one
-into each interpreter.</p>
+or built-in JPEG and PNG support, use the separate
+<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2">s3lcd_sdl2 emulator</a>.
+Both backends import as <code class="docutils literal notranslate"><span class="pre">s3lcd</span></code>. Build only one into each interpreter.</p>
+<p>To skip compilation, follow the <a class="reference external" href="https://russhughes.github.io/s3lcd_sdl2/">desktop guide</a>
+for Linux x86-64 or Windows x64. The v0.3.0 packages include s3raycast v0.2.0.
+See <a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play">desktop play</a>
+for downloads and launchers for Crystal Run and The Sunless Vault.</p>
+<p>To build this repository’s Unix backend, follow the steps below.</p>
 <p>Install a C toolchain, Python 3, GNU Make, pkg-config and SDL2 development
 headers (<code class="docutils literal notranslate"><span class="pre">libsdl2-dev</span></code> on Debian and Ubuntu). Start in the s3lcd root with
 a sibling MicroPython v1.29.0 checkout.</p>
