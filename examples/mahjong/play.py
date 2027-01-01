@@ -37,8 +37,17 @@ def load_assets(filename='ui.bin'):
     return assets
 
 
-def taps(touch, home_target=None):
-    """One tap per release. Ignore drags across the board."""
+def taps(touch, home_target=None, on_press=False):
+    """Produce one action per contact.
+
+    Args:
+        touch: Touch input in display coordinates.
+        home_target: Optional rectangle activated by the BOX home button.
+        on_press: Use the first sample immediately instead of filtering drags.
+
+    Yields:
+        A pair of display coordinates for each action.
+    """
     start = None
     home = False
     while True:
@@ -48,15 +57,17 @@ def taps(touch, home_target=None):
             yield x + w//2, y + h//2
         home = home_target and touch.home
         if point is None:
-            if start and not moved:
+            if start and not moved and not on_press:
                 yield start
             start = None
         elif start is None:
             start = point
             moved = False
+            if on_press:
+                yield point
         elif abs(point[0] - start[0]) > 20 or abs(point[1] - start[1]) > 20:
             moved = True
-        time.sleep_ms(15)
+        time.sleep_ms(5 if on_press else 15)
 
 
 def demo(screen):
@@ -152,7 +163,9 @@ def run(autoplay=False, trace=False, buttons=None, xbox=False):
                 return demo(screen)
             from tft_touch import Touch
             home_target = layout.toggle if board == "esp32-s3-box" else None
-            for x, y in taps(Touch(rotation=rotation), home_target):
+            # Small tiles make finger drift during release especially noticeable.
+            on_press = board == "esp32-s3-touch-lcd-1.54"
+            for x, y in taps(Touch(rotation=rotation), home_target, on_press):
                 start = time.ticks_ms()
                 changed = screen.tap(x, y)
                 if trace:

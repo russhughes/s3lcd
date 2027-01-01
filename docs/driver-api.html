@@ -418,7 +418,7 @@ for wiring, initialization and a display test.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pclk</span></code> Requested SPI clock in Hz. Start with the default 40 MHz
 (<code class="docutils literal notranslate"><span class="pre">40_000_000</span></code>). If your display controller and wiring support it, try
 <code class="docutils literal notranslate"><span class="pre">pclk=80_000_000</span></code> for 80 MHz. Lower the clock if you see display errors.
-All supplied SPI display profiles default to 40 MHz. After changing
+The Waveshare ESP32-S3-Touch-LCD-1.54 defaults to 80 MHz. After changing
 the clock, copy <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> to the board and reset it. Check moving
 graphics for stray pixels or streaks. No firmware rebuild is needed.
 On ESP32-S3 with ESP-IDF 5.5.1, requests for 50 or 60 MHz select 40 MHz,

@@ -18,6 +18,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [LilyGO T-HMI](#lilygo-t-hmi)
 - [WT32-SC01 Plus](#wt32-sc01-plus)
 - [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128)
+- [Waveshare ESP32-S3-Touch-LCD-1.54](#waveshare-esp32-s3-touch-lcd-154)
 
 ## Play
 
@@ -81,6 +82,19 @@ the game waits for reconnection and neutral input, then redraws the
 current deal and any open menu. If the controller was paired elsewhere,
 exit with Ctrl-C and follow the [shared pairing recovery instructions](../gamepad/README.md#pair-and-reconnect).
 The monitor and all Xbox games share the replacement bond.
+
+## Waveshare ESP32-S3-Touch-LCD-1.54
+
+The [square Waveshare](../../README.md#waveshare-esp32-s3-touch-lcd-154)
+uses 40 × 42 pixel tiles. A touch selects the first tile under your finger.
+Lift before selecting another tile. Blocked tiles ignore taps.
+Tap two free matching tiles to remove them.
+Tap **Shade** at the top to highlight the upper layers. The bottom row
+contains Undo, Hint, Restart and New Deal.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run mahjong
+```
 
 ## Waveshare ESP32-S3-LCD-1.28
 
@@ -350,6 +364,7 @@ Tile positions use half-grid units so raised tiles can overlap two rows.
 | 480 × 320 | 60 × 76 | Touch | `ui480x320.bin` |
 | 480 × 222 | 56 × 55 | Touch | `ui480x222.bin` |
 | 320 × 240 | 52 × 43 | Touch | `ui320x240.bin` |
+| 240 × 240 square | 40 × 42 | Touch | `ui240_touch.bin` |
 | 240 × 240 round | 30 × 36 | Tilt, tap and BOOT | `ui240.bin` |
 | 320 × 170 | 40 × 42 | Buttons | `ui320.bin` |
 | 536 × 240 | 60 × 60 | Buttons | `ui536.bin` |

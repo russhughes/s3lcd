@@ -34,6 +34,7 @@ class Board:
         """
         return self.touch and self.config in (
             "esp32-4848s040c_i",
+            "esp32-s3-touch-lcd-1.54",
             "wt32-sc01-plus", "esp32_s3_box", "t-display-s3-pro", "t-hmi", "t-rgb"
         )
 
@@ -51,6 +52,8 @@ BOARDS = {
     "esp32-s3-box": Board("esp32_s3_box", "320x240", 16, octal=True, touch=True, mahjong=True),
     "esp32-s3-box-lite": Board("esp32_s3_box", "320x240", 16, octal=True),
     "esp32-s3-lcd-1.28": Board("gc9a01", "240x240", 16, mahjong=True),
+    "esp32-s3-touch-lcd-1.54": Board("esp32-s3-touch-lcd-1.54", "240x240", 16,
+                                      octal=True, touch=True, mahjong=True),
     "esp32-4848s040c_i": Board("esp32-4848s040c_i", "480x480", 16, octal=True,
                               mahjong=True, touch=True, buttons=False,
                               image_override="ESP32_4848S040C_I/firmware.bin"),
@@ -83,6 +86,7 @@ PROGRAMS = {Path(path).stem: path for path in (
     "tiny_lander/tinylander.py", "tiny_toasters/tiny_toasters.py", "toasters/toasters.py",
     "toasters_jpg/toasters_jpg.py", "watch/watch.py",
 )}
+PROGRAMS["calibrate_touch"] = "configs/esp32-s3-touch-lcd-1.54/calibrate_touch.py"
 PROGRAMS["gamepad_monitor"] = "gamepad/gamepad_monitor.py"
 PROGRAMS["mahjong"] = "mahjong/play.py"
 XBOX_PROGRAMS = {
@@ -101,6 +105,8 @@ def unavailable(board, gamepad=None):
         # Only the color test is validated on the 40-pixel-high dual display.
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
+    if board.config != "esp32-s3-touch-lcd-1.54":
+        skipped["calibrate_touch"] = "requires Waveshare ESP32-S3-Touch-LCD-1.54"
     if board.config != "t-embed":
         skipped["rotary"] = "requires the T-Embed rotary encoder"
     width, height = map(int, board.size.split("x"))

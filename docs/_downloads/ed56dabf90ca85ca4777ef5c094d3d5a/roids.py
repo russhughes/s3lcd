@@ -101,7 +101,7 @@ def main(buttons=None, speed=None):
     # Older Guition configurations predate BOARD.
     if board is None and hasattr(tft_config, "_init_panel"):
         board = "esp32-4848s040c_i"
-    if board in ("wt32-sc01-plus", "esp32-s3-box", "t-display-s3-pro",
+    if board in ("esp32-s3-touch-lcd-1.54", "wt32-sc01-plus", "esp32-s3-box", "t-display-s3-pro",
                  "t-hmi", "t-rgb", "esp32-4848s040c_i"):
         import roids_touch
         guition = board == "esp32-4848s040c_i"

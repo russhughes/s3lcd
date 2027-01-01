@@ -78,6 +78,7 @@ full-screen updates and scrolling rates.
 | [M5Stack AtomS3](https://docs.m5stack.com/en/core/AtomS3) | 128×128 | SPI | 8 / none | [8 MiB](firmware/ESP32_GENERIC_S3/firmware_8MiB.bin) | [tft_config.py](examples/configs/m5stack-atom-s3/tft_config.py)<br>[tft_buttons.py](examples/configs/m5stack-atom-s3/tft_buttons.py) |
 | [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320×240 | SPI | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
 | [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240×240 | SPI | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
+| [Waveshare ESP32-S3-Touch-LCD-1.54](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54) | 240×240 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_buttons.py)<br>[tft_touch.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_touch.py) (CST816) |
 | [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480×320 | I80 | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_touch.py](examples/configs/wt32-sc01-plus/tft_touch.py) (FT6336)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
 
 ### Firmware filenames
@@ -348,8 +349,9 @@ Check [T-Embed](#lilygo-t-embed), [T-QT Pro](#lilygo-t-qt-pro) and
 [WT32-SC01 Plus](#wt32-sc01-plus) for memory variants. For limited or external
 controls, see [Banana Pi](#banana-pi-bpi-centi-s3), [ESP32-S3-BOX](#espressif-esp32-s3-box-and-box-lite),
 [T-Dongle-S3](#lilygo-t-dongle-s3), [T-Embed](#lilygo-t-embed),
-[T-RGB H583](#lilygo-t-rgb-h583), [AtomS3](#m5stack-atoms3), [CoreS3](#m5stack-cores3) and
-[Waveshare](#waveshare-esp32-s3-lcd-128).
+[T-RGB H583](#lilygo-t-rgb-h583), [AtomS3](#m5stack-atoms3), [CoreS3](#m5stack-cores3),
+[Waveshare LCD 1.28](#waveshare-esp32-s3-lcd-128) and
+[Waveshare Touch LCD 1.54](#waveshare-esp32-s3-touch-lcd-154).
 
 ### Banana Pi BPI-Centi-S3
 
@@ -691,6 +693,76 @@ uses tilt to move between uncovered tiles, a tap to select and a long BOOT
 press for the menu. The installer includes [tft_tilt.py](examples/configs/gc9a01/tft_tilt.py)
 for these games when using board controls.
 
+### Waveshare ESP32-S3-Touch-LCD-1.54
+
+Use `esp32-s3-touch-lcd-1.54` for the square 240×240 ST7789 display with
+CST816 touch. The board has 16 MiB flash and 8 MiB octal PSRAM.
+Download the [firmware](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin)
+and follow [Getting started](#getting-started).
+
+| Module | Interface | GPIO |
+| --- | --- | --- |
+| [tft_config.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_config.py) | ST7789 SPI | SCK 38, MOSI 39, CS 21, DC 45, reset 40, backlight 46 |
+| [tft_touch.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_touch.py) | CST816 I2C at `0x15` | SCL 41, SDA 42, reset 47 |
+| [tft_buttons.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_buttons.py) | Active-low buttons | Minus 0, plus 4 |
+
+This profile uses the [Waveshare pinout](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54)
+and the generic 16 MiB octal image. On the board, the 40 MHz SPI color test
+showed red, green and blue in order, and touch drawing tracked the finger
+at rotation 0. These checks did not cover button presses or touch at other rotations.
+
+With s3lcd firmware installed, run these commands from the repository root.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run color_test
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run roids
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run mahjong
+```
+
+The default SPI clock is **80 MHz**. A five-minute stress test across all
+four rotations processed 17,625 frames without visible artifacts, reported
+errors or resets. See the [40 and 80 MHz results](#performance-comparisons).
+If you see artifacts, set `pclk=40_000_000` in `tft_config.py` and reinstall it.
+
+Check the ST7789 colors and edges, then try the four touch controls in Roids.
+For other programs, match `Touch(rotation=...)` to the display rotation.
+`read()` returns an `(x, y)` pair or `None` when released. The driver disables
+CST816 automatic sleep for polling. Pass an existing bus as `i2c=` when
+sharing GPIO41 (SCL) and GPIO42 (SDA) with the IMU or codec.
+
+#### Touch calibration
+
+Run [calibrate_touch.py](examples/configs/esp32-s3-touch-lcd-1.54/calibrate_touch.py)
+with the finger or stylus you plan to use.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run calibrate_touch
+```
+
+Tap the center of each yellow dot and lift between taps. Nine taps fit the
+horizontal and vertical scales and offsets. Four more compare the current
+and proposed settings on separate targets. Lower mean error is better.
+To redo the last tap, **hold anywhere for one second** until the bottom
+bar turns green, then lift. Repeat to go back further. This also works
+on the results screen and across the two stages.
+
+Choose **Save** to replace the calibration, **Retry** after a missed tap,
+or **Cancel** to keep the old settings. Inconsistent readings disable Save.
+The saved settings apply to all rotations and survive resets. Reinstalling
+the profile leaves them intact. To repeat from the REPL, run
+`import calibrate_touch; calibrate_touch.main()`.
+
+For manual adjustment, put an optional
+`ws154_calibration.py` in the board root. Set integer `X_SCALE` and `Y_SCALE`
+as percentages (100 by default) and `X_OFFSET` and `Y_OFFSET` in pixels
+(0 by default). The driver scales each native coordinate, adds its offset,
+clips to 0–239 and then rotates. A reduced scale can make the outer pixels
+unreachable. Remove the file and reset to restore raw coordinates.
+
+[TinyLander](examples/tiny_lander/README.md#waveshare-esp32-s3-touch-lcd-154)
+and Pinball use minus (left) and plus (right). Release minus
+during reset because GPIO0 also selects the bootloader.
+
 ### WT32-SC01 Plus
 
 The `wt32-sc01-plus` profile targets 16 MiB flash and 2 MiB quad PSRAM.
@@ -922,7 +994,7 @@ be positional.
 - `pclk` Requested SPI clock in Hz. Start with the default 40 MHz
   (`40_000_000`). If your display controller and wiring support it, try
   `pclk=80_000_000` for 80 MHz. Lower the clock if you see display errors.
-  All supplied SPI display profiles default to 40 MHz. After changing
+  The Waveshare ESP32-S3-Touch-LCD-1.54 defaults to 80 MHz. After changing
   the clock, copy `tft_config.py` to the board and reset it. Check moving
   graphics for stray pixels or streaks. No firmware rebuild is needed.
   On ESP32-S3 with ESP-IDF 5.5.1, requests for 50 or 60 MHz select 40 MHz,
@@ -1908,6 +1980,8 @@ for measurements with two buffers.
 | [M5Stack AtomS3](#m5stack-atoms3) | 128×128 | SPI | — | — | — | — | — |
 | [M5Stack CoreS3](#m5stack-cores3) | 320×240 | SPI | — | — | — | — | — |
 | [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128) | 240×240 | SPI | 80 | 68.63 | 45.45 | 43.89 | 61.87 |
+| [Waveshare ESP32-S3-Touch-LCD-1.54](#waveshare-esp32-s3-touch-lcd-154) | 240×240 | SPI | 40 | 39.71 | 34.97 | 34.87 | 38.58 |
+| [Waveshare ESP32-S3-Touch-LCD-1.54](#waveshare-esp32-s3-touch-lcd-154) | 240×240 | SPI | 80 | 73.31 | 58.63 | 58.34 | 69.54 |
 | [WT32-SC01 Plus N16R2](#wt32-sc01-plus) | 480×320 | I80 | 20 | 35.66 | 20.30 | 20.50 | 25.51 |
 
 ### Full-frame pipeline results

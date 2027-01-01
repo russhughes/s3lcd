@@ -104,7 +104,8 @@ def examples_page(intro):
         if name in standalone:
             continue
         path = programs.pop(name)
-        board = "t-embed" if name == "rotary" else "t-display-s3"
+        board = {"rotary": "t-embed", "calibrate_touch": "esp32-s3-touch-lcd-1.54"}.get(
+            name, "t-display-s3")
         command = f'python3 utils/examples.py --board {board} --port "$PORT" --run {name}'
         links = [f"[{Path(path).name}](examples/{path})"]
         if name in installer["XBOX_PROGRAMS"]:

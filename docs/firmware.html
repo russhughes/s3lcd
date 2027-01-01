@@ -129,6 +129,9 @@ I80 and RGB displays. Large opaque full-width RGB565 copies use DMA
 automatically when resources are available.</p>
 <section id="spi-and-i80-transfers">
 <h2>SPI and I80 transfers<a class="headerlink" href="#spi-and-i80-transfers" title="Link to this heading"></a></h2>
+<p>For the <a class="reference internal" href="board-specific-notes.html#waveshare-esp32-s3-touch-lcd-1-54"><span class="std std-ref">Waveshare ESP32-S3-Touch-LCD-1.54</span></a>,
+use the <a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">image</span> <span class="pre">for</span> <span class="pre">octal</span> <span class="pre">PSRAM</span></code></a>.
+The board configuration sets the SPI clock to 80 MHz.</p>
 <p>All images include <a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">pipeline(draw,</span> <span class="pre">count)</span></code></span></a>
 for full-frame animations and <a class="reference internal" href="driver-api.html#dma-staging-buffers"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">dma_buffers()</span></code></span></a>
 for choosing one or two staging buffers. Existing <code class="docutils literal notranslate"><span class="pre">show()</span></code> calls remain

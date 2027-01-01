@@ -7,7 +7,7 @@ import zlib
 from PIL import Image, ImageDraw, ImageFont
 
 from game import NAMES
-from layouts import BUTTONS, DISPLAYS, T_RGB
+from layouts import BUTTONS, DISPLAYS, T_RGB, WAVESHARE_TOUCH
 from screen import GROUND
 from tiles import SYMBOLS, INK, MID, EDGE, PAPER
 
@@ -332,17 +332,19 @@ def touch_sprites(layout):
             if h < 30:
                 image = canvas(w, h)
                 label(ImageDraw.Draw(image), w//2, h//2, NAMES[int(name[4:])],
-                      15, IVORY, serif=True, bold=True)
+                      13 if w < 90 else 15, IVORY, serif=True, bold=True)
         elif name.startswith("shade"):
             w, h = layout.toggle[2:]
             if h < 30:
                 checked = name == "shade1"
                 image = canvas(w, h)
                 pen = ImageDraw.Draw(image)
-                label(pen, 38, h//2, "Shade base", 12, bold=True)
-                pen.rounded_rectangle(box(78, 5, 30, 16), 8*S,
+                compact = layout is WAVESHARE_TOUCH
+                label(pen, (w-32)//2 if compact else 38, h//2,
+                      "Shade" if compact else "Shade base", 12, bold=True)
+                pen.rounded_rectangle(box(w-32, 5, 30, 16), 8*S,
                                       GOLD if checked else JADE, GOLD, S)
-                pen.ellipse(box(94 if checked else 80, 7, 12, 12), JADE if checked else IVORY)
+                pen.ellipse(box(w-16 if checked else w-30, 7, 12, 12), JADE if checked else IVORY)
         elif name == "win":
             w, h = 6*layout.dx, 4*layout.dy
         elif name in BUTTONS or name == "Cancel" or name.startswith("Confirm "):
@@ -362,7 +364,7 @@ def touch_sprites(layout):
         else:
             w, h = layout.counter[2:]
             image = canvas(w, h)
-            text = name + " pairs left" if name.isdigit() else name
+            text = name + (" pairs" if w < 80 else " pairs left") if name.isdigit() else name
             label(ImageDraw.Draw(image), w//2, h//2, text, 14, GOLD, bold=True)
         yield name, image.resize((w*S, h*S), Image.Resampling.LANCZOS)
 
@@ -383,6 +385,6 @@ def build(filename, images):
 
 
 if __name__ == "__main__":
-    for layout in (*DISPLAYS.values(), T_RGB):
+    for layout in (*DISPLAYS.values(), T_RGB, WAVESHARE_TOUCH):
         generate = button_sprites if layout.button_menu is not None else touch_sprites
         build(layout.archive, generate(layout))

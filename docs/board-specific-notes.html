@@ -67,6 +67,10 @@
 <li class="toctree-l2"><a class="reference internal" href="#m5stack-atoms3">M5Stack AtomS3</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#m5stack-cores3">M5Stack CoreS3</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28">Waveshare ESP32-S3-LCD-1.28</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-54">Waveshare ESP32-S3-Touch-LCD-1.54</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#touch-calibration">Touch calibration</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#wt32-sc01-plus">WT32-SC01 Plus</a></li>
 </ul>
 </li>
@@ -117,8 +121,9 @@ The notes below follow the same board order.</p>
 <a class="reference internal" href="#wt32-sc01-plus"><span class="std std-ref">WT32-SC01 Plus</span></a> for memory variants. For limited or external
 controls, see <a class="reference internal" href="#banana-pi-bpi-centi-s3"><span class="std std-ref">Banana Pi</span></a>, <a class="reference internal" href="#espressif-esp32-s3-box-and-box-lite"><span class="std std-ref">ESP32-S3-BOX</span></a>,
 <a class="reference internal" href="#lilygo-t-dongle-s3"><span class="std std-ref">T-Dongle-S3</span></a>, <a class="reference internal" href="#lilygo-t-embed"><span class="std std-ref">T-Embed</span></a>,
-<a class="reference internal" href="#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>, <a class="reference internal" href="#m5stack-atoms3"><span class="std std-ref">AtomS3</span></a>, <a class="reference internal" href="#m5stack-cores3"><span class="std std-ref">CoreS3</span></a> and
-<a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare</span></a>.</p>
+<a class="reference internal" href="#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>, <a class="reference internal" href="#m5stack-atoms3"><span class="std std-ref">AtomS3</span></a>, <a class="reference internal" href="#m5stack-cores3"><span class="std std-ref">CoreS3</span></a>,
+<a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare LCD 1.28</span></a> and
+<a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-54"><span class="std std-ref">Waveshare Touch LCD 1.54</span></a>.</p>
 </section>
 <section id="banana-pi-bpi-centi-s3">
 <h2>Banana Pi BPI-Centi-S3<a class="headerlink" href="#banana-pi-bpi-centi-s3" title="Link to this heading"></a></h2>
@@ -434,6 +439,82 @@ use the onboard accelerometer for tap detection, steering and thrust.
 uses tilt to move between uncovered tiles, a tap to select and a long BOOT
 press for the menu. The installer includes <a class="reference download internal" download="" href="_downloads/16c4dd0107e750cd856eba79f66bbc81/tft_tilt.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_tilt.py</span></code></a>
 for these games when using board controls.</p>
+</section>
+<section id="waveshare-esp32-s3-touch-lcd-1-54">
+<h2>Waveshare ESP32-S3-Touch-LCD-1.54<a class="headerlink" href="#waveshare-esp32-s3-touch-lcd-1-54" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">esp32-s3-touch-lcd-1.54</span></code> for the square 240×240 ST7789 display with
+CST816 touch. The board has 16 MiB flash and 8 MiB octal PSRAM.
+Download the <a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">firmware</span></code></a>
+and follow <a class="reference internal" href="getting-started.html"><span class="std std-doc">Getting started</span></a>.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Module</p></th>
+<th class="head"><p>Interface</p></th>
+<th class="head"><p>GPIO</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="_downloads/fc297b1360df5b306cfec56672c7e6f1/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a></p></td>
+<td><p>ST7789 SPI</p></td>
+<td><p>SCK 38, MOSI 39, CS 21, DC 45, reset 40, backlight 46</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="_downloads/b9eabd85871d6cd913777386d56080ed/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a></p></td>
+<td><p>CST816 I2C at <code class="docutils literal notranslate"><span class="pre">0x15</span></code></p></td>
+<td><p>SCL 41, SDA 42, reset 47</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="_downloads/4cba68723db93a0a6ec988c8d1b412dc/tft_buttons.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_buttons.py</span></code></a></p></td>
+<td><p>Active-low buttons</p></td>
+<td><p>Minus 0, plus 4</p></td>
+</tr>
+</tbody>
+</table>
+<p>This profile uses the <a class="reference external" href="https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54">Waveshare pinout</a>
+and the generic 16 MiB octal image. On the board, the 40 MHz SPI color test
+showed red, green and blue in order, and touch drawing tracked the finger
+at rotation 0. These checks did not cover button presses or touch at other rotations.</p>
+<p>With s3lcd firmware installed, run these commands from the repository root.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.54<span class="w"> </span>--run<span class="w"> </span>color_test
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.54<span class="w"> </span>--run<span class="w"> </span>roids
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.54<span class="w"> </span>--run<span class="w"> </span>mahjong
+</pre></div>
+</div>
+<p>The default SPI clock is <strong>80 MHz</strong>. A five-minute stress test across all
+four rotations processed 17,625 frames without visible artifacts, reported
+errors or resets. See the <a class="reference internal" href="performance-comparisons.html"><span class="std std-doc">40 and 80 MHz results</span></a>.
+If you see artifacts, set <code class="docutils literal notranslate"><span class="pre">pclk=40_000_000</span></code> in <code class="docutils literal notranslate"><span class="pre">tft_config.py</span></code> and reinstall it.</p>
+<p>Check the ST7789 colors and edges, then try the four touch controls in Roids.
+For other programs, match <code class="docutils literal notranslate"><span class="pre">Touch(rotation=...)</span></code> to the display rotation.
+<code class="docutils literal notranslate"><span class="pre">read()</span></code> returns an <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code> pair or <code class="docutils literal notranslate"><span class="pre">None</span></code> when released. The driver disables
+CST816 automatic sleep for polling. Pass an existing bus as <code class="docutils literal notranslate"><span class="pre">i2c=</span></code> when
+sharing GPIO41 (SCL) and GPIO42 (SDA) with the IMU or codec.</p>
+<section id="touch-calibration">
+<h3>Touch calibration<a class="headerlink" href="#touch-calibration" title="Link to this heading"></a></h3>
+<p>Run <a class="reference download internal" download="" href="_downloads/c033cde997197fb8f01d9637b9a03972/calibrate_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">calibrate_touch.py</span></code></a>
+with the finger or stylus you plan to use.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.54<span class="w"> </span>--run<span class="w"> </span>calibrate_touch
+</pre></div>
+</div>
+<p>Tap the center of each yellow dot and lift between taps. Nine taps fit the
+horizontal and vertical scales and offsets. Four more compare the current
+and proposed settings on separate targets. Lower mean error is better.
+To redo the last tap, <strong>hold anywhere for one second</strong> until the bottom
+bar turns green, then lift. Repeat to go back further. This also works
+on the results screen and across the two stages.</p>
+<p>Choose <strong>Save</strong> to replace the calibration, <strong>Retry</strong> after a missed tap,
+or <strong>Cancel</strong> to keep the old settings. Inconsistent readings disable Save.
+The saved settings apply to all rotations and survive resets. Reinstalling
+the profile leaves them intact. To repeat from the REPL, run
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">calibrate_touch;</span> <span class="pre">calibrate_touch.main()</span></code>.</p>
+<p>For manual adjustment, put an optional
+<code class="docutils literal notranslate"><span class="pre">ws154_calibration.py</span></code> in the board root. Set integer <code class="docutils literal notranslate"><span class="pre">X_SCALE</span></code> and <code class="docutils literal notranslate"><span class="pre">Y_SCALE</span></code>
+as percentages (100 by default) and <code class="docutils literal notranslate"><span class="pre">X_OFFSET</span></code> and <code class="docutils literal notranslate"><span class="pre">Y_OFFSET</span></code> in pixels
+(0 by default). The driver scales each native coordinate, adds its offset,
+clips to 0–239 and then rotates. A reduced scale can make the outer pixels
+unreachable. Remove the file and reset to restore raw coordinates.</p>
+<p><a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/examples/tiny_lander/README.md#waveshare-esp32-s3-touch-lcd-154">TinyLander</a>
+and Pinball use minus (left) and plus (right). Release minus
+during reset because GPIO0 also selects the bootloader.</p>
+</section>
 </section>
 <section id="wt32-sc01-plus">
 <h2>WT32-SC01 Plus<a class="headerlink" href="#wt32-sc01-plus" title="Link to this heading"></a></h2>

@@ -76,6 +76,15 @@ bar sits above it and the angle gauge below it. Player flights allow
 drift than the demo. At rotation 0, the game redraws each frame directly
 into the idle RGB buffer with `zero_copy=True`.
 
+## Waveshare ESP32-S3-Touch-LCD-1.54
+
+On the [square Waveshare](../../README.md#waveshare-esp32-s3-touch-lcd-154),
+hold minus to rotate left or plus to rotate right. Hold both to thrust.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run tinylander
+```
+
 ## Waveshare ESP32-S3-LCD-1.28
 
 From the s3lcd root, run

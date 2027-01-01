@@ -11,7 +11,8 @@
 3. For a game, check the [controls](#game-compatibility) before uploading.
    Add `--dry-run` to any install command to preview the files.
 
-All SPI display profiles default to 40 MHz. To update an existing installation,
+Most SPI display profiles default to 40 MHz. The Waveshare ESP32-S3-Touch-LCD-1.54
+defaults to 80 MHz. To update an existing installation,
 copy the matching `tft_config.py` to the board and reset it. Check moving
 graphics as well as static colors. The [T-Embed profile](configs/t-embed/tft_config.py) uses
 40 MHz and sets `ASYNC_SPI = True`. Programs can use this flag to select
@@ -38,6 +39,7 @@ The table describes installer support. Hardware testing varies by board.
 | `esp32-s3-box` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `esp32-s3-box-lite` | — | Demo or Xbox | Xbox only | — |
 | `esp32-s3-lcd-1.28` | Tilt, tap, BOOT / Xbox | Tilt, BOOT / Xbox | Tilt, BOOT / Xbox | — |
+| `esp32-s3-touch-lcd-1.54` | Touch / Xbox | 2 buttons / Xbox | Touch and manual fire / Xbox | 2 buttons |
 | `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `m5stack-atom-s3` | — | External / Xbox | External rotation / Xbox | External |
 | `m5stack-cores3` | — | External / Xbox | External rotation / Xbox | External |
@@ -211,6 +213,9 @@ python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micro
 
 ## Color and text tests
 
+- [calibrate_touch](configs/esp32-s3-touch-lcd-1.54/calibrate_touch.py) fits and
+  saves touch settings for the [Waveshare 1.54](../README.md#touch-calibration).
+  Run `python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run calibrate_touch`.
 - [color_test](color_test.py) cycles through labeled colors. Check for
   swapped red and blue or upside-down text.
 - [tiny_hello](tiny_hello.py) draws greetings with an 8 × 8 font.
@@ -275,6 +280,7 @@ for boards that require external buttons.
 ## [Mini Mahjong](mahjong/)
 
 Match 16 pairs across six layouts. Use the touchscreen on the
+[Waveshare ESP32-S3-Touch-LCD-1.54](mahjong/README.md#waveshare-esp32-s3-touch-lcd-154) (240 × 240),
 [LilyGO T-RGB H583](mahjong/README.md#lilygo-t-rgb-h583) (480 × 480),
 Guition (480 × 480),
 ESP32-S3-BOX (320 × 240), T-HMI (320 × 240), T-Display-S3 Pro (480 × 222)

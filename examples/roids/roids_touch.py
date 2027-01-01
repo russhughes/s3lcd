@@ -81,8 +81,11 @@ class Controls:
         if point is not None:
             x, y = point
             if self.top <= y < self.top + self.bar:
+                # On the 240-pixel square, include the three-pixel borders
+                # in each control so edge touches and slides stay active.
+                pad = 3 if self.width == self.height == 240 else 0
                 for start, end, label in self.zones:
-                    if start <= x < end:
+                    if start - pad <= x < end + pad:
                         active = label
                         break
         self.left.pressed = active == "LEFT"

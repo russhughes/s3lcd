@@ -39,12 +39,12 @@ for diagnostics. On round panels, it keeps the controls inside the bezel.
 
 The monitor needs a **visible area of at least 160 × 80 pixels**. The
 128 × 128 boards and the 320 × 40 T-Touch-Bar are too small. The s3lcd
-installer offers the monitor on these 15 board profiles.
+installer offers the monitor on these 16 board profiles.
 
 | Display (pixels) | Board profiles |
 | --- | --- |
 | 160 × 80 | `t-dongle-s3` |
-| 240 × 240 | `esp32-s3-lcd-1.28` |
+| 240 × 240 | `esp32-s3-lcd-1.28`, `esp32-s3-touch-lcd-1.54` |
 | 294 × 126 | `t-track` |
 | 320 × 170 | `bpi-centi-s3`, `t-display-s3`, `t-embed` |
 | 320 × 240 | `esp32-s3-box`, `esp32-s3-box-lite`, `m5stack-cores3`, `t-hmi` |

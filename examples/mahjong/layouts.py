@@ -71,8 +71,28 @@ T_RGB = Layout(
     highlight=(1, 4))
 
 
+WAVESHARE_TOUCH = Layout(
+    "ui240_touch.bin", (40, 42), (0, 28), (37, 38),
+    title=(0, 0, 88, 28), counter=(88, 0, 74, 28),
+    toggle=(162, 0, 78, 28), touch_buttons=(1, 198, 58, 40, 4, 60, 0),
+    highlight=(1, 3))
+
+
 def for_size(size, board):
-    """Distinguish the H583 from the square Guition at the same resolution."""
+    """Select board-specific geometry for shared resolutions.
+
+    Args:
+        size: Display width and height in pixels.
+        board: Installed board profile name.
+
+    Returns:
+        Layout for the display and input device.
+
+    Raises:
+        ValueError: If no layout supports this size.
+    """
+    if size == (240, 240) and board == "esp32-s3-touch-lcd-1.54":
+        return WAVESHARE_TOUCH
     if size == (480, 480) and board == "t-rgb":
         return T_RGB
     if size not in DISPLAYS:
