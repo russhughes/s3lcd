@@ -1,5 +1,11 @@
 # ESP32-S3 Firmware
 
+**v0.12.1 reuses all 14 v0.12.0 firmware images byte for byte.**
+Both new Waveshare profiles use the generic 16 MiB flash image for octal
+PSRAM. If you already run that image, install the board’s Python files
+from the [supported devices table](../README.md#supported-devices) without
+erasing or reflashing your board.
+
 The v0.12.0 builds include the drawing and image fixes in the
 [changelog](../CHANGELOG.md). They use `-O2` and retain ESP-IDF errors
 and warnings. The default is ERROR. See the [build settings](../README.md#building-the-firmware)
@@ -13,7 +19,7 @@ These images include `s3lcd` but omit `s3raycast`. To run games that
 import [s3raycast](https://github.com/russhughes/s3raycast), follow the
 [combined ESP32-S3 build instructions](https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3).
 To play without flashing a board, the
-[Linux and Windows packages](https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0)
+[Linux and Windows packages](https://github.com/russhughes/s3lcd_sdl2/releases/latest)
 include both native modules and [both games](https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play).
 
 Before flashing, run the following from the repository root to verify

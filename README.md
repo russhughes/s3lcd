@@ -9,11 +9,14 @@ s3lcd is a MicroPython C module for ESP32-S3 displays. It uses ESP-IDF’s
 **New to s3lcd?** Find your [board and files](#supported-devices), then
 follow [Getting started](#getting-started) to draw a test pattern.
 
-The v0.12.0 [bundled firmware](firmware/README.md) includes the drawing and image
-fixes described in the [changelog](CHANGELOG.md). See
-[Building the firmware](#building-the-firmware) for build settings.
+**New in [v0.12.1](CHANGELOG.md)** — Waveshare
+[Touch LCD 1.54](#waveshare-esp32-s3-touch-lcd-154) and
+[Touch LCD 1.69](#waveshare-esp32-s3-touch-lcd-169) profiles, touch calibration
+and game controls. The [firmware images](firmware/README.md) are identical
+to v0.12.0. If the matching image is already installed, update the Python
+files without reflashing.
 
-On Linux or Windows, [download s3lcd_sdl2 v0.3.0](https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0)
+On Linux or Windows, [download s3lcd_sdl2](https://github.com/russhughes/s3lcd_sdl2/releases/latest)
 to run display programs without a board. The packages include
 [s3raycast](https://github.com/russhughes/s3raycast) and two playable games.
 For a smaller Unix build, try the [Unix SDL2 window](#unix-sdl2-window).
@@ -266,7 +269,7 @@ or built-in JPEG and PNG support, use the separate
 Both backends import as `s3lcd`. Build only one into each interpreter.
 
 To skip compilation, follow the [desktop guide](https://russhughes.github.io/s3lcd_sdl2/)
-for Linux x86-64 or Windows x64. The v0.3.0 packages include s3raycast v0.2.0.
+for Linux x86-64 or Windows x64.
 See [desktop play](https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play)
 for downloads and launchers for Crystal Run and The Sunless Vault.
 
@@ -351,8 +354,9 @@ Check [T-Embed](#lilygo-t-embed), [T-QT Pro](#lilygo-t-qt-pro) and
 controls, see [Banana Pi](#banana-pi-bpi-centi-s3), [ESP32-S3-BOX](#espressif-esp32-s3-box-and-box-lite),
 [T-Dongle-S3](#lilygo-t-dongle-s3), [T-Embed](#lilygo-t-embed),
 [T-RGB H583](#lilygo-t-rgb-h583), [AtomS3](#m5stack-atoms3), [CoreS3](#m5stack-cores3),
-[Waveshare LCD 1.28](#waveshare-esp32-s3-lcd-128) and
-[Waveshare Touch LCD 1.54](#waveshare-esp32-s3-touch-lcd-154).
+[Waveshare LCD 1.28](#waveshare-esp32-s3-lcd-128),
+[Waveshare Touch LCD 1.54](#waveshare-esp32-s3-touch-lcd-154) and
+[Waveshare Touch LCD 1.69](#waveshare-esp32-s3-touch-lcd-169).
 
 ### Banana Pi BPI-Centi-S3
 
@@ -696,16 +700,27 @@ for these games when using board controls.
 
 ### Waveshare ESP32-S3-Touch-LCD-1.69
 
-Use `esp32-s3-touch-lcd-1.69` with the 16 MiB octal PSRAM firmware.
-Copy both `tft_config.py` and `tft_touch.py` from its configuration directory.
+Use `esp32-s3-touch-lcd-1.69` with the
+[16 MiB flash image for octal PSRAM](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin).
+Copy [tft_config.py](examples/configs/esp32-s3-touch-lcd-1.69/tft_config.py)
+and [tft_touch.py](examples/configs/esp32-s3-touch-lcd-1.69/tft_touch.py)
+to the board root.
 The ST7789V2 uses SPI on GPIO 6 (clock), 7 (MOSI), 4 (DC), 5 (CS),
 8 (reset) and 15 (backlight). The CST816 uses I2C address `0x15`
 on GPIO 11 (SDA) and 10 (SCL), with reset on GPIO 13.
 Use the same rotation for the LCD and touch. `TALL` selects 240×280 and
 `WIDE` selects 280×240. Keep controls clear of the rounded corners.
 
-Run `python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run calibrate_touch`
-to adjust touch accuracy. Saving writes `ws169_calibration.py` on the board.
+Run these examples one at a time from the repository root. The shared
+[touch calibration](#touch-calibration) tool saves this board’s settings
+in `ws169_calibration.py`.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run color_test
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run calibrate_touch
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run roids
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run mahjong
+```
 
 ### Waveshare ESP32-S3-Touch-LCD-1.54
 

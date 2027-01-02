@@ -282,6 +282,7 @@ for boards that require external buttons.
 
 Match 16 pairs across six layouts. Use the touchscreen on the
 [Waveshare ESP32-S3-Touch-LCD-1.54](mahjong/README.md#waveshare-esp32-s3-touch-lcd-154) (240 × 240),
+[Waveshare ESP32-S3-Touch-LCD-1.69](mahjong/README.md#waveshare-esp32-s3-touch-lcd-169) (280 × 240),
 [LilyGO T-RGB H583](mahjong/README.md#lilygo-t-rgb-h583) (480 × 480),
 Guition (480 × 480),
 ESP32-S3-BOX (320 × 240), T-HMI (320 × 240), T-Display-S3 Pro (480 × 222)

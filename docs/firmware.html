@@ -99,6 +99,11 @@
 
   <section id="esp32-s3-firmware">
 <h1>ESP32-S3 Firmware<a class="headerlink" href="#esp32-s3-firmware" title="Link to this heading"></a></h1>
+<p><strong>v0.12.1 reuses all 14 v0.12.0 firmware images byte for byte.</strong>
+Both new Waveshare profiles use the generic 16 MiB flash image for octal
+PSRAM. If you already run that image, install the board’s Python files
+from the <a class="reference internal" href="supported-devices.html"><span class="std std-doc">supported devices table</span></a> without
+erasing or reflashing your board.</p>
 <p>The v0.12.0 builds include the drawing and image fixes in the
 <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/CHANGELOG.md">changelog</a>. They use <code class="docutils literal notranslate"><span class="pre">-O2</span></code> and retain ESP-IDF errors
 and warnings. The default is ERROR. See the <a class="reference internal" href="building-the-firmware.html"><span class="std std-doc">build settings</span></a>
@@ -110,7 +115,7 @@ imported directly without copying files to the device.</p>
 import <a class="reference external" href="https://github.com/russhughes/s3raycast">s3raycast</a>, follow the
 <a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/boards.md#before-building-for-esp32-s3">combined ESP32-S3 build instructions</a>.
 To play without flashing a board, the
-<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2/releases/tag/v0.3.0">Linux and Windows packages</a>
+<a class="reference external" href="https://github.com/russhughes/s3lcd_sdl2/releases/latest">Linux and Windows packages</a>
 include both native modules and <a class="reference external" href="https://github.com/russhughes/s3raycast/blob/main/docs/inside-the-vault.md#desktop-play">both games</a>.</p>
 <p>Before flashing, run the following from the repository root to verify
 all 14 images against the <a class="reference external" href="https://github.com/russhughes/s3lcd/blob/main/firmware/SHA256SUMS">bundled checksums</a>.</p>
@@ -131,7 +136,9 @@ automatically when resources are available.</p>
 <h2>SPI and I80 transfers<a class="headerlink" href="#spi-and-i80-transfers" title="Link to this heading"></a></h2>
 <p>For the <a class="reference internal" href="board-specific-notes.html#waveshare-esp32-s3-touch-lcd-1-54"><span class="std std-ref">Waveshare ESP32-S3-Touch-LCD-1.54</span></a>,
 use the <a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">image</span> <span class="pre">for</span> <span class="pre">octal</span> <span class="pre">PSRAM</span></code></a>.
-The board configuration sets the SPI clock to 80 MHz.</p>
+The board configuration sets the SPI clock to 80 MHz.
+The <a class="reference internal" href="board-specific-notes.html#waveshare-esp32-s3-touch-lcd-1-69"><span class="std std-ref">Waveshare ESP32-S3-Touch-LCD-1.69</span></a>
+uses the same firmware with its own 40 MHz SPI profile.</p>
 <p>All images include <a class="reference internal" href="driver-api.html#asynchronous-spi-and-i80"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">pipeline(draw,</span> <span class="pre">count)</span></code></span></a>
 for full-frame animations and <a class="reference internal" href="driver-api.html#dma-staging-buffers"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">dma_buffers()</span></code></span></a>
 for choosing one or two staging buffers. Existing <code class="docutils literal notranslate"><span class="pre">show()</span></code> calls remain

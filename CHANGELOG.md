@@ -3,6 +3,20 @@
 This file records user-facing changes to s3lcd. Release numbers refer to
 the driver and its bundled firmware, independently of the MicroPython version.
 
+## v0.12.1
+
+- Add Waveshare ESP32-S3-Touch-LCD-1.54 and ESP32-S3-Touch-LCD-1.69
+  profiles to the example installer. Both use ST7789 displays and CST816
+  touch. The 1.54-inch profile also maps the minus and plus buttons.
+- Calibrate touch in the native orientation and reuse the saved settings
+  across all four rotations. Each profile has its own calibration file.
+- Add touchscreen controls for Roids and Mini Mahjong on both boards.
+  The 1.69-inch Mahjong layout leaves space for the rounded corners.
+
+The native driver and all 14 firmware images are unchanged from v0.12.0.
+If you already run the matching v0.12.0 image, install the updated Python
+files without reflashing. See the [board guide](README.md#supported-devices).
+
 ## v0.12.0
 
 - Reject non-finite Hershey scales and out-of-range pen advances

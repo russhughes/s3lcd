@@ -67,6 +67,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#m5stack-atoms3">M5Stack AtomS3</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#m5stack-cores3">M5Stack CoreS3</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28">Waveshare ESP32-S3-LCD-1.28</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-69">Waveshare ESP32-S3-Touch-LCD-1.69</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-54">Waveshare ESP32-S3-Touch-LCD-1.54</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#touch-calibration">Touch calibration</a></li>
 </ul>
@@ -122,8 +123,9 @@ The notes below follow the same board order.</p>
 controls, see <a class="reference internal" href="#banana-pi-bpi-centi-s3"><span class="std std-ref">Banana Pi</span></a>, <a class="reference internal" href="#espressif-esp32-s3-box-and-box-lite"><span class="std std-ref">ESP32-S3-BOX</span></a>,
 <a class="reference internal" href="#lilygo-t-dongle-s3"><span class="std std-ref">T-Dongle-S3</span></a>, <a class="reference internal" href="#lilygo-t-embed"><span class="std std-ref">T-Embed</span></a>,
 <a class="reference internal" href="#lilygo-t-rgb-h583"><span class="std std-ref">T-RGB H583</span></a>, <a class="reference internal" href="#m5stack-atoms3"><span class="std std-ref">AtomS3</span></a>, <a class="reference internal" href="#m5stack-cores3"><span class="std std-ref">CoreS3</span></a>,
-<a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare LCD 1.28</span></a> and
-<a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-54"><span class="std std-ref">Waveshare Touch LCD 1.54</span></a>.</p>
+<a class="reference internal" href="#waveshare-esp32-s3-lcd-1-28"><span class="std std-ref">Waveshare LCD 1.28</span></a>,
+<a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-54"><span class="std std-ref">Waveshare Touch LCD 1.54</span></a> and
+<a class="reference internal" href="#waveshare-esp32-s3-touch-lcd-1-69"><span class="std std-ref">Waveshare Touch LCD 1.69</span></a>.</p>
 </section>
 <section id="banana-pi-bpi-centi-s3">
 <h2>Banana Pi BPI-Centi-S3<a class="headerlink" href="#banana-pi-bpi-centi-s3" title="Link to this heading"></a></h2>
@@ -439,6 +441,28 @@ use the onboard accelerometer for tap detection, steering and thrust.
 uses tilt to move between uncovered tiles, a tap to select and a long BOOT
 press for the menu. The installer includes <a class="reference download internal" download="" href="_downloads/16c4dd0107e750cd856eba79f66bbc81/tft_tilt.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_tilt.py</span></code></a>
 for these games when using board controls.</p>
+</section>
+<section id="waveshare-esp32-s3-touch-lcd-1-69">
+<h2>Waveshare ESP32-S3-Touch-LCD-1.69<a class="headerlink" href="#waveshare-esp32-s3-touch-lcd-1-69" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">esp32-s3-touch-lcd-1.69</span></code> with the
+<a class="reference download internal" download="" href="_downloads/cb6998baa09d0753fa53eb09b3e11d46/firmware_SPIRAM_OCT_16MiB.bin"><code class="xref download docutils literal notranslate"><span class="pre">16</span> <span class="pre">MiB</span> <span class="pre">flash</span> <span class="pre">image</span> <span class="pre">for</span> <span class="pre">octal</span> <span class="pre">PSRAM</span></code></a>.
+Copy <a class="reference download internal" download="" href="_downloads/4d718e6d723f876373b02a924e258959/tft_config.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_config.py</span></code></a>
+and <a class="reference download internal" download="" href="_downloads/cd39c5bfbd9f96e8fee47bc5c7434500/tft_touch.py"><code class="xref download docutils literal notranslate"><span class="pre">tft_touch.py</span></code></a>
+to the board root.
+The ST7789V2 uses SPI on GPIO 6 (clock), 7 (MOSI), 4 (DC), 5 (CS),
+8 (reset) and 15 (backlight). The CST816 uses I2C address <code class="docutils literal notranslate"><span class="pre">0x15</span></code>
+on GPIO 11 (SDA) and 10 (SCL), with reset on GPIO 13.
+Use the same rotation for the LCD and touch. <code class="docutils literal notranslate"><span class="pre">TALL</span></code> selects 240×280 and
+<code class="docutils literal notranslate"><span class="pre">WIDE</span></code> selects 280×240. Keep controls clear of the rounded corners.</p>
+<p>Run these examples one at a time from the repository root. The shared
+<a class="reference internal" href="#touch-calibration"><span class="std std-ref">touch calibration</span></a> tool saves this board’s settings
+in <code class="docutils literal notranslate"><span class="pre">ws169_calibration.py</span></code>.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.69<span class="w"> </span>--run<span class="w"> </span>color_test
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.69<span class="w"> </span>--run<span class="w"> </span>calibrate_touch
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.69<span class="w"> </span>--run<span class="w"> </span>roids
+python3<span class="w"> </span>utils/examples.py<span class="w"> </span>--board<span class="w"> </span>esp32-s3-touch-lcd-1.69<span class="w"> </span>--run<span class="w"> </span>mahjong
+</pre></div>
+</div>
 </section>
 <section id="waveshare-esp32-s3-touch-lcd-1-54">
 <h2>Waveshare ESP32-S3-Touch-LCD-1.54<a class="headerlink" href="#waveshare-esp32-s3-touch-lcd-1-54" title="Link to this heading"></a></h2>
