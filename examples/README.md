@@ -40,6 +40,7 @@ The table describes installer support. Hardware testing varies by board.
 | `esp32-s3-box-lite` | — | Demo or Xbox | Xbox only | — |
 | `esp32-s3-lcd-1.28` | Tilt, tap, BOOT / Xbox | Tilt, BOOT / Xbox | Tilt, BOOT / Xbox | — |
 | `esp32-s3-touch-lcd-1.54` | Touch / Xbox | 2 buttons / Xbox | Touch and manual fire / Xbox | 2 buttons |
+| `esp32-s3-touch-lcd-1.69` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `esp32-4848s040c_i` | Touch / Xbox | Demo or Xbox | Touch and manual fire / Xbox | — |
 | `m5stack-atom-s3` | — | External / Xbox | External rotation / Xbox | External |
 | `m5stack-cores3` | — | External / Xbox | External rotation / Xbox | External |
@@ -214,7 +215,7 @@ python3 utils/examples.py --board t-display-s3 --run chango --mpy-cross ../micro
 ## Color and text tests
 
 - [calibrate_touch](configs/esp32-s3-touch-lcd-1.54/calibrate_touch.py) fits and
-  saves touch settings for the [Waveshare 1.54](../README.md#touch-calibration).
+  saves touch settings for the [Waveshare 1.54](../README.md#touch-calibration) and [1.69](../README.md#waveshare-esp32-s3-touch-lcd-169).
   Run `python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run calibrate_touch`.
 - [color_test](color_test.py) cycles through labeled colors. Check for
   swapped red and blue or upside-down text.

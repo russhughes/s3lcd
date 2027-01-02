@@ -78,6 +78,14 @@ WAVESHARE_TOUCH = Layout(
     highlight=(1, 3))
 
 
+# Center the 240-pixel tile set with 20-pixel margins beyond the curved corners.
+WAVESHARE_169 = Layout(
+    "ui240_touch.bin", (40, 42), (20, 28), (37, 38),
+    title=(20, 0, 88, 28), counter=(108, 0, 74, 28),
+    toggle=(182, 0, 78, 28), touch_buttons=(21, 198, 58, 40, 4, 60, 0),
+    highlight=(1, 3))
+
+
 def for_size(size, board):
     """Select board-specific geometry for shared resolutions.
 
@@ -91,6 +99,8 @@ def for_size(size, board):
     Raises:
         ValueError: If no layout supports this size.
     """
+    if size == (280, 240) and board == "esp32-s3-touch-lcd-1.69":
+        return WAVESHARE_169
     if size == (240, 240) and board == "esp32-s3-touch-lcd-1.54":
         return WAVESHARE_TOUCH
     if size == (480, 480) and board == "t-rgb":

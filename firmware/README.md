@@ -41,6 +41,8 @@ automatically when resources are available.
 For the [Waveshare ESP32-S3-Touch-LCD-1.54](../README.md#waveshare-esp32-s3-touch-lcd-154),
 use the [16 MiB image for octal PSRAM](ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin).
 The board configuration sets the SPI clock to 80 MHz.
+The [Waveshare ESP32-S3-Touch-LCD-1.69](../README.md#waveshare-esp32-s3-touch-lcd-169)
+uses the same firmware with its own 40 MHz SPI profile.
 
 All images include [`pipeline(draw, count)`](../README.md#asynchronous-spi-and-i80)
 for full-frame animations and [`dma_buffers()`](../README.md#dma-staging-buffers)

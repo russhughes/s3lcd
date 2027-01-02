@@ -79,6 +79,7 @@ full-screen updates and scrolling rates.
 | [M5Stack CoreS3](https://docs.m5stack.com/en/core/CoreS3) | 320×240 | SPI | 16 / 8 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/m5stack-cores3/tft_config.py)<br>[m5cores3.py](examples/configs/m5stack-cores3/m5cores3.py) (required)<br>[tft_buttons.py](examples/configs/m5stack-cores3/tft_buttons.py) |
 | [Waveshare ESP32-S3-LCD-1.28](https://docs.waveshare.com/ESP32-S3-LCD-1.28) | 240×240 | SPI | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/gc9a01/tft_config.py)<br>[tft_buttons.py](examples/configs/gc9a01/tft_buttons.py) (BOOT) |
 | [Waveshare ESP32-S3-Touch-LCD-1.54](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54) | 240×240 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_config.py)<br>[tft_buttons.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_buttons.py)<br>[tft_touch.py](examples/configs/esp32-s3-touch-lcd-1.54/tft_touch.py) (CST816) |
+| [Waveshare ESP32-S3-Touch-LCD-1.69](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.69) | 240×280 | SPI | 16 / 8 octal | [16 MiB octal](firmware/ESP32_GENERIC_S3/firmware_SPIRAM_OCT_16MiB.bin) | [tft_config.py](examples/configs/esp32-s3-touch-lcd-1.69/tft_config.py)<br>[tft_touch.py](examples/configs/esp32-s3-touch-lcd-1.69/tft_touch.py) (CST816) |
 | [WT32-SC01 Plus N16R2](https://shop.wireless-tag.com/products/wt32-sc01-plus-16mb-flash-3-5-inch-multi-touch-lcd-screen-with-gui-firmware-esp32-s3-development-board-wifi-ble-mcu-compatible-with-arduino) | 480×320 | I80 | 16 / 2 quad | [16 MiB](firmware/ESP32_GENERIC_S3/firmware_16MiB.bin) | [tft_config.py](examples/configs/wt32-sc01-plus/tft_config.py)<br>[tft_touch.py](examples/configs/wt32-sc01-plus/tft_touch.py) (FT6336)<br>[tft_buttons.py](examples/configs/wt32-sc01-plus/tft_buttons.py) |
 
 ### Firmware filenames
@@ -692,6 +693,19 @@ use the onboard accelerometer for tap detection, steering and thrust.
 uses tilt to move between uncovered tiles, a tap to select and a long BOOT
 press for the menu. The installer includes [tft_tilt.py](examples/configs/gc9a01/tft_tilt.py)
 for these games when using board controls.
+
+### Waveshare ESP32-S3-Touch-LCD-1.69
+
+Use `esp32-s3-touch-lcd-1.69` with the 16 MiB octal PSRAM firmware.
+Copy both `tft_config.py` and `tft_touch.py` from its configuration directory.
+The ST7789V2 uses SPI on GPIO 6 (clock), 7 (MOSI), 4 (DC), 5 (CS),
+8 (reset) and 15 (backlight). The CST816 uses I2C address `0x15`
+on GPIO 11 (SDA) and 10 (SCL), with reset on GPIO 13.
+Use the same rotation for the LCD and touch. `TALL` selects 240×280 and
+`WIDE` selects 280×240. Keep controls clear of the rounded corners.
+
+Run `python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run calibrate_touch`
+to adjust touch accuracy. Saving writes `ws169_calibration.py` on the board.
 
 ### Waveshare ESP32-S3-Touch-LCD-1.54
 

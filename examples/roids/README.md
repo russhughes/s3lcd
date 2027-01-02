@@ -73,6 +73,7 @@ python3 utils/examples.py --board t-hmi --run roids
 python3 utils/examples.py --board t-display-s3-pro --run roids
 python3 utils/examples.py --board t-rgb --run roids
 python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run roids
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run roids
 python3 utils/examples.py --board wt32-sc01-plus --run roids
 ```
 
@@ -252,6 +253,7 @@ Then run the command in the last column at the MicroPython REPL.
 | T-Display-S3 Pro touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-display-s3-pro/tft_config.py)<br>[tft_touch.py](../configs/t-display-s3-pro/tft_touch.py) | `import roids` |
 | T-RGB H583 touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/t-rgb/tft_config.py)<br>[tft_touch.py](../configs/t-rgb/tft_touch.py) | `import roids` |
 | Waveshare ESP32-S3-Touch-LCD-1.54 touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/esp32-s3-touch-lcd-1.54/tft_config.py)<br>[tft_touch.py](../configs/esp32-s3-touch-lcd-1.54/tft_touch.py) | `import roids` |
+| Waveshare ESP32-S3-Touch-LCD-1.69 touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/esp32-s3-touch-lcd-1.69/tft_config.py)<br>[tft_touch.py](../configs/esp32-s3-touch-lcd-1.69/tft_touch.py) | `import roids` |
 | WT32-SC01 Plus touch | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_touch.py](roids_touch.py)<br>[tft_config.py](../configs/wt32-sc01-plus/tft_config.py)<br>[tft_touch.py](../configs/wt32-sc01-plus/tft_touch.py) | `import roids` |
 | T-Embed wheel | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[tft_config.py](../configs/t-embed/tft_config.py)<br>[tft_rotary.py](../configs/t-embed/tft_rotary.py) | `import roids` |
 | Waveshare ESP32-S3-LCD-1.28 tilt | [roids.py](roids.py)<br>[roids_core.py](roids_core.py)<br>[roids_tilt.py](roids_tilt.py)<br>[tft_config.py](../configs/gc9a01/tft_config.py)<br>[tft_buttons.py](../configs/gc9a01/tft_buttons.py)<br>[tft_tilt.py](../configs/gc9a01/tft_tilt.py) | `import roids` |

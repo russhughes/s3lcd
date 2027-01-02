@@ -1,4 +1,4 @@
-"""Calibrate the Waveshare ESP32-S3-Touch-LCD-1.54 in native orientation."""
+"""Calibrate the Waveshare 1.54 and 1.69 touch panels in native orientation."""
 
 import os
 import time
@@ -6,10 +6,14 @@ import vga1_8x16 as font
 import tft_config
 import tft_touch
 
-FILE = "/ws154_calibration.py"
-TARGETS = ((120, 120), (30, 30), (120, 30), (210, 30), (210, 120),
-           (210, 210), (120, 210), (30, 210), (30, 120))
-CHECKS = ((60, 60), (180, 60), (180, 180), (60, 180))
+TALL_PANEL = tft_config.BOARD == "esp32-s3-touch-lcd-1.69"
+FILE = "/ws169_calibration.py" if TALL_PANEL else "/ws154_calibration.py"
+HEIGHT = 280 if TALL_PANEL else 240
+MID = HEIGHT // 2
+BOTTOM = HEIGHT - 30
+TARGETS = ((120, MID), (30, 30), (120, 30), (210, 30), (210, MID),
+           (210, BOTTOM), (120, BOTTOM), (30, BOTTOM), (30, MID))
+CHECKS = ((60, 60), (180, 60), (180, HEIGHT - 60), (60, HEIGHT - 60))
 HOLD_MS = 1000
 BG = 0x0864
 CYAN = 0x3EFF
@@ -113,7 +117,7 @@ def tap(display, touch):
             width = min(240, (elapsed - 200) * 240 // (HOLD_MS - 200))
             if width >= progress + 12 or width == 240:
                 progress = width
-                display.fill_rect(0, 234, progress, 6, GREEN if progress == 240 else GOLD)
+                display.fill_rect(0, HEIGHT - 6, progress, 6, GREEN if progress == 240 else GOLD)
                 display.show()
     return None if progress == 240 else point
 
@@ -131,7 +135,7 @@ def collect(display, touch, samples, targets, title, index):
     """
     x, y = targets[index]
     display.fill(BG)
-    top = 30 if y >= 120 else 128
+    top = 30 if y >= MID else MID + 8
     label(display, top, "%s  %d / %d" % (title, index + 1, len(targets)), CYAN)
     label(display, top + 23, "Tap the dot and lift")
     label(display, top + 46, "Hold 1s to go back", GOLD)

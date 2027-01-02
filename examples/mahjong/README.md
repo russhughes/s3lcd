@@ -19,6 +19,7 @@ keeps the original game's six layouts, eight tile designs, solvable deals and sa
 - [WT32-SC01 Plus](#wt32-sc01-plus)
 - [Waveshare ESP32-S3-LCD-1.28](#waveshare-esp32-s3-lcd-128)
 - [Waveshare ESP32-S3-Touch-LCD-1.54](#waveshare-esp32-s3-touch-lcd-154)
+- [Waveshare ESP32-S3-Touch-LCD-1.69](#waveshare-esp32-s3-touch-lcd-169)
 
 ## Play
 
@@ -45,7 +46,7 @@ the deal and the shading preference in alternating `save0.json` and `save1.json`
 
 ## Xbox controls
 
-All ten board profiles above support Xbox controls. Follow the
+All eleven board profiles above support Xbox controls. Follow the
 [s3pad v0.2 setup guide](../gamepad/README.md#install-s3pad) to put the
 driver at `../s3pad/s3pad.py`. From the s3lcd root, run
 
@@ -94,6 +95,15 @@ contains Undo, Hint, Restart and New Deal.
 
 ```sh
 python3 utils/examples.py --board esp32-s3-touch-lcd-1.54 --run mahjong
+```
+
+## Waveshare ESP32-S3-Touch-LCD-1.69
+
+The landscape profile centers the 240-pixel tile set between the rounded
+corners. Tap a tile to select it, then lift before choosing the next tile.
+
+```sh
+python3 utils/examples.py --board esp32-s3-touch-lcd-1.69 --run mahjong
 ```
 
 ## Waveshare ESP32-S3-LCD-1.28

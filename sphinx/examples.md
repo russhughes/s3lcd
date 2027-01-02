@@ -17,7 +17,7 @@ For Xbox games and the monitor, place the single driver file at
 
 ### calibrate_touch
 
-On the Waveshare ESP32-S3-Touch-LCD-1.54, tap nine dots and four check
+On the Waveshare ESP32-S3-Touch-LCD-1.54 or 1.69, tap nine dots and four check
 points. Hold anywhere for one second until the bottom bar turns green,
 then lift to redo the previous tap, even on the results screen.
 Compare the mean errors in pixels. Lower is better. Tap Save to

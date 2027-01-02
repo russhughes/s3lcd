@@ -164,7 +164,7 @@ def run(autoplay=False, trace=False, buttons=None, xbox=False):
             from tft_touch import Touch
             home_target = layout.toggle if board == "esp32-s3-box" else None
             # Small tiles make finger drift during release especially noticeable.
-            on_press = board == "esp32-s3-touch-lcd-1.54"
+            on_press = board in ("esp32-s3-touch-lcd-1.54", "esp32-s3-touch-lcd-1.69")
             for x, y in taps(Touch(rotation=rotation), home_target, on_press):
                 start = time.ticks_ms()
                 changed = screen.tap(x, y)

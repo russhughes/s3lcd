@@ -45,6 +45,7 @@ installer offers the monitor on these 16 board profiles.
 | --- | --- |
 | 160 × 80 | `t-dongle-s3` |
 | 240 × 240 | `esp32-s3-lcd-1.28`, `esp32-s3-touch-lcd-1.54` |
+| 280 × 240 | `esp32-s3-touch-lcd-1.69` |
 | 294 × 126 | `t-track` |
 | 320 × 170 | `bpi-centi-s3`, `t-display-s3`, `t-embed` |
 | 320 × 240 | `esp32-s3-box`, `esp32-s3-box-lite`, `m5stack-cores3`, `t-hmi` |

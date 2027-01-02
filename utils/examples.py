@@ -35,6 +35,7 @@ class Board:
         return self.touch and self.config in (
             "esp32-4848s040c_i",
             "esp32-s3-touch-lcd-1.54",
+            "esp32-s3-touch-lcd-1.69",
             "wt32-sc01-plus", "esp32_s3_box", "t-display-s3-pro", "t-hmi", "t-rgb"
         )
 
@@ -54,6 +55,8 @@ BOARDS = {
     "esp32-s3-lcd-1.28": Board("gc9a01", "240x240", 16, mahjong=True),
     "esp32-s3-touch-lcd-1.54": Board("esp32-s3-touch-lcd-1.54", "240x240", 16,
                                       octal=True, touch=True, mahjong=True),
+    "esp32-s3-touch-lcd-1.69": Board("esp32-s3-touch-lcd-1.69", "280x240", 16,
+                                      octal=True, touch=True, mahjong=True, buttons=False),
     "esp32-4848s040c_i": Board("esp32-4848s040c_i", "480x480", 16, octal=True,
                               mahjong=True, touch=True, buttons=False,
                               image_override="ESP32_4848S040C_I/firmware.bin"),
@@ -105,8 +108,8 @@ def unavailable(board, gamepad=None):
         # Only the color test is validated on the 40-pixel-high dual display.
         return {name: "no 320x40 layout" for name in PROGRAMS if name != "color_test"}
     skipped = {}
-    if board.config != "esp32-s3-touch-lcd-1.54":
-        skipped["calibrate_touch"] = "requires Waveshare ESP32-S3-Touch-LCD-1.54"
+    if board.config not in ("esp32-s3-touch-lcd-1.54", "esp32-s3-touch-lcd-1.69"):
+        skipped["calibrate_touch"] = "requires Waveshare Touch LCD 1.54 or 1.69"
     if board.config != "t-embed":
         skipped["rotary"] = "requires the T-Embed rotary encoder"
     width, height = map(int, board.size.split("x"))
@@ -216,7 +219,7 @@ def upload_plan(board, names, gamepad=None):
                 size = 80 if board.config == "esp32_s3_box" else CLOCK_FONT[board.size]
                 add(f"nasa/pacifico{size}.mpy", "pacifico.mpy")
         elif name == "proverbs":
-            size = 20 if board.size in ("128x128", "160x80", "240x240", "294x126") else 45
+            size = 20 if board.size in ("128x128", "160x80", "240x240", "280x240", "294x126") else 45
             add(f"proverbs/notosanssc{size}.mpy", "notosanssc.mpy")
         elif name == "tiny_toasters":
             add("tiny_toasters/ttoast_bitmaps.mpy")
